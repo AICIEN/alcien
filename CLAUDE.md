@@ -71,7 +71,7 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
    - Precio tachado: solo sale con `ESCANER_PRECIO_HASTA` (fecha en que termina el precio de lanzamiento).
      Todos los precios dicen «IVA incluido».
    - Opcionales: `ESCANER_SIMULTANEOS` (escaneos a la vez por proceso, 4) y `ESCANER_CORREO_SEGURIDAD`.
-   - Correo: `ESCANER_SMTP_USUARIO` (david@aicien.com.mx), `ESCANER_SMTP_CLAVE` (contraseña de aplicación; la pone el dueño) y `ESCANER_SMTP_REMITENTE` (hola@aicien.com.mx, alias que ve el cliente; antes agrégalo en Gmail, Configuración, Cuentas, Enviar como).
+   - Correo: `ESCANER_SMTP_USUARIO` (david@aicien.com.mx), `ESCANER_SMTP_CLAVE` (contraseña de aplicación; la pone el dueño) y `ESCANER_SMTP_REMITENTE` (hola@aicien.com.mx, alias que ve el cliente; antes agrégalo en Gmail, Configuración, Cuentas, Enviar como). `ESCANER_CORREO_AVISOS` (avisos al dueño) va al Gmail personal: si fuera la misma cuenta que manda, Gmail los deja solo en Enviados.
    - Stripe: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` (las pone el dueño). Webhook en Stripe:
      `https://<dominio>/stripe/webhook`, eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`.
    Ejemplo: `railway variables --set "ESCANER_MARCA=Al Cien" --set "ESCANER_LEADS=/data/leads.csv"`.
