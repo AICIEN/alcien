@@ -1,0 +1,55 @@
+{% import "_valor.html" as valor %}
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>{{ titulo }}</title></head>
+<body style="margin:0;padding:0;background:{{ P.fondo }};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:{{ P.tinta }}">
+{% if preheader %}<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{{ P.fondo }}">{{ preheader }}</div>{% endif %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{{ P.fondo }}">
+<tr><td align="center" style="padding:24px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:16px;border:1px solid {{ P.linea }};border-top:5px solid {{ P.grana }}">
+    <tr><td style="padding:22px 28px 6px">
+      {% if logo_url %}<a href="{{ sitio or '#' }}" style="text-decoration:none"><img src="{{ logo_url }}" width="180" height="29" alt="{{ marca }}" style="display:block;border:0;width:180px;height:29px;font-weight:800;font-size:20px;color:{{ P.tinta }}"></a>
+      {% else %}<div style="font-weight:800;font-size:20px;letter-spacing:.02em">{{ marca|upper }} <span style="color:{{ P.grana }};font-family:Menlo,Consolas,monospace">[100]</span></div>{% endif %}
+      <div style="margin-top:8px;font:500 11px/1 Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:{{ P.suave }}">{{ LEMA }}</div>
+    </td></tr>
+    <tr><td style="padding:18px 28px 6px">
+      <h1 style="margin:0 0 14px;font-size:23px;line-height:1.3;letter-spacing:-0.01em;color:{{ P.tinta }}">{{ titulo }}</h1>
+      {% if puntaje is defined and puntaje is not none %}
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 18px;background:{{ P.fondo }};border-radius:14px">
+        <tr>
+          <td style="padding:16px 8px 16px 20px;font-size:58px;font-weight:800;line-height:1;letter-spacing:-0.03em;color:{{ color }}">{{ puntaje }}</td>
+          <td style="padding:16px 22px 16px 8px;vertical-align:middle">
+            <div style="color:{{ P.suave }};font-size:13px">de 100</div>
+            {% if nivel %}<div style="display:inline-block;margin-top:6px;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:700;background:{{ fondo }};color:{{ color }}">{{ nivel }}</div>{% endif %}
+          </td>
+        </tr>
+      </table>
+      {% endif %}
+      {% for s in secciones %}
+      {% if s.valor %}{{ valor.correo(mercado, P, s.valor == "completo") }}{% else %}
+      <div style="{% if not loop.first %}margin-top:22px;padding-top:18px;border-top:1px solid {{ P.arena }};{% endif %}{% if s.oscura %}background:{{ P.tinta }};color:#ffffff;border-radius:14px;padding:20px 22px;border-top:0;{% endif %}">
+        {% if s.titulo %}<h2 style="margin:0 0 8px;font-size:18px;line-height:1.3;color:{{ '#ffffff' if s.oscura else P.tinta }}">{{ s.titulo }}</h2>{% endif %}
+        {% for p in s.parrafos %}
+        <p style="margin:0 0 12px;font-size:15px;line-height:1.55;color:{{ '#E9E5DC' if s.oscura else P.tinta }}">{{ p }}</p>
+        {% endfor %}
+        {% if s.precio and precio %}
+        <p style="margin:2px 0 14px;font-size:15px;color:{{ P.tinta }}">{% if precio_antes %}<s style="color:#8a8578">{{ precio_antes }}</s> {% endif %}<b style="font-size:24px">{{ precio }} MXN</b> IVA incluido{% if precio_antes %} <span style="display:inline-block;margin-left:4px;padding:3px 9px;border-radius:999px;background:{{ P.cempa }};color:{{ P.tinta }};font-size:12px;font-weight:700">precio de lanzamiento hasta el {{ precio_hasta }}</span>{% endif %}</p>
+        {% endif %}
+        {% for b in s.botones %}
+        <p style="margin:0 0 12px"><a href="{{ b.liga }}" style="display:inline-block;padding:13px 22px;border-radius:10px;font-weight:700;font-size:15px;text-decoration:none;{% if s.oscura %}background:{{ P.cempa }};color:{{ P.tinta }}{% elif b.principal %}background:{{ P.grana }};color:#ffffff{% else %}background:#ffffff;color:{{ P.tinta }};border:1.5px solid {{ P.tinta }}{% endif %}">{{ b.etiqueta }}</a></p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </td></tr>
+    <tr><td style="padding:18px 28px 24px;color:#7a756b;font-size:12px;line-height:1.55;border-top:1px solid {{ P.arena }}">
+      <div style="color:{{ P.tinta }};font-weight:700;margin-bottom:4px">{{ marca }} · {{ LEMA }}</div>
+      {% if contacto %}<div style="margin-bottom:6px">¿Dudas? <a href="{{ contacto }}" style="color:{{ P.grana }};font-weight:600">Escríbenos por WhatsApp</a></div>{% endif %}
+      {% for p in pie %}<div>{{ p }}</div>{% endfor %}
+      {% if baja %}<div style="margin-top:6px"><a href="{{ baja }}" style="color:#7a756b">No quiero recibir más correos</a></div>{% endif %}
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+leads.csv
+salida/
+.impeccable/
+.DS_Store
+.claude/settings.local.json
+*.tgz

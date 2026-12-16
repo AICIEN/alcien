@@ -1,0 +1,18 @@
+# {{ marca }} · {{ base }}
+# Bienvenidos los buscadores y los agentes de IA: OAI-SearchBot, ChatGPT-User, GPTBot, Claude-SearchBot,
+# Claude-User, ClaudeBot, PerplexityBot, Perplexity-User, Googlebot, Google-Extended, Bingbot, Applebot y demás.
+# Solo cerramos las ligas personales de cada cliente (llevan un token y no son públicas).
+# Resumen del sitio para modelos de lenguaje: {{ base }}/llms.txt
+
+User-agent: *
+Allow: /
+Disallow: /escanear
+Disallow: /stripe/
+Disallow: /resultado/
+Disallow: /pagar/
+Disallow: /pagado/
+Disallow: /reporte/
+Disallow: /agenda/
+Disallow: /baja/
+
+Sitemap: {{ base }}/sitemap.xml

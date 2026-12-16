@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel · {{ marca }}</title>
+<style>
+  :root { --tinta: #16191d; --suave: #5b6470; --linea: #e6e1d7; --fondo: #f5f2ec; --grana: #9E1B1B;
+          --verde: #1a7f4b; --ambar: #a86a12; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--suave); margin: 0 0 18px; }
+  .estado { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip { border-radius: 999px; padding: 4px 12px; font-size: 13px; border: 1px solid var(--linea); background: #fff; }
+  .chip b { margin-right: 4px; }
+  .chip.si b { color: var(--verde); } .chip.no b { color: var(--ambar); }
+  .mensaje { background: #fff; border: 1px solid var(--linea); border-left: 4px solid var(--grana);
+             border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; align-items: center; }
+  .acciones a, button { font: inherit; font-weight: 600; border: 1px solid var(--tinta); background: #fff; color: var(--tinta);
+                        border-radius: 8px; padding: 6px 12px; text-decoration: none; cursor: pointer; }
+  button.principal { background: var(--grana); border-color: var(--grana); color: #fff; }
+  .tabla { overflow-x: auto; background: #fff; border: 1px solid var(--linea); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); background: #faf8f4; }
+  tr:last-child td { border-bottom: none; }
+  .n { font-weight: 800; font-size: 16px; }
+  .gris { color: var(--suave); font-size: 12px; }
+  .ok { color: var(--verde); font-weight: 700; }
+  form { display: inline; }
+  .vacio { padding: 28px; text-align: center; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Panel de {{ marca }}</h1>
+  <p class="sub">Contactos, pagos y correos. Reporte completo: {{ precio }} MXN.</p>
+
+  <div class="estado">
+    {% for nombre, ok, detalle in estado %}
+    <span class="chip {{ 'si' if ok else 'no' }}"><b>{{ '✓' if ok else '•' }} {{ nombre }}</b>{{ detalle }}</span>
+    {% endfor %}
+  </div>
+
+  {% if mensaje %}<div class="mensaje">{{ mensaje }}</div>{% endif %}
+
+  <div class="acciones">
+    <a href="/admin/analitica" style="background:var(--tinta);color:#fff">Ver analítica: visitas, fuentes y clics</a>
+    <form method="post" action="/admin/prueba-correo"><button type="submit">Mandarme un correo de prueba</button></form>
+    <a href="/admin/contactos.csv">Descargar contactos (CSV)</a>
+  </div>
+
+  <div class="tabla">
+  {% if leads %}
+  <table>
+    <thead><tr><th>Fecha (UTC)</th><th>Contacto</th><th>Tienda</th><th>Puntaje</th><th>Pago</th><th>Correos</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for l in leads %}
+      <tr>
+        <td>{{ l.fecha[:16]|replace('T', ' ') }}<div class="gris">folio {{ l.folio }}</div></td>
+        <td>{{ l.nombre }}<div class="gris">{{ l.correo }}{% if l.whatsapp %} · {{ l.whatsapp }}{% endif %}</div>
+          {% if l.origen %}<div class="gris">llegó por: {{ l.origen }}</div>{% endif %}</td>
+        <td><a href="{{ l.url }}" target="_blank" rel="noopener noreferrer">{{ l.tienda }}</a>
+          {% if l.competidor %}<div class="gris">vs {{ l.competidor }} ({{ l.puntaje_competidor }})</div>{% endif %}</td>
+        <td><span class="n">{{ l.puntaje }}</span><div class="gris">{{ l.nivel }}</div></td>
+        <td>{% if l.pagado_en %}<span class="ok">Pagado</span><div class="gris">{{ l.pago_origen }} · {{ l.pagado_en[:10] }}</div>
+            {% else %}<span class="gris">Pendiente</span>{% endif %}
+            {% if l.agenda_clic_en %}<div class="gris">abrió la agenda</div>{% endif %}
+            {% if l.baja_en %}<div class="gris">se dio de baja</div>{% endif %}</td>
+        <td class="gris">
+          puntaje {{ '✓' if l.correo_puntaje_en else '—' }} ·
+          recordatorio 1 {{ '✓' if l.recordatorio1_en else '—' }} ·
+          recordatorio 2 {{ '✓' if l.recordatorio2_en else '—' }}{% if l.pagado_en %} ·
+          reporte {{ '✓' if l.correo_reporte_en else '—' }} · seguimiento {{ '✓' if l.seguimiento_en else '—' }}{% endif %}
+        </td>
+        <td>
+          <a href="/admin/reportes/{{ l.folio }}" target="_blank">Ver reporte</a>
+          {% if not l.pagado_en %}
+          <form method="post" action="/admin/{{ l.folio }}/pagado" onsubmit="return confirm('¿Marcar este folio como pagado y mandarle el reporte completo por correo?')">
+            <button class="principal" type="submit">Marcar pagado y enviar</button></form>
+          {% else %}
+          <form method="post" action="/admin/{{ l.folio }}/reenviar"><button type="submit">Reenviar reporte</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="vacio">Todavía no hay escaneos.</div>
+  {% endif %}
+  </div>
+</main>
+</body>
+</html>

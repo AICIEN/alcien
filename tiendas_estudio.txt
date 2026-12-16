@@ -1,0 +1,8 @@
+# Lista para el estudio de mercado: una URL por línea. Las líneas con # se ignoran.
+# Sugerencia: 30 a 50 tiendas mexicanas de 3 o 4 categorías (moda, electrónica, hogar, belleza),
+# mezclando plataformas (Shopify, VTEX, WooCommerce, Tiendanube, Magento) y tamaños.
+#
+# Uso:  python -m escaner_agentico --lote tiendas_estudio.txt --salida estudio
+#
+# https://tienda-ejemplo-1.mx
+# https://tienda-ejemplo-2.com.mx

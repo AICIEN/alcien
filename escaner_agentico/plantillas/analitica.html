@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Analítica · {{ marca }}</title>
+<style>
+  :root { --tinta: #16191d; --suave: #5b6470; --linea: #e6e1d7; --fondo: #f5f2ec; --grana: #9E1B1B; --grana2: #7F1515;
+          --verde: #1a7f4b; --arena: #ECE7DB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 28px 16px 64px; }
+  a { color: var(--grana); }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 2px; }
+  .sub, .nota { color: var(--suave); margin: 0 0 12px; }
+  .nota { font-size: 12px; margin: 8px 0 0; }
+  .barra-sup { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .rango { display: flex; gap: 6px; }
+  .rango a, .descargas a { font-weight: 600; border: 1px solid var(--tinta); background: #fff; color: var(--tinta);
+                           border-radius: 8px; padding: 5px 11px; text-decoration: none; }
+  .rango a.activo { background: var(--tinta); color: #fff; }
+  .descargas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 28px; line-height: 1.1; letter-spacing: -.02em; }
+  .kpi span { color: var(--suave); font-size: 13px; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .rejilla .tarjeta { margin-bottom: 0; }
+  .rejilla + .rejilla, .rejilla + .tarjeta, .tarjeta + .rejilla { margin-top: 14px; }
+  .tabla { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .gris { color: var(--suave); font-size: 12px; }
+  .vacio { color: var(--suave); padding: 10px 0 2px; }
+  .desliza { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 620px; height: auto; margin-top: 8px; }
+  .golpe { fill: transparent; }
+  .golpe:hover + .barra, .barra:hover { fill: var(--grana2); }
+  .paso { display: grid; grid-template-columns: 210px 1fr 110px; gap: 10px; align-items: center; padding: 5px 0; }
+  .riel { background: var(--arena); border-radius: 0 4px 4px 0; height: 18px; }
+  .riel i { display: block; height: 100%; background: var(--grana); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .paso .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .paso .v b { font-size: 16px; }
+  .ia { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; background: var(--arena); }
+  .ia.si { background: var(--grana); color: #fff; }
+  .ok { color: var(--verde); font-weight: 700; }
+  @media (max-width: 860px) { .rejilla { grid-template-columns: minmax(0, 1fr); } .paso { grid-template-columns: 130px 1fr 90px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="barra-sup">
+    <div>
+      <p class="sub" style="margin:0"><a href="/admin">← Panel</a></p>
+      <h1>Analítica de {{ marca }}</h1>
+      <p class="sub">Últimos {{ d.dias }} días · horas del centro de México · solo personas (los bots van aparte).</p>
+    </div>
+    <nav class="rango" aria-label="Periodo">
+      {% for n in (7, 30, 90, 365) %}<a href="?dias={{ n }}"{% if d.dias == n %} class="activo" aria-current="page"{% endif %}>{{ n }} días</a>{% endfor %}
+    </nav>
+  </div>
+
+  {% if not d.hay_datos %}
+  <div class="tarjeta"><p class="vacio">Todavía no hay visitas en este periodo. La medición cuenta desde que se publicó; abre tu página en otro navegador y en unos segundos aparece aquí.</p></div>
+  {% endif %}
+
+  <div class="kpis">
+    <div class="kpi"><b>{{ d.total }}</b><span>Visitantes únicos</span></div>
+    <div class="kpi"><b>{{ d.visitas }}</b><span>Visitas</span></div>
+    <div class="kpi"><b>{{ d.paginas_vistas }}</b><span>Páginas vistas</span></div>
+    <div class="kpi"><b>{{ d.escaneos }}</b><span>Escaneos · {{ d.conversion }} de los visitantes</span></div>
+    <div class="kpi"><b>{{ d.pagos }}</b><span>Reportes pagados</span></div>
+    <div class="kpi"><b>{{ d.agenda }}</b><span>Fueron a agendar</span></div>
+    <div class="kpi"><b>{{ d.vuelven }}</b><span>Regresaron (más de una visita)</span></div>
+  </div>
+
+  <section class="tarjeta" aria-labelledby="t-dia">
+    <h2 id="t-dia">Visitantes por día</h2>
+    <div class="desliza">
+    <svg viewBox="0 0 {{ g.ancho }} {{ g.alto }}" role="img" aria-label="Visitantes por día: {% for b in g.barras %}{{ b.titulo }}{% if not loop.last %}; {% endif %}{% endfor %}">
+      {% for r in g.rayas %}
+      <line x1="{{ g.izq }}" x2="{{ g.ancho }}" y1="{{ '%.1f'|format(r.y) }}" y2="{{ '%.1f'|format(r.y) }}" stroke="var(--linea)" stroke-width="{{ 1.5 if loop.first else 1 }}"/>
+      <text x="{{ g.izq - 8 }}" y="{{ '%.1f'|format(r.y + 4) }}" text-anchor="end" font-size="11" fill="var(--suave)">{{ r.valor }}</text>
+      {% endfor %}
+      {% for b in g.barras %}
+      <g>
+        <title>{{ b.titulo }}</title>
+        <rect class="golpe" x="{{ '%.1f'|format(b.ranura_x) }}" y="0" width="{{ '%.1f'|format(b.ranura) }}" height="{{ g.base }}"/>
+        {% if b.camino %}<path class="barra" fill="var(--grana)" d="{{ b.camino }}"/>{% endif %}
+        {% if b.valor %}<text x="{{ '%.1f'|format(b.centro) }}" y="{{ '%.1f'|format(b.y - 6) }}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--tinta)">{{ b.valor }}</text>{% endif %}
+        {% if b.etiqueta_x %}<text x="{{ '%.1f'|format(b.centro) }}" y="{{ g.base + 18 }}" text-anchor="middle" font-size="11" fill="var(--suave)">{{ b.etiqueta_x }}</text>{% endif %}
+      </g>
+      {% endfor %}
+    </svg>
+    </div>
+    <p class="nota">Pasa el cursor sobre un día para ver visitantes y escaneos.</p>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="t-embudo">
+    <h2 id="t-embudo">Embudo</h2>
+    <p class="sub">Cuántos avanzan en cada paso; el porcentaje es sobre los visitantes.</p>
+    {% for p in d.embudo %}
+    <div class="paso"><span>{{ p.etiqueta }}</span><span class="riel"><i style="width: {{ p.ancho }}%"></i></span>
+      <span class="v"><b>{{ p.n }}</b>{% if p.pct %} <span class="gris">· {{ p.pct }}</span>{% endif %}</span></div>
+    {% endfor %}
+    {% if d.fallidos %}<p class="nota">Escaneos que no salieron: {% for motivo, n in d.fallidos %}{{ motivo }} ({{ n }}){% if not loop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
+  </section>
+
+  <div class="rejilla">
+    <section class="tarjeta" aria-labelledby="t-fuentes">
+      <h2 id="t-fuentes">De dónde llegan</h2>
+      <p class="sub">"Directo": escribieron la dirección, o llegaron desde WhatsApp u otra app que no dice de dónde vienen.</p>
+      {% if d.fuentes %}<div class="tabla"><table>
+        <thead><tr><th>Fuente</th><th class="num">Visitantes</th><th class="num">Visitas</th><th class="num">Escaneos</th><th class="num">Conversión</th></tr></thead>
+        <tbody>{% for f in d.fuentes %}<tr><td>{{ f.nombre }}</td><td class="num">{{ f.visitantes }}</td><td class="num">{{ f.visitas }}</td><td class="num">{{ f.escaneos }}</td><td class="num">{{ f.conversion }}</td></tr>{% endfor %}</tbody>
+      </table></div>{% else %}<p class="vacio">Sin datos todavía.</p>{% endif %}
+    </section>
+
+    <section class="tarjeta" aria-labelledby="t-clics">
+      <h2 id="t-clics">A qué le pican</h2>
+      <p class="sub">Clics en ligas y botones, de todas las páginas.</p>
+      {% if d.clics %}<div class="tabla"><table>
+        <thead><tr><th>Botón o liga</th><th>Página</th><th class="num">Clics</th><th class="num">Personas</th></tr></thead>
+        <tbody>{% for c in d.clics %}<tr><td>{{ c.objetivo }}{% if c.destino %}<div class="gris">→ {{ c.destino }}</div>{% endif %}</td><td class="gris">{{ c.pagina }}</td><td class="num">{{ c.clics }}</td><td class="num">{{ c.visitantes }}</td></tr>{% endfor %}</tbody>
+      </table></div>{% else %}<p class="vacio">Sin clics todavía.</p>{% endif %}
+    </section>
+  </div>
+
+  <div class="rejilla">
+    <section class="tarjeta" aria-labelledby="t-secciones">
+      <h2 id="t-secciones">Hasta dónde bajan en la página de inicio</h2>
+      <p class="sub">De {{ d.en_inicio }} personas que abrieron el inicio, cuántas alcanzaron a ver cada sección.</p>
+      {% for s in d.secciones %}
+      <div class="paso"><span>{{ s.nombre }}</span><span class="riel"><i style="width: {{ s.ancho }}%"></i></span>
+        <span class="v"><b>{{ s.visitantes }}</b> <span class="gris">· {{ s.pct }}</span></span></div>
+      {% endfor %}
+    </section>
+
+    <section class="tarjeta" aria-labelledby="t-paginas">
+      <h2 id="t-paginas">Páginas más vistas</h2>
+      {% if d.paginas %}<div class="tabla"><table>
+        <thead><tr><th>Página</th><th class="num">Vistas</th><th class="num">Personas</th></tr></thead>
+        <tbody>{% for p in d.paginas %}<tr><td>{{ p.nombre }}<div class="gris">{{ p.ruta }}</div></td><td class="num">{{ p.vistas }}</td><td class="num">{{ p.visitantes }}</td></tr>{% endfor %}</tbody>
+      </table></div>{% else %}<p class="vacio">Sin datos todavía.</p>{% endif %}
+      {% if d.campanas %}
+      <h2 style="margin-top:18px">Campañas (utm_campaign)</h2>
+      <div class="tabla"><table>
+        <thead><tr><th>Campaña</th><th>Fuente</th><th class="num">Visitantes</th><th class="num">Escaneos</th></tr></thead>
+        <tbody>{% for c in d.campanas %}<tr><td>{{ c.nombre }}</td><td class="gris">{{ c.fuente }}</td><td class="num">{{ c.visitantes }}</td><td class="num">{{ c.escaneos }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="tarjeta" aria-labelledby="t-quienes">
+    <h2 id="t-quienes">Quiénes son</h2>
+    <p class="sub">Cada visitante cuenta una vez. La ubicación sale de la zona horaria del navegador (no guardamos la IP).</p>
+    <div class="rejilla" style="margin-top:0">
+      {% for titulo, filas in (("Dispositivo", d.dispositivos), ("Ubicación aproximada", d.zonas), ("Navegador", d.navegadores), ("Sistema", d.sistemas)) %}
+      <div class="tabla"><table>
+        <thead><tr><th>{{ titulo }}</th><th class="num">Visitantes</th><th class="num">%</th></tr></thead>
+        <tbody>{% for f in filas %}<tr><td>{{ f.nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.pct }}</td></tr>{% else %}<tr><td class="vacio" colspan="3">Sin datos.</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="t-recientes">
+    <h2 id="t-recientes">Últimas visitas</h2>
+    <p class="sub">Si la persona ya escaneó, aparece su nombre y su tienda; si no, un identificador anónimo.</p>
+    {% if d.recientes %}<div class="tabla"><table style="min-width:760px">
+      <thead><tr><th>Inicio</th><th>Quién</th><th>Llegó por</th><th>Equipo</th><th>Ubicación</th><th class="num">Páginas</th><th class="num">Clics</th><th class="num">Minutos</th></tr></thead>
+      <tbody>{% for r in d.recientes %}<tr>
+        <td class="gris">{{ r.inicio }}</td>
+        <td>{% if r.quien %}{{ r.quien }}<div class="gris">folio {{ r.folio }}</div>{% else %}<span class="gris">Anónimo · {{ r.anonimo }}</span>{% endif %}{% if r.escaneo %} <span class="ok">escaneó</span>{% endif %}</td>
+        <td>{{ r.fuente }}</td><td class="gris">{{ r.equipo }}</td><td class="gris">{{ r.zona }}</td>
+        <td class="num">{{ r.paginas }}</td><td class="num">{{ r.clics }}</td><td class="num">{{ r.minutos }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="vacio">Sin visitas todavía.</p>{% endif %}
+  </section>
+
+  <section class="tarjeta" aria-labelledby="t-bots">
+    <h2 id="t-bots">Bots y agentes de IA que leyeron tu sitio</h2>
+    <p class="sub">{{ d.bots_total }} visitas de bots en el periodo, {{ d.bots_ia }} de agentes de IA. No cuentan como visitantes.</p>
+    {% if d.bots %}<div class="tabla"><table>
+      <thead><tr><th>Quién</th><th>Tipo</th><th class="num">Visitas</th><th>Última</th><th>Qué pidió</th></tr></thead>
+      <tbody>{% for b in d.bots %}<tr><td>{{ b.nombre }}</td><td><span class="ia{% if b.tipo == 'IA' %} si{% endif %}">{{ b.tipo }}</span></td><td class="num">{{ b.visitas }}</td><td class="gris">{{ b.ultima }}</td><td class="gris">{{ b.rutas }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="vacio">Ningún bot todavía.</p>{% endif %}
+  </section>
+
+  <div class="descargas">
+    <a href="/admin/visitas.csv">Descargar visitas (CSV)</a>
+    <a href="/admin/eventos.csv">Descargar clics y eventos (CSV)</a>
+    <a href="/admin/contactos.csv">Descargar contactos (CSV)</a>
+  </div>
+  <p class="nota">Los CSV traen todo el historial, renglón por renglón, para analizarlo en Excel o Google Sheets.</p>
+</main>
+</body>
+</html>

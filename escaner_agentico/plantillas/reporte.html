@@ -1,0 +1,250 @@
+{% import "_valor.html" as bloque_valor %}
+{# Reporte completo (pagado y CLI). Marca de la landing (DESIGN.md): Alabaster y Carbón, Plus Jakarta Sans sola, el
+   marco de cuatro esquinas sobre el puntaje y un solo acento, el del nivel de la tienda. Estados, bots, pilares y
+   barras van en Carbón: no son un nivel. Se guarda como archivo y se adjunta al correo: todo va en esta página. #}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo }}</title>
+{% include "_cimientos.html" %}
+<style>
+:root{--tinta:var(--ink);--suave:var(--sub);--fondo:var(--bg)}
+body{font-size:16px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pagina{max-width:980px;margin:0 auto;padding:24px 20px 64px}
+.franja{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--sub);font-size:14px;padding-bottom:16px;border-bottom:1px solid var(--linea);margin-bottom:clamp(28px,4vw,44px)}
+.franja .logo{width:160px;height:auto;display:block}
+h1{font-size:clamp(28px,3.6vw,40px);font-weight:800}
+h2{font-size:clamp(22px,2.4vw,26px);font-weight:800;line-height:1.15;margin:clamp(44px,5vw,60px) 0 16px}
+h3{font-size:17px;font-weight:800;line-height:1.3;letter-spacing:-.01em}
+.nota{color:var(--sub);font-size:14px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px;color:var(--sub);font-size:15px}
+.meta span:first-child{overflow-wrap:anywhere}
+.panel{background:var(--papel);border-radius:14px;box-shadow:0 0 0 1px var(--linea);padding:clamp(20px,3vw,28px)}
+/* Resumen: el puntaje dentro del marco, en el color del nivel. El Cempasúchil nunca va como texto sobre Alabaster:
+   en ese nivel el marco y la cifra van en Carbón y el color queda de bloque en la pastilla. */
+.ac-grana{--ac:var(--grana)}
+.ac-agave{--ac:var(--agave)}
+.ac-cempa,.ac-tinta{--ac:var(--ink)}
+.resumen{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start;margin-top:24px}
+.veredicto{display:grid;justify-items:start;gap:14px}
+.marco-puntaje{--b:30px;--s:6px;--c:var(--ac);width:168px;height:120px}
+.marco-puntaje b{font-size:72px;font-weight:800;line-height:1;letter-spacing:-.04em;color:var(--ac)}
+.veredicto-p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--sub);max-width:220px}
+.veredicto-p .pild{white-space:normal}
+.descripcion{font-size:17px}
+.aviso{margin-top:16px;padding:12px 16px;border-radius:10px;background:var(--arena);font-size:15px}
+.pilares{list-style:none;padding:0;margin:22px 0 0;border-top:2px solid var(--ink)}
+.pilares li{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) 3.2ch;align-items:center;gap:8px 18px;padding:12px 0;border-bottom:1px solid var(--linea)}
+.pilares .pn{font-weight:600}
+.pilares .pb{height:8px;border-radius:4px;background:var(--linea);overflow:hidden}
+.pilares .pb i{display:block;height:100%;border-radius:4px;background:var(--ink)}
+.pilares b{text-align:right;font-weight:800;font-size:18px}
+/* Prioridades */
+.prioridades{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}
+.prioridad{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:0 14px;padding:20px 0;border-bottom:1px solid var(--linea)}
+.prioridad .p-num{font-size:24px;font-weight:800;line-height:1.1}
+.prioridad .p-cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.prioridad p{margin-top:8px}
+.que-hacer b{font-weight:700}
+.prioridad .nota{margin-top:10px}
+/* Tablas */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:14px;font-weight:700;color:var(--sub);padding:0 14px 8px 0;border-bottom:2px solid var(--ink);vertical-align:bottom}
+td{padding:13px 14px 13px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+th:last-child,td:last-child{padding-right:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+td.num{color:var(--sub)}
+td .reco{margin-top:6px;color:var(--sub);font-size:14px}
+td .reco b{color:var(--ink)}
+.chip{display:inline-block;white-space:nowrap;font-weight:700;border-radius:99px;padding:3px 10px;font-size:13px;line-height:1.3}
+.chip.ok{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.chip.parcial{background:var(--arena);box-shadow:inset 0 0 0 1.5px var(--polvo)}
+.chip.falla{background:var(--ink);color:var(--bg)}
+.chip.info,.chip.no_evaluado,.chip.neutro{color:var(--sub);box-shadow:inset 0 0 0 1px var(--polvo);font-weight:600}
+.pilar-tit{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.pilar-tit .pt-num{font-size:17px;font-weight:700;color:var(--sub);white-space:nowrap}
+.pilar-tit .pt-num b{font-size:22px;font-weight:800;color:var(--ink)}
+table.comparativo{margin:22px 0 56px}
+.comparativo td b{font-size:17px}
+ul.limites{margin:10px 0 0;padding-left:20px;color:var(--sub)}
+ul.limites li+li{margin-top:4px}
+section.sitio+section.sitio{margin-top:64px;padding-top:32px;border-top:2px solid var(--ink)}
+.valor-final{margin-top:clamp(44px,5vw,60px)}
+.pie-cta{background:var(--carbon);color:var(--bg);border-radius:14px;padding:clamp(22px,3.4vw,40px);margin-top:clamp(36px,4vw,48px)}
+.pie-cta h2{margin:0;color:var(--bg)}
+.pie-cta p{margin-top:12px;color:var(--polvo);max-width:62ch}
+.pie-cta .btn{margin-top:22px}
+.pie-cta b{display:inline-block;margin-top:18px}
+.cierre{margin-top:24px}
+@media (max-width:760px){
+  .resumen{grid-template-columns:minmax(0,1fr)}
+  /* El nivel va en su propio renglón, debajo del marco: así el nombre largo no se parte. */
+  .veredicto{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px 16px}
+  .veredicto-p{display:contents}
+  .veredicto-p .pild{grid-column:1/-1;justify-self:start}
+  .marco-puntaje{--b:24px;--s:5px;width:116px;height:86px}
+  .marco-puntaje b{font-size:50px}
+  .pilares li{grid-template-columns:minmax(0,1fr) 3.2ch;gap:8px 12px}
+  .pilares .pb{grid-column:1/-1;grid-row:2}
+  .ocultable{display:none}
+  .prioridad{grid-template-columns:minmax(0,1fr)}
+  .prioridad .p-num{font-size:15px}
+  .pie-cta .btn{width:100%}
+}
+@media print{
+  body{background:#fff}
+  .panel,.prioridad,tr,.pie-cta{break-inside:avoid}
+  h2{break-after:avoid}
+  section.sitio+section.sitio{break-before:page;border-top:none}
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="franja">
+    {{ logo(28) }}
+    <span>Reporte completo, {{ generado }}</span>
+  </header>
+
+  {% if resultados|length > 1 %}
+  <h1>Comparativo de preparación para agentes de IA</h1>
+  <p class="meta">Las mismas revisiones, con las mismas reglas, aplicadas a {{ resultados|length }} tiendas.</p>
+  <table class="comparativo">
+    <thead><tr><th scope="col">Tienda</th><th scope="col">Puntaje</th>{% for clave, nombre in PILARES.items() %}<th scope="col" class="ocultable">{{ nombre }}</th>{% endfor %}<th scope="col" class="ocultable">Plataforma</th></tr></thead>
+    <tbody>
+    {% for r in resultados|sort(attribute="puntaje", reverse=true) %}
+      <tr>
+        <td><a href="#sitio-{{ loop.index }}-{{ r.nombre_tienda|replace(' ', '-') }}">{{ r.nombre_tienda }}</a></td>
+        <td><b>{{ r.puntaje }}</b> <span class="nota">de 100</span></td>
+        {% for clave in PILARES %}<td class="ocultable">{{ r.pilares[clave] if r.pilares[clave] is not none else "—" }}</td>{% endfor %}
+        <td class="ocultable">{{ r.plataforma or "—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% for r in resultados %}
+  {% set ac = 'tinta' if r.cobertura < 50 else r.puntaje|acento %}
+  {% set propio = '' if r.cobertura < 50 else r.puntaje|nivel_propio %}
+  <section class="sitio ac-{{ ac }}" id="sitio-{{ loop.index }}-{{ r.nombre_tienda|replace(' ', '-') }}">
+    {% if resultados|length > 1 %}<h1>{{ r.nombre_tienda }}</h1>{% else %}<h1>¿Está {{ r.nombre_tienda }} lista para los agentes de IA?</h1>{% endif %}
+    <p class="meta"><span>{{ r.url_final }}</span><span>Plataforma: {{ r.plataforma or "no identificada" }}</span><span>Fichas de producto analizadas: {{ r.paginas_producto|length }}</span></p>
+
+    <div class="panel resumen">
+      <div class="veredicto">
+        <div class="marco marco-puntaje"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b>{{ r.puntaje }}</b></div>
+        <p class="veredicto-p"><span>de 100</span><span class="pild pild-{{ 'neutra' if ac == 'tinta' else ac }}">{{ propio or r.nivel }}</span></p>
+      </div>
+      <div>
+        <p class="descripcion">{% if propio %}<b>{{ r.nivel }}.</b> {% endif %}{{ r.nivel_descripcion }}</p>
+        {% if r.cobertura < 70 %}
+        <p class="aviso">Solo pude revisar el {{ r.cobertura }}% de los puntos: el puntaje es parcial. Una revisión manual completa el diagnóstico.</p>
+        {% endif %}
+        <ul class="pilares">
+          {% for clave, nombre in PILARES.items() %}
+          {% set valor = r.pilares[clave] %}
+          <li><span class="pn">{{ nombre }}</span><span class="pb"><i style="width: {{ valor or 0 }}%"></i></span><b>{{ valor if valor is not none else "—" }}</b></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    {% if r.prioridades %}
+    <h2>Lo primero que arreglaría</h2>
+    <ol class="prioridades">
+    {% for p in r.prioridades %}
+      {% set recuperable = p.peso - p.puntos %}
+      <li class="prioridad">
+        <span class="p-num">{{ loop.index }}.</span>
+        <div>
+          <div class="p-cab"><h3>{{ p.nombre }}</h3><span class="chip {{ p.estado }}">{{ ESTADOS[p.estado] }}</span></div>
+          <p>{{ p.hallazgo }}</p>
+          {% if p.recomendacion %}<p class="que-hacer"><b>Qué hacer:</b> {{ p.recomendacion }}</p>{% endif %}
+          <p class="nota">Impacto {{ p.impacto }}, esfuerzo {{ p.esfuerzo }}. Recuperas {% if recuperable >= 1.5 %}hasta {{ '%.0f'|format(recuperable) }} puntos{% elif recuperable >= 0.5 %}hasta 1 punto{% else %}menos de 1 punto{% endif %}.</p>
+        </div>
+      </li>
+    {% endfor %}
+    </ol>
+    {% endif %}
+
+    <h2>¿Qué bots de IA pueden entrar?</h2>
+    <table>
+      <thead><tr><th scope="col">Bot</th><th scope="col" class="ocultable">Para qué lo usa</th><th scope="col">Según tu robots.txt</th><th scope="col">Prueba en vivo</th></tr></thead>
+      <tbody>
+      {% for b in r.bots %}
+        <tr>
+          <td><b>{{ b.token }}</b><br><span class="nota">{{ b.empresa }}</span></td>
+          <td class="ocultable">{{ b.uso }}{% if b.entrenamiento %} <span class="chip neutro">no afecta el puntaje</span>{% endif %}</td>
+          <td>
+            {% if b.robots_inicio is none %}<span class="chip neutro">No se pudo leer</span>
+            {% elif not b.robots_inicio %}<span class="chip {{ 'neutro' if b.entrenamiento else 'falla' }}">Bloqueado</span>
+            {% elif b.robots_producto is false %}<span class="chip {{ 'neutro' if b.entrenamiento else 'falla' }}">Bloqueado en fichas</span>
+            {% else %}<span class="chip ok">Permitido</span>{% endif %}
+          </td>
+          <td>
+            {% if b.en_vivo is none %}<span class="chip neutro">No probado</span>
+            {% else %}<span class="chip {{ 'ok' if b.en_vivo == 'ok' else 'falla' if b.en_vivo in ('bloqueado', 'reto') else 'parcial' }}">{{ ETIQUETAS_VIVO[b.en_vivo] }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    {% for clave, nombre in PILARES.items() %}
+    {% set valor = r.pilares[clave] %}
+    <h2 class="pilar-tit"><span>{{ nombre }}</span><span class="pt-num">{% if valor is not none %}<b>{{ valor }}</b> de 100{% else %}Sin evaluar{% endif %}</span></h2>
+    <table>
+      <thead><tr><th scope="col" style="width: 118px">Estado</th><th scope="col">Revisión y hallazgo</th><th scope="col" class="num ocultable">Puntos</th></tr></thead>
+      <tbody>
+      {% for rev in r.revisiones if rev.pilar == clave %}
+        <tr>
+          <td><span class="chip {{ rev.estado }}">{{ ESTADOS[rev.estado] }}</span></td>
+          <td>
+            <b>{{ rev.nombre }}</b><br>{{ rev.hallazgo }}
+            {% if rev.recomendacion %}<div class="reco"><b>Qué hacer:</b> {{ rev.recomendacion }}</div>{% endif %}
+          </td>
+          <td class="num ocultable">{% if rev.estado in ('info', 'no_evaluado') %}—{% else %}{{ '%g'|format(rev.puntos|round(1)) }} de {{ '%g'|format(rev.peso) }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endfor %}
+
+    <h2>Tu plataforma</h2>
+    <div class="panel"><b>{{ r.plataforma or "Sin identificar" }}.</b> {{ r.consejo_plataforma }}</div>
+
+    {% if r.errores %}
+    <h2>Notas del escaneo</h2>
+    <ul class="limites">{% for e in r.errores %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <h2>Lo que este escaneo no cubre</h2>
+    <div class="panel">
+      Es una revisión automática de lo que un agente ve desde fuera. No mide:
+      <ul class="limites">
+        <li>Si ChatGPT, Gemini, Perplexity o Copilot ya te recomiendan cuando alguien pregunta por lo que vendes.</li>
+        <li>Una compra real de principio a fin hecha por un agente.</li>
+        <li>Pagos para agentes (tarjetas tokenizadas, Visa Intelligent Commerce, Mastercard Agent Pay).</li>
+        <li>Tu feed de Google Merchant Center y otros catálogos.</li>
+        <li>Cómo mides hoy el tráfico y las ventas que llegan desde la IA.</li>
+      </ul>
+    </div>
+  </section>
+  {% endfor %}
+
+  <div class="valor-final">{{ bloque_valor.web(mercado) }}</div>
+
+  <div class="pie-cta">
+    <h2>¿Requieres apoyo? Nosotros lo integramos por ti</h2>
+    <p>{{ cta }}</p>
+    {% if enlace %}<a class="btn btn-claro" href="{{ enlace }}">Agenda una llamada</a>
+    {% elif contacto %}<b>{{ contacto }}</b>{% endif %}
+  </div>
+
+  <p class="nota cierre">{{ marca or "Al Cien" }}. {{ LEMA }}. Escáner v{{ version }}, reglas revisadas en diciembre de 2026. Resultado automático: confírmalo con una revisión manual.</p>
+</div>
+</body>
+</html>

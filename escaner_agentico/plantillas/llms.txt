@@ -1,0 +1,62 @@
+{#- Resumen del sitio para modelos de lenguaje (formato llms.txt, https://llmstxt.org).
+    Repite textos de landing.html (revisiones y preguntas): si cambian allá, cámbialos aquí. Las cifras salen de mercado.py. -#}
+# {{ marca }}
+
+> {{ marca }} revisa si una tienda en línea está lista para el comercio agéntico: que ChatGPT, Gemini, Perplexity, Claude y otros agentes de IA puedan encontrarla, entenderla y comprarle. El escaneo es gratis y en uno o dos minutos da un puntaje del 0 al 100.
+
+Servicio para tiendas en línea de México; el sitio está en español de México. El escáner solo lee las páginas públicas de la tienda: no pide contraseñas ni acceso.
+
+## Servicios
+
+- [Escaneo gratis]({{ base }}/): escribes la dirección de tu tienda, tu correo y tu nombre; en uno o dos minutos ves tu puntaje general del 0 al 100 y también te llega por correo. Sin crear cuenta.
+- [Reporte completo]({{ base }}/productos/reporte-completo): {{ precio }} MXN, IVA incluido{% if precio_antes %} (precio de lanzamiento hasta el {{ precio_hasta }}; antes {{ precio_antes }} MXN){% endif %}. Detalla las 18 revisiones, qué le falta a tu tienda y cómo arreglarlo, en orden de impacto. Se pide desde el resultado del escaneo, se paga en línea con Stripe y llega por correo. Entrega digital sin costo de envío; si no llega en 24 horas, se devuelve el pago completo ([envíos y devoluciones]({{ base }}/envios-y-devoluciones), [cómo se compra]({{ base }}/carrito)).
+- Implementación: si requieres apoyo, {{ marca }} integra las mejoras por ti. {% if agenda %}[Agenda una llamada]({{ agenda }}){% else %}Agenda una llamada{% endif %} y desglosamos costos y tiempos según la complejidad de tu negocio.
+
+## Qué revisa el escáner: 18 revisiones en cuatro paradas
+
+- Entrar (¿el sitio deja pasar a ChatGPT, Perplexity y Claude?): robots.txt legible, permiso para los buscadores de IA, acceso para los agentes que se identifican, HTTPS y tiempo de respuesta.
+- Entender (¿lee el catálogo sin tener que adivinar?): mapa del sitio disponible, mapa del sitio al día, datos estructurados de producto, precio, moneda y existencias legibles, códigos de producto y marca, ficha visible sin JavaScript, envíos y devoluciones en los datos.
+- Confiar (¿sabe quién eres y cuáles son tus reglas?): políticas de envío y devolución, datos de la empresa y contacto, descripción de cada ficha.
+- Comprar (¿puede llegar hasta el carrito?): perfil de compra para agentes (UCP), carrito legible sin JavaScript, botón de compra en la página, sin CAPTCHA al comprar.
+
+## Estudio: {{ estudio.tiendas }} tiendas en línea grandes de México ({{ estudio.fecha }})
+
+[Estudio completo, con método y límites]({{ base }}/estudio). Medido con este mismo escáner.
+
+- Solo {{ estudio.listas }} de {{ estudio.tiendas }} sacaron 85 de 100 o más (listas para los agentes de IA). Promedio de las {{ estudio.evaluadas }} evaluadas completas: {{ estudio.promedio }}.
+- {{ estudio.firewall.frase }} bloquea a ChatGPT, Perplexity o Claude en su firewall ({{ estudio.firewall.n }} de {{ estudio.firewall.de }}); en {{ estudio.firewall_robots_ok.n }} de esas {{ estudio.firewall.n }}, su robots.txt sí los deja pasar.
+- {{ estudio.sin_ucp.pct }}% no tiene perfil de compra para agentes (UCP) ({{ estudio.sin_ucp.n }} de {{ estudio.sin_ucp.de }}).
+- {{ estudio.oferta.pct }}% no deja leer completos el precio, la moneda o las existencias ({{ estudio.oferta.n }} de {{ estudio.oferta.de }}).
+- {{ estudio.politicas.frase }} no tiene sus políticas de envío y devolución donde un agente las encuentre ({{ estudio.politicas.n }} de {{ estudio.politicas.de }}).
+
+## Por qué importa
+
+{{ mercado.titulo }}.
+
+{{ mercado.analogia[0] }}
+
+{{ mercado.analogia[1] }}
+
+{% for c in mercado.cifras %}- {{ c.cifra }} {{ c.texto }} Fuente: {{ c.fuente.rstrip('.') }}.
+{% endfor %}
+{{ mercado.conclusion }} (Estimación de {{ marca }} con datos de la AMVO y Morgan Stanley.)
+
+## Preguntas frecuentes
+
+- ¿De verdad es gratis? Sí. El escaneo y el puntaje no cuestan nada. Si quieres que lo arreglemos nosotros, te damos el precio antes de empezar.
+- ¿Tengo que dar acceso a mi tienda? No. Solo leemos lo que cualquier persona puede ver en internet. Nunca pedimos contraseñas.
+- ¿Qué es el comercio agéntico? Es cuando un asistente de IA busca, compara y, cada vez más, compra por la persona. Para recomendar o comprar en una tienda, tiene que poder leerla sin adivinar.
+- ¿En qué se diferencia del SEO? El SEO te ayuda a salir en Google. Esto revisa si un agente puede entender tu catálogo, tus precios y tus políticas, y si puede llegar a comprar. Las dos cosas se complementan.
+- Mi tienda está en Shopify, ¿me sirve? Sí. Shopify ya trae conexiones con varios asistentes; el reporte completo dice qué le falta al catálogo y a las políticas para aprovecharlas.
+- ¿Cuánto tarda? Uno o dos minutos. Si la tienda tarda en responder, puede tardar un poco más. El resultado también llega por correo.
+
+## Opcional
+
+{% if vendedor.nombre -%}
+- Quién opera {{ marca }}: {{ vendedor.nombre }}{% if vendedor.ciudad %}, {{ vendedor.ciudad }}{% endif %}, México.{% if vendedor.correo %} Correo: {{ vendedor.correo }}.{% endif %}
+{% endif -%}
+- [Términos y condiciones]({{ base }}/terminos)
+- [Aviso de privacidad]({{ base }}/privacidad)
+{%- if contacto %}
+- [WhatsApp]({{ contacto }})
+{%- endif %}

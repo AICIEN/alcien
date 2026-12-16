@@ -1,0 +1,29 @@
+{#- Envíos (entrega digital) y devoluciones del reporte completo. La política de reembolso la decidió el dueño el
+    12 de diciembre de 2026: reembolso completo si el reporte no se puede generar o no llega en 24 horas;
+    ya entregado no se reembolsa, pero se revisa cualquier caso. Si cambia, cámbiala aquí, en producto_jsonld y en llms.txt. -#}
+{% extends "_simple.html" %}
+{% block ruta %}/envios-y-devoluciones{% endblock %}
+{% block titulo %}Envíos y devoluciones del reporte completo de Al Cien{% endblock %}
+{% block descripcion %}El reporte completo de Al Cien es digital: llega por correo en cuanto se confirma el pago, sin costo de envío. Si no te llega en 24 horas, te devolvemos tu pago completo.{% endblock %}
+{% block cuerpo %}
+<h1>Envíos y devoluciones</h1>
+<p class="lead">Al Cien vende un solo producto: el reporte completo de tu tienda, por {{ precio }} MXN, IVA incluido. Es digital, así que aquí "envío" quiere decir entrega por correo.</p>
+
+<h2>Envío</h2>
+<ul>
+  <li><b>Sin costo y sin paquete.</b> No mandamos nada físico: el reporte es un documento digital.</li>
+  <li><b>Cuándo llega.</b> En cuanto se confirma tu pago, te mandamos el reporte al correo que diste al escanear, con el archivo adjunto y una liga para verlo en línea. Normalmente tarda unos minutos.</li>
+  <li><b>A dónde.</b> A cualquier correo; el servicio es para tiendas en línea de México.</li>
+  <li><b>Si no te llega.</b> Revisa tu carpeta de spam y escríbenos{% if contacto and contacto.startswith('https://') %} por <a href="{{ contacto }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %} con tu folio: te lo reenviamos el mismo día.</li>
+</ul>
+
+<h2>Devoluciones y reembolsos</h2>
+<ul>
+  <li><b>Si el reporte no se puede generar o no te llega en 24 horas</b> desde que pagaste, te devolvemos tu pago completo.</li>
+  <li><b>Ya entregado, el reporte no se reembolsa</b>, porque es un producto digital que recibes al momento. Si algo no cuadra con tu tienda, escríbenos con tu folio y lo revisamos contigo.</li>
+  <li><b>Cómo pedir un reembolso.</b> Escríbenos con tu folio y el correo con el que pagaste. Lo devolvemos al mismo medio de pago; tu banco puede tardar algunos días en reflejarlo.</li>
+</ul>
+
+<h2>El escaneo gratis</h2>
+<p>El escaneo y tu puntaje del 0 al 100 no cuestan nada y no necesitan tarjeta. Solo pagas si pides el reporte completo.</p>
+{% endblock %}

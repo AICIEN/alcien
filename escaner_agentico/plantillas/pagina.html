@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo }} · {{ marca }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ FUENTES_WEB }}">
+<style>
+  :root { --tinta: {{ P.tinta }}; --suave: {{ P.suave }}; --linea: {{ P.linea }}; --fondo: {{ P.fondo }}; --grana: {{ P.grana }}; --grana2: {{ P.grana2 }}; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font: 16px/1.55 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 48px 16px; }
+  .marca { margin-bottom: 28px; }
+  .marca a { display: inline-block; }
+  .marca .logo { width: 160px; height: auto; display: block; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-top: 4px solid var(--grana); border-radius: 16px; padding: 28px; }
+  h1 { font-size: 24px; line-height: 1.25; margin: 0 0 14px; }
+  p { margin: 0 0 14px; color: var(--suave); }
+  .boton { display: inline-block; margin: 6px 8px 0 0; padding: 12px 20px; border-radius: 10px; font-weight: 700;
+           text-decoration: none; border: 1px solid var(--tinta); color: var(--tinta); background: #fff; font-size: 15px; cursor: pointer; }
+  .boton.principal { background: var(--grana); border-color: var(--grana); color: #fff; }
+  .boton.principal:hover { background: var(--grana2); }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca"><a href="/" aria-label="{{ marca }}">{{ logo(26) }}</a></div>
+  <div class="tarjeta">
+    <h1>{{ titulo }}</h1>
+    {% for p in parrafos %}<p>{{ p }}</p>{% endfor %}
+    {% for b in botones %}<a class="boton{% if b.principal %} principal{% endif %}" href="{{ b.liga }}">{{ b.etiqueta }}</a>{% endfor %}
+    {% if formulario %}
+    <form method="post" action="{{ formulario.accion }}"><button class="boton principal" type="submit">{{ formulario.etiqueta }}</button></form>
+    {% endif %}
+  </div>
+</main>
+<script src="/static/medir.js" defer></script>
+</body>
+</html>

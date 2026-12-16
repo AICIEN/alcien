@@ -1,0 +1,1143 @@
+"""Escaneo de una tienda: corre las revisiones y calcula el puntaje de 0 a 100.
+
+Cuatro pilares (100 puntos en total):
+  - Acceso de agentes (26): robots.txt, respuesta a agentes identificados, HTTPS y velocidad.
+  - Catálogo legible (40): sitemap, datos estructurados, precio y stock, contenido sin JavaScript.
+  - Confianza y políticas (14): envíos, devoluciones, datos de la empresa y metadatos.
+  - Capacidad de compra (20): perfil UCP, carrito legible, botón de compra en HTML, CAPTCHA.
+
+Las revisiones que no se pueden evaluar no cuentan: el puntaje se calcula sobre lo evaluado
+y la "cobertura" dice qué porcentaje del total se pudo revisar.
+"""
+
+from __future__ import annotations
+
+import html as html_lib
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any, Callable
+from urllib.parse import urlsplit, urlunsplit
+
+from . import __version__
+from . import paginas as pg
+from .plataformas import consejo_para, detectar_plataforma
+from .red import ESTADOS_BLOQUEO, UA_AGENTES, Cliente, Respuesta
+from .robots import Robots
+from .robots import analizar as analizar_robots
+
+PILARES = {
+    "acceso": "Acceso de agentes",
+    "catalogo": "Catálogo legible",
+    "confianza": "Confianza y políticas",
+    "compra": "Capacidad de compra",
+}
+
+# token, empresa, para qué lo usa, crítico para aparecer en respuestas
+BOTS = [
+    ("OAI-SearchBot", "OpenAI", "Búsqueda de ChatGPT", True),
+    ("ChatGPT-User", "OpenAI", "Visitas que pide el usuario en ChatGPT", True),
+    ("GPTBot", "OpenAI", "Entrenamiento de modelos", False),
+    ("PerplexityBot", "Perplexity", "Búsqueda de Perplexity", True),
+    ("Perplexity-User", "Perplexity", "Visitas que pide el usuario en Perplexity", False),
+    ("Claude-SearchBot", "Anthropic", "Búsqueda de Claude", False),
+    ("Claude-User", "Anthropic", "Visitas que pide el usuario en Claude", False),
+    ("ClaudeBot", "Anthropic", "Entrenamiento de modelos", False),
+    ("Googlebot", "Google", "Buscador, AI Overviews y AI Mode", True),
+    ("Google-Extended", "Google", "Entrenamiento y respuestas de Gemini", False),
+    ("Bingbot", "Microsoft", "Buscador Bing (alimenta Copilot)", True),
+    ("Applebot", "Apple", "Siri y Spotlight", False),
+    ("Applebot-Extended", "Apple", "Entrenamiento de modelos", False),
+    ("meta-externalagent", "Meta", "IA de Meta", False),
+    ("Amazonbot", "Amazon", "Alexa y búsquedas de Amazon", False),
+]
+ENTRENAMIENTO = {"GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended",
+                 "meta-externalagent", "Amazonbot"}
+
+ESTADOS = {"ok": "Bien", "parcial": "A medias", "falla": "Falla", "info": "Informativo",
+           "no_evaluado": "No evaluado"}
+ETIQUETAS_VIVO = {"ok": "Entra", "bloqueado": "Bloqueado", "reto": "Reto o captcha",
+                  "recortada": "Respuesta recortada", "error": "Sin respuesta"}
+
+NIVELES = [
+    (85, "Listo para agentes",
+     "Los agentes de IA pueden encontrarte, entender tu catálogo y tienen casi todo lo necesario para comprarte."),
+    (70, "Bien encaminado",
+     "Te encuentran y te entienden; faltan piezas para que un agente complete compras sin fricción."),
+    (50, "Visible con fricción",
+     "Los agentes llegan, pero se les escapa información clave o se topan con bloqueos."),
+    (30, "Difícil de leer",
+     "Buena parte de tu catálogo no es legible para agentes: vas a perder recomendaciones frente a la competencia."),
+    (0, "Invisible para agentes",
+     "Hoy un agente de IA difícilmente puede recomendarte o comprarte."),
+]
+
+PATRON_PRODUCTO = re.compile(
+    r"(/products?/[^/]+|/productos?/[^/]+|/producto-|/item/|/articulo/|/dp/|/p$|/p/\d|/p/[^/]*\d{6,}|-p-\d+|/sku/|/pdp/|/prod/)", re.I)
+PATRON_NO_PRODUCTO = re.compile(
+    r"(/collections?/?$|/categor[ií]as?(/|$)|/category/|/blog|/search|/buscar|/busqueda|/cart|"
+    r"/carrito|/account|/cuenta|/login|/checkout|/tag/|/brands?/?$|/api/|"
+    r"/(cat|auth|sign-?in|sign-?up|registro|admin|password|wishlist|favoritos|mi-cuenta|ayuda|help|contacto?|"
+    r"terminos[^/]*|politicas?-[^/]*|privacidad|aviso-[^/]*|sucursales|tiendas|stores?|faq|preguntas[^/]*)(/|$))", re.I)
+NO_HTML = re.compile(r"\.(md|txt|xml|json|pdf|jpe?g|png|gif|webp|svg|css|js|zip|ico)$", re.I)
+TOPE_SIN_FICHAS = 69  # sin leer ni una ficha, a lo más "Visible con fricción"
+PATRON_CARRITO = re.compile(r"/(cart|carrito|carrinho|bolsa|basket|checkout/cart|cart\.php)(/|$)", re.I)
+RUTAS_CARRITO = {
+    "Shopify": ["/cart"],
+    "WooCommerce": ["/carrito/", "/cart/"],
+    "Magento / Adobe Commerce": ["/checkout/cart/"],
+    "VTEX": ["/checkout/"],
+    "PrestaShop": ["/carrito", "/cart"],
+    "Tiendanube": ["/comprar/"],
+    "BigCommerce": ["/cart.php"],
+}
+PATRON_ENVIOS = re.compile(r"env[ií]os?|shipping|entregas?|despachos?", re.I)
+PATRON_DEVOLUCIONES = re.compile(r"devoluci|cambios|reembolso|returns?|refund", re.I)
+PATRON_FORM_CARRITO = re.compile(
+    r"(cart/add|add-to-cart|add_to_cart|addtocart|carrito/agregar|checkout/cart/add|/comprar)", re.I)
+PATRON_BOTON_CARRITO = re.compile(
+    r"((agregar|añadir|anadir)\s+(al|a la)\s+(carrito|bolsa|cesta)|add to (cart|bag)|comprar ahora|buy now)", re.I)
+CAPTCHAS = {
+    "reCAPTCHA": re.compile(r"google\.com/recaptcha|recaptcha/api\.js|grecaptcha", re.I),
+    "hCaptcha": re.compile(r"hcaptcha\.com", re.I),
+    "Turnstile de Cloudflare": re.compile(r"challenges\.cloudflare\.com/turnstile", re.I),
+    "DataDome": re.compile(r"captcha-delivery\.com", re.I),
+    "HUMAN / PerimeterX": re.compile(r"px-captcha|perimeterx", re.I),
+}
+CLAVES_GTIN = ("gtin", "gtin8", "gtin12", "gtin13", "gtin14", "isbn")
+CLAVES_SKU = ("sku", "mpn", "productID")
+ORDEN_IMPACTO = {"alto": 0, "medio": 1, "bajo": 2}
+
+
+class EscaneoFallido(Exception):
+    """El sitio no se pudo abrir en absoluto (DNS, conexión, dirección inválida)."""
+
+
+@dataclass
+class Revision:
+    id: str
+    pilar: str
+    nombre: str
+    peso: float
+    estado: str
+    fraccion: float
+    puntos: float
+    hallazgo: str
+    recomendacion: str = ""
+    impacto: str = "medio"
+    esfuerzo: str = "medio"
+
+
+@dataclass
+class Bot:
+    token: str
+    empresa: str
+    uso: str
+    critico: bool
+    entrenamiento: bool
+    robots_inicio: bool | None
+    robots_producto: bool | None
+    en_vivo: str | None = None
+
+
+@dataclass
+class Resultado:
+    url: str
+    url_final: str
+    nombre_tienda: str
+    fecha: str
+    plataforma: str | None
+    consejo_plataforma: str
+    puntaje: int
+    nivel: str
+    nivel_descripcion: str
+    pilares: dict[str, int | None]
+    cobertura: int
+    prioridades: list[Revision]
+    revisiones: list[Revision]
+    bots: list[Bot]
+    paginas_producto: list[str]
+    errores: list[str]
+    peticiones: int
+    version: str = __version__
+
+
+# Paradas que ve el visitante mientras escanea, en orden. El progreso sale de lo que el escáner va haciendo de verdad.
+ETAPAS = ("entrar", "entender", "confiar", "comprar")
+Aviso = Callable[[str, str, float], None]   # (etapa, qué está haciendo, avance de 0 a 1)
+
+
+def escanear(url: str, productos: list[str] | None = None, max_productos: int = 4,
+             probar_agentes: bool = True, modo_seguro: bool = False,
+             cliente: Cliente | None = None, avance: Aviso | None = None) -> Resultado:
+    """Escanea una tienda y regresa el resultado completo. `avance` recibe cada paso real del escaneo."""
+    cli = cliente or Cliente(modo_seguro=modo_seguro)
+    return _Escaneo(normalizar_url(url), cli, productos, max_productos, probar_agentes, avance).ejecutar()
+
+
+def normalizar_url(url: str) -> str:
+    url = (url or "").strip()
+    if not url:
+        raise EscaneoFallido("Escribe la dirección de la tienda.")
+    if not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    partes = urlsplit(url)
+    if not partes.hostname or "." not in partes.hostname and partes.hostname != "localhost":
+        raise EscaneoFallido(f"La dirección «{url}» no parece válida.")
+    return urlunsplit((partes.scheme.lower(), partes.netloc.lower(), partes.path or "/", partes.query, ""))
+
+
+def raiz(url: str) -> str:
+    partes = urlsplit(url)
+    return f"{partes.scheme}://{partes.netloc}"
+
+
+@dataclass
+class _Pagina:
+    url: str
+    resp: Respuesta
+    sopa: Any
+    nodos: list[dict]
+    producto: dict | None
+    micro: dict | None
+    meta: dict[str, str]
+    texto: str
+
+    @classmethod
+    def desde(cls, r: Respuesta) -> "_Pagina":
+        s = pg.sopa(r.texto)
+        nodos = pg.jsonld(s)
+        productos = pg.productos_jsonld(nodos)
+        producto = next((p for p in productos if p.get("offers") or p.get("hasVariant")),
+                        productos[0] if productos else None)
+        return cls(url=r.url_final, resp=r, sopa=s, nodos=nodos, producto=producto,
+                   micro=None if producto else pg.microdata_producto(s),
+                   meta=pg.metadatos(s), texto=pg.texto_visible(r.texto))
+
+    @property
+    def tiene_schema(self) -> bool:
+        return self.producto is not None or self.micro is not None
+
+    @property
+    def tiene_senales(self) -> bool:
+        return (self.tiene_schema or "product" in self.meta.get("og_tipo", "").lower()
+                or _tiene_boton_compra(self.sopa))
+
+    def ofertas(self) -> list[dict]:
+        return pg.ofertas(self.producto) if self.producto else []
+
+    def _de_ofertas(self, funcion, clave_micro: str):
+        for oferta in self.ofertas():
+            valor = funcion(oferta)
+            if valor not in (None, ""):
+                return valor
+        if self.micro and self.micro.get(clave_micro):
+            return self.micro[clave_micro]
+        return None
+
+    @property
+    def precio(self):
+        return self._de_ofertas(pg.precio_de, "price") or self.meta.get("precio_og") or None
+
+    @property
+    def moneda(self):
+        return self._de_ofertas(pg.moneda_de, "priceCurrency")
+
+    @property
+    def disponibilidad(self):
+        return self._de_ofertas(lambda o: o.get("availability"), "availability")
+
+    @property
+    def nombre(self) -> str:
+        if self.producto and self.producto.get("name"):
+            return str(self.producto["name"])
+        if self.micro and self.micro.get("name"):
+            return str(self.micro["name"])
+        bruto = self.meta.get("og_titulo") or self.meta.get("h1") or ""
+        return re.split(r"\s[|\-–—:]\s", bruto)[0]
+
+    def _clave_presente(self, claves) -> bool:
+        fuentes = ([self.producto] if self.producto else []) + self.ofertas() + ([self.micro] if self.micro else [])
+        return any(f.get(c) for f in fuentes for c in claves if isinstance(f, dict))
+
+    @property
+    def tiene_gtin(self) -> bool:
+        return self._clave_presente(CLAVES_GTIN)
+
+    @property
+    def tiene_sku(self) -> bool:
+        return self._clave_presente(CLAVES_SKU)
+
+    @property
+    def tiene_marca(self) -> bool:
+        if self.producto and pg.nombre_de(self.producto.get("brand")):
+            return True
+        return bool(self.micro and self.micro.get("brand"))
+
+
+class _Escaneo:
+    def __init__(self, url: str, cli: Cliente, productos: list[str] | None,
+                 max_productos: int, probar_agentes: bool, avance: Aviso | None = None):
+        self.url = url
+        self._avance = avance
+        self.cli = cli
+        self.productos_dados = [normalizar_url(p) for p in (productos or [])]
+        self.max_productos = max(1, max_productos)
+        self.probar_agentes = probar_agentes
+        self.revisiones: list[Revision] = []
+        self.bots: list[Bot] = []
+        self.errores: list[str] = []
+        self.paginas: list[_Pagina] = []
+        self.robots: Robots | None = None
+        self.robots_estado = "no_leido"
+        self.sitemap_url: str | None = None
+        self.urls_sitemap: list[tuple[str, str | None]] = []
+        self.urls_producto_sitemap: list[str] = []
+        self.lastmods: list[datetime] = []
+        self.carrito: Respuesta | None = None
+
+    # ------------------------------------------------------------ flujo
+
+    def _aviso(self, etapa: str, paso: str, fraccion: float) -> None:
+        """Le cuenta al que escucha (la pantalla de espera) qué está haciendo el escáner. Nunca rompe el escaneo."""
+        if self._avance:
+            try:
+                self._avance(etapa, paso, max(0.0, min(1.0, fraccion)))
+            except Exception:
+                pass
+
+    def ejecutar(self) -> Resultado:
+        self._aviso("entrar", "Abriendo tu tienda", 0.02)
+        self.inicio = self.cli.obtener(self.url)
+        if self.inicio.estado is None:
+            raise EscaneoFallido(f"No pudimos abrir {self.url} ({self.inicio.error}). Revisa que la dirección esté bien escrita o prueba con www.")
+        if urlsplit(self.inicio.url_final).path.rstrip("/").endswith("/password"):
+            raise EscaneoFallido("Tu tienda está protegida con contraseña: hoy ni tus clientes ni los agentes de IA "
+                                 "pueden verla. Quítala (o escanea otra dirección) y vuelve a intentarlo.")
+        self.base = raiz(self.inicio.url_final)
+        self.prefijo = prefijo_local(self.inicio.url_final)
+        self.sopa_inicio = pg.sopa(self.inicio.texto if self.inicio.leible else "")
+        self.nodos_inicio = pg.jsonld(self.sopa_inicio)
+        self.meta_inicio = pg.metadatos(self.sopa_inicio)
+        self.plataforma = detectar_plataforma(self.inicio.texto, self.inicio.encabezados)
+        self.inicio_legible = self.inicio.leible
+
+        self._aviso("entrar", "Leyendo tu robots.txt", 0.08)
+        self._leer_robots()
+        if self.inicio_legible:
+            self._aviso("entrar", "Buscando tu catálogo en el mapa del sitio", 0.13)
+            self._leer_sitemaps()
+            self._descubrir_productos()
+        self._revisar_acceso()
+        if self.inicio_legible:
+            self._aviso("entender", "Revisando tu mapa del sitio y tus fichas de producto", 0.6)
+            self._revisar_catalogo()
+            self._aviso("confiar", "Buscando tus políticas de envío y devoluciones", 0.74)
+            self._revisar_confianza()
+            self._aviso("comprar", "Buscando tu perfil de compra para agentes", 0.86)
+            self._revisar_compra()
+        else:
+            self._marcar_no_evaluables()
+        self._aviso("comprar", "Calculando tu puntaje", 0.98)
+        return self._armar()
+
+    def _agregar(self, id_: str, pilar: str, nombre: str, peso: float, estado: str, fraccion: float,
+                 hallazgo: str, recomendacion: str = "", impacto: str = "medio", esfuerzo: str = "medio"):
+        fraccion = max(0.0, min(1.0, fraccion))
+        puntos = 0.0 if estado in ("info", "no_evaluado") else round(peso * fraccion, 2)
+        self.revisiones.append(Revision(id_, pilar, nombre, peso, estado, round(fraccion, 3), puntos,
+                                        hallazgo, recomendacion if estado != "ok" else "",
+                                        impacto, esfuerzo))
+
+    # ------------------------------------------------------------ lectura
+
+    def _leer_robots(self) -> None:
+        r = self.cli.obtener(self.base + "/robots.txt")
+        self.resp_robots = r
+        parece_html = "<html" in r.texto[:1500].lower() or "<!doctype" in r.texto[:300].lower()
+        if r.leible and not parece_html:
+            self.robots, self.robots_estado = analizar_robots(r.texto), "ok"
+        elif r.leible or (r.estado is not None and 400 <= r.estado < 500 and not r.es_reto):
+            self.robots, self.robots_estado = Robots(existe=False), "no_existe"
+        elif r.estado is not None and r.estado >= 500 and not r.es_reto:
+            self.robots, self.robots_estado = None, "error_servidor"
+        else:
+            self.robots, self.robots_estado = None, "no_leido"
+
+    def _leer_sitemaps(self) -> None:
+        candidatos = list(self.robots.sitemaps) if self.robots else []
+        candidatos += [self.base + "/sitemap.xml", self.base + "/sitemap_index.xml"]
+        vistos: list[str] = []
+        for url in candidatos:
+            if url in vistos or len(vistos) >= 4:
+                continue
+            vistos.append(url)
+            r = self.cli.obtener(url)
+            cabeza = r.texto[:3000].lower()
+            if r.leible and ("<urlset" in cabeza or "<sitemapindex" in cabeza):
+                self.sitemap_url = r.url_final
+                self._procesar_sitemap(r)
+                return
+
+    def _procesar_sitemap(self, r: Respuesta) -> None:
+        if "<sitemapindex" not in r.texto[:3000].lower():
+            entradas = _entradas(r.texto, "url")
+            self.urls_sitemap += entradas
+            self.lastmods += [d for d in (_fecha(lm) for _, lm in entradas) if d]
+            return
+        hijos = _entradas(r.texto, "sitemap")
+        self.lastmods += [d for d in (_fecha(lm) for _, lm in hijos) if d]
+
+        def de_productos(loc: str) -> bool:
+            # Ojo: "sitemap" contiene "item"; sin quitarlo, cualquier sitemap parecía de productos.
+            return bool(re.search(r"prod|item|sku|catalog|pdp", re.sub(r"sitemap", "", loc, flags=re.I), re.I))
+
+        def del_pais(loc: str) -> bool:
+            claves = [s for s in re.split(r"[/_-]", self.prefijo) if s]
+            return bool(claves) and all(re.search(rf"(?<![a-z]){c}(?![a-z])", loc, re.I) for c in claves)
+
+        for loc, _ in sorted(hijos, key=lambda h: (not del_pais(h[0]), not de_productos(h[0])))[:2]:
+            rh = self.cli.obtener(loc)
+            if not rh.leible:
+                continue
+            entradas = _entradas(rh.texto, "url")
+            self.urls_sitemap += entradas
+            self.lastmods += [d for d in (_fecha(lm) for _, lm in entradas) if d]
+            if de_productos(loc):
+                self.urls_producto_sitemap += [u for u, _ in entradas]
+
+    def _parece_producto(self, url: str, estricto: bool = True) -> bool:
+        if not pg.mismo_sitio(url, self.base):
+            return False
+        partes = urlsplit(url)
+        if partes.path in ("", "/") or PATRON_NO_PRODUCTO.search(partes.path) or NO_HTML.search(partes.path):
+            return False
+        if self.prefijo and not partes.path.lower().startswith(self.prefijo + "/"):
+            return False  # marcas globales: solo fichas del país que se escaneó
+        if not estricto:
+            return True
+        return not partes.query and bool(PATRON_PRODUCTO.search(partes.path))
+
+    def _descubrir_productos(self) -> None:
+        candidatos: list[tuple[str, bool]] = []
+        if self.productos_dados:
+            candidatos = [(u, True) for u in self.productos_dados]
+        else:
+            candidatos += [(u, True) for u in self.urls_producto_sitemap if self._parece_producto(u, False)]
+            candidatos += [(u, True) for u, _ in self.urls_sitemap if self._parece_producto(u)]
+            enlaces = pg.enlaces(self.sopa_inicio, self.inicio.url_final)
+            candidatos += [(u, True) for u, _ in enlaces if self._parece_producto(u)]
+            if not candidatos:  # último recurso: solo se aceptan si la página trae señales de producto
+                candidatos += [(u, False) for u, _ in enlaces if self._parece_producto(u, False)]
+                candidatos += [(u, False) for u in _con_pinta_de_ficha(
+                    [u for u, _ in self.urls_sitemap if self._parece_producto(u, False)])]
+        unicos: list[tuple[str, bool]] = []
+        vistos: set[str] = set()
+        for u, confiable in candidatos:
+            if u not in vistos:
+                vistos.add(u)
+                unicos.append((u, confiable))
+        muestra = unicos if self.productos_dados else _repartir(unicos, self.max_productos * 3)
+        for k, (u, confiable) in enumerate(muestra):
+            if len(self.paginas) >= self.max_productos:
+                break
+            self._aviso("entrar", f"Leyendo fichas de producto ({len(self.paginas) + 1} de {self.max_productos})",
+                        0.2 + 0.2 * min(1.0, k / max(1, len(muestra))))
+            r = self.cli.obtener(u)
+            if not r.leible:
+                if r.bloqueada:
+                    self.errores.append(f"La ficha {u} no se pudo leer (respuesta {r.estado}).")
+                continue
+            pagina = _Pagina.desde(r)
+            if confiable or pagina.tiene_senales:
+                self.paginas.append(pagina)
+        if not self.paginas:
+            self.errores.append("No identifiqué páginas de producto. Puedes indicarlas a mano con --producto.")
+
+    # ------------------------------------------------------------ pilar 1: acceso
+
+    def _revisar_acceso(self) -> None:
+        r = self.resp_robots
+        nombre = "robots.txt legible"
+        if self.robots_estado == "ok":
+            self._agregar("A1", "acceso", nombre, 2, "ok", 1, "Tu robots.txt existe y se puede leer.")
+        elif self.robots_estado == "no_existe":
+            self._agregar("A1", "acceso", nombre, 2, "ok", 1,
+                          f"No encontré robots.txt (respuesta {r.estado}). Los bots entienden que pueden entrar a todo.",
+                          "Publica un robots.txt sencillo que permita a los bots de búsqueda e indique tu sitemap.",
+                          "bajo", "bajo")
+        elif self.robots_estado == "error_servidor":
+            self._agregar("A1", "acceso", nombre, 2, "falla", 0,
+                          f"Tu robots.txt responde con error del servidor ({r.estado}). Los rastreadores lo "
+                          "interpretan como «no entrar a ninguna página».",
+                          "Corrige el error para que /robots.txt responda 200 (o 404 si no quieres tenerlo).",
+                          "alto", "bajo")
+        else:
+            self._agregar("A1", "acceso", nombre, 2, "no_evaluado", 0,
+                          f"No pude leer tu robots.txt ({r.error or r.estado}).")
+
+        ruta_producto = urlsplit(self.paginas[0].url).path if self.paginas else None
+        for token, empresa, uso, critico in BOTS:
+            if self.robots_estado == "error_servidor":
+                en_inicio, en_producto = False, (False if ruta_producto else None)
+            elif self.robots is None:
+                en_inicio = en_producto = None
+            else:
+                en_inicio = self.robots.permite(token, "/")
+                en_producto = self.robots.permite(token, ruta_producto) if ruta_producto else None
+            self.bots.append(Bot(token, empresa, uso, critico, token in ENTRENAMIENTO, en_inicio, en_producto))
+
+        self._revisar_bots_robots()
+        self._revisar_agentes_en_vivo()
+        self._revisar_https_velocidad()
+
+    def _revisar_bots_robots(self) -> None:
+        nombre = "Bots de búsqueda de IA permitidos"
+        evaluables = [b for b in self.bots if not b.entrenamiento and b.robots_inicio is not None]
+        if not evaluables:
+            self._agregar("A2", "acceso", nombre, 10, "no_evaluado", 0, "No pude leer las reglas de robots.txt.")
+        else:
+            def peso(b: Bot) -> int:
+                return 2 if b.critico else 1
+
+            def libre(b: Bot) -> bool:
+                return bool(b.robots_inicio) and b.robots_producto is not False
+
+            bloqueados = [b for b in evaluables if not libre(b)]
+            fraccion = sum(peso(b) for b in evaluables if libre(b)) / sum(peso(b) for b in evaluables)
+            if not bloqueados:
+                self._agregar("A2", "acceso", nombre, 10, "ok", 1,
+                              "Tu robots.txt deja entrar a los bots de búsqueda y a los que visitan por encargo del usuario.")
+            else:
+                detalle = ", ".join(
+                    f"{b.token}{' (solo en fichas de producto)' if b.robots_inicio else ''}" for b in bloqueados)
+                estado = "falla" if any(b.critico for b in bloqueados) else "parcial"
+                self._agregar(
+                    "A2", "acceso", nombre, 10, estado, fraccion,
+                    f"Tu robots.txt bloquea a: {detalle}.",
+                    "Permite en robots.txt a los bots de búsqueda (OAI-SearchBot, PerplexityBot, Claude-SearchBot, "
+                    "Googlebot, Bingbot) y a los que entran por encargo del usuario (ChatGPT-User, Perplexity-User, "
+                    "Claude-User). Bloquear solo a los de entrenamiento (GPTBot, ClaudeBot) es una decisión válida "
+                    "y no te saca de esas búsquedas.", "alto", "bajo")
+
+        if self.robots is not None:
+            de_entrenamiento = [b.token for b in self.bots if b.entrenamiento and b.robots_inicio is False]
+            if de_entrenamiento:
+                texto = (f"Bloqueas a bots de entrenamiento de modelos: {', '.join(de_entrenamiento)}. Es una "
+                         "decisión de negocio válida y no afecta tu puntaje.")
+            else:
+                texto = "No bloqueas a bots de entrenamiento de modelos. Es decisión de negocio; no afecta tu puntaje."
+            self._agregar("A4", "acceso", "Bots de entrenamiento", 0, "info", 0, texto)
+
+    def _revisar_agentes_en_vivo(self) -> None:
+        nombre = "Tu sitio deja entrar a agentes que se identifican"
+        if not self.inicio_legible:
+            motivo = "un reto o captcha" if self.inicio.es_reto else f"respuesta {self.inicio.estado}"
+            self._agregar(
+                "A3", "acceso", nombre, 11, "falla", 0,
+                f"No pude leer tu página de inicio ni como visita normal ({motivo}). Si tu firewall frena las "
+                "visitas automatizadas, muchos agentes de IA se topan con lo mismo.",
+                "Revisa con tu proveedor de CDN o firewall las reglas para bots y agentes; deja pasar a los "
+                "agentes verificados en lugar de bloquear todo lo automatizado.", "alto", "medio")
+            return
+        if not self.probar_agentes:
+            self._agregar("A3", "acceso", nombre, 11, "no_evaluado", 0, "La prueba en vivo se desactivó.")
+            return
+
+        objetivos = [("inicio", self.inicio.url_final, self.inicio, list(UA_AGENTES))]
+        if self.paginas:
+            objetivos.append(("ficha de producto", self.paginas[0].url, self.paginas[0].resp,
+                              ["ChatGPT-User", "PerplexityBot"]))
+        pruebas: list[tuple[str, str, str, int | None]] = []
+        total = sum(len(t) for _, _, _, t in objetivos)
+        for donde, url, base, tokens in objetivos:
+            for token in tokens:
+                self._aviso("entrar", f"Tocando la puerta como {token}", 0.42 + 0.16 * len(pruebas) / max(1, total))
+                r = self.cli.obtener(url, ua=UA_AGENTES[token])
+                pruebas.append((donde, token, _clasificar(r, base), r.estado))
+
+        gravedad = {"bloqueado": 4, "reto": 3, "recortada": 2, "error": 1, "ok": 0}
+        for bot in self.bots:
+            clases = [c for _, t, c, _ in pruebas if t == bot.token]
+            if clases:
+                bot.en_vivo = max(clases, key=lambda c: gravedad[c])
+
+        validas = [p for p in pruebas if p[2] != "error"]
+        if not validas:
+            self._agregar("A3", "acceso", nombre, 11, "no_evaluado", 0, "Las pruebas con agentes no obtuvieron respuesta.")
+            return
+        buenas = [p for p in validas if p[2] == "ok"]
+        fraccion = len(buenas) / len(validas)
+        tokens = ", ".join(UA_AGENTES)
+        if fraccion == 1:
+            self._agregar("A3", "acceso", nombre, 11, "ok", 1,
+                          f"Tu sitio responde igual a una visita normal que a agentes que se identifican ({tokens}).")
+            return
+        # Agrupa por resultado: «bloquea a X y Y (403); deja pasar a Z».
+        peor: dict[str, tuple[str, int | None]] = {}
+        for _, token, clase, estado in validas:
+            if token not in peor or gravedad[clase] > gravedad[peor[token][0]]:
+                peor[token] = (clase, estado)
+        verbos = {"bloqueado": "bloquea a", "reto": "le pone un reto o captcha a",
+                  "recortada": "le da una versión recortada a", "ok": "deja pasar a"}
+        partes = []
+        for clase in ("bloqueado", "reto", "recortada", "ok"):
+            tokens_clase = [t for t, (c, _) in peor.items() if c == clase]
+            if not tokens_clase:
+                continue
+            codigos = sorted({str(e) for t, (c, e) in peor.items() if c == clase and e and clase == "bloqueado"})
+            lista = _enumerar(tokens_clase) + (f" ({', '.join(codigos)})" if codigos else "")
+            partes.append(f"{verbos[clase]} {lista}")
+        self._agregar(
+            "A3", "acceso", nombre, 11, "falla" if fraccion <= 0.5 else "parcial", fraccion,
+            f"Cuando la visita se identifica como agente de IA, tu sitio responde distinto: {'; '.join(partes)}. "
+            "Una visita normal sí entra.",
+            "Revisa las reglas de tu firewall o CDN (Cloudflare, Akamai, Imperva, etc.): varias traen el bloqueo "
+            "de bots de IA activado de fábrica. Deja pasar a los agentes verificados en lugar de bloquear por "
+            "nombre. Ojo: esta prueba manda el nombre del agente desde nuestro servidor; si tu firewall valida la "
+            "IP real de cada agente, confirma en sus registros qué pasa con el tráfico verdadero.",
+            "alto", "bajo")
+
+    def _revisar_https_velocidad(self) -> None:
+        if not self.inicio_legible:
+            self._agregar("A5", "acceso", "HTTPS y tiempo de respuesta", 3, "no_evaluado", 0,
+                          "No se pudo medir porque la página de inicio no se dejó leer.")
+            return
+        partes = urlsplit(self.inicio.url_final)
+        local = partes.hostname in ("127.0.0.1", "localhost")
+        https = partes.scheme == "https" or local
+        segundos = self.inicio.segundos
+        velocidad = 1.0 if segundos <= 2.5 else 0.5 if segundos <= 5 else 0.0
+        fraccion = (0.5 if https else 0.0) + 0.5 * velocidad
+        estado = "ok" if fraccion == 1 else "falla" if fraccion == 0 else "parcial"
+        consejos = []
+        if not https:
+            consejos.append("Activa HTTPS en todo el sitio y redirige http → https.")
+        if velocidad < 1:
+            consejos.append("Apunta a menos de 2.5 s para el HTML (caché, CDN, menos redirecciones): las "
+                            "respuestas lentas hacen más probable que un agente o rastreador se rinda.")
+        if local:
+            hallazgo = f"Sitio local de prueba: el HTML de inicio tardó {segundos:.1f} s en llegar."
+        else:
+            hallazgo = (f"Tu página de inicio {'usa' if https else 'no usa'} HTTPS y su HTML tardó "
+                        f"{segundos:.1f} s en llegar.")
+        self._agregar("A5", "acceso", "HTTPS y tiempo de respuesta", 3, estado, fraccion, hallazgo,
+                      " ".join(consejos), "medio", "medio")
+
+    # ------------------------------------------------------------ pilar 2: catálogo
+
+    def _revisar_catalogo(self) -> None:
+        self._revisar_sitemap()
+        n = len(self.paginas)
+        nombres = {
+            "B3": ("Datos estructurados de producto", 8),
+            "B4": ("Precio, moneda y disponibilidad legibles", 8),
+            "B5": ("Códigos de producto y marca", 4),
+            "B6": ("Ficha visible sin JavaScript", 8),
+        }
+        if n == 0:
+            for id_, (nombre, peso) in nombres.items():
+                self._agregar(id_, "catalogo", nombre, peso, "no_evaluado", 0,
+                              "No encontré páginas de producto para revisar.")
+        else:
+            self._revisar_fichas(n, nombres)
+        self._revisar_envios_schema()
+
+    def _revisar_sitemap(self) -> None:
+        if not self.sitemap_url:
+            self._agregar("B1", "catalogo", "Sitemap disponible y sano", 4, "falla", 0,
+                          "No encontré sitemap (ni declarado en robots.txt ni en /sitemap.xml).",
+                          "Publica un sitemap con todas tus fichas de producto y decláralo en robots.txt. Es la "
+                          "forma más barata de que rastreadores y agentes encuentren todo tu catálogo.",
+                          "medio", "bajo")
+            self._agregar("B2", "catalogo", "Sitemap actualizado", 4, "no_evaluado", 0, "No hay sitemap que revisar.")
+            return
+        urls = [u for u, _ in self.urls_sitemap]
+        ajenas = [u for u in urls if not pg.mismo_sitio(u, self.base)]
+        probadas, rotas = 0, 0
+        for u in _repartir([u for u in urls if pg.mismo_sitio(u, self.base)], 3):
+            r = self.cli.obtener(u)
+            probadas += 1
+            rotas += r.estado in (404, 410)
+        fraccion = 0.6 + (0.4 if not rotas else 0.0)
+        if urls and len(ajenas) / len(urls) > 0.2:
+            fraccion -= 0.2
+        hallazgo = f"Encontré tu sitemap ({len(urls)} URLs leídas)."
+        if rotas:
+            hallazgo += f" {rotas} de {probadas} URLs que probé ya no existen (404)."
+        elif probadas:
+            hallazgo += " Las URLs que probé responden bien."
+        if ajenas:
+            hallazgo += f" {len(ajenas)} URLs apuntan a otro dominio."
+        self._agregar("B1", "catalogo", "Sitemap disponible y sano", 4, "ok" if fraccion >= 0.99 else "parcial",
+                      fraccion, hallazgo,
+                      "Haz que el sitemap se genere solo y quita URLs rotas o de otros dominios: un agente que se "
+                      "topa con errores pierde confianza en tu catálogo.", "medio", "bajo")
+
+        if not self.lastmods:
+            self._agregar("B2", "catalogo", "Sitemap actualizado", 4, "parcial", 0.5,
+                          "Tu sitemap no trae fechas de actualización (lastmod).",
+                          "Incluye la fecha real de última modificación en cada URL.", "bajo", "bajo")
+            return
+        reciente = max(self.lastmods)
+        dias = max(0, (datetime.now(timezone.utc) - reciente).days)
+        fraccion = 1.0 if dias <= 30 else 0.6 if dias <= 90 else 0.3 if dias <= 365 else 0.0
+        self._agregar("B2", "catalogo", "Sitemap actualizado", 4,
+                      "ok" if fraccion == 1 else "falla" if fraccion == 0 else "parcial", fraccion,
+                      f"La fecha más reciente de tu sitemap es del {reciente:%d/%m/%Y} (hace {dias} días).",
+                      "Haz que el sitemap se regenere cuando cambian productos, precios o stock.", "medio", "bajo")
+
+    def _revisar_fichas(self, n: int, nombres: dict) -> None:
+        paginas = self.paginas
+        con_schema = sum(p.tiene_schema for p in paginas)
+        fraccion = con_schema / n
+        self._agregar("B3", "catalogo", *nombres["B3"], _estado(fraccion), fraccion,
+                      f"{con_schema} de {n} fichas tienen datos estructurados de producto (schema.org) en el HTML.",
+                      "Agrega JSON-LD de tipo Product en cada ficha, generado en el servidor (no con JavaScript). "
+                      "Es lo primero que leen los agentes para entender qué vendes.", "alto", "medio")
+
+        valores, faltan = [], {"precio": 0, "moneda": 0, "disponibilidad": 0}
+        for p in paginas:
+            campos = {"precio": p.precio, "moneda": p.moneda, "disponibilidad": p.disponibilidad}
+            for clave, valor in campos.items():
+                faltan[clave] += not valor
+            valores.append(1.0 if all(campos.values()) else 0.5 if campos["precio"] else 0.0)
+        fraccion = sum(valores) / n
+        completas = sum(v == 1.0 for v in valores)
+        detalle = ", ".join(f"{k} en {v}" for k, v in faltan.items() if v)
+        self._agregar("B4", "catalogo", *nombres["B4"], _estado(fraccion), fraccion,
+                      f"{completas} de {n} fichas declaran precio, moneda y disponibilidad."
+                      + (f" Falta {detalle} de {n}." if detalle else ""),
+                      "Incluye en el schema de cada producto la oferta completa: price, priceCurrency (MXN) y "
+                      "availability (InStock/OutOfStock), sincronizados con tu inventario.", "alto", "medio")
+
+        valores = [(0.5 if p.tiene_gtin else 0.3 if p.tiene_sku else 0.0) + (0.5 if p.tiene_marca else 0.0)
+                   for p in paginas]
+        fraccion = sum(valores) / n
+        codigos = sum(p.tiene_gtin or p.tiene_sku for p in paginas)
+        gtins = sum(p.tiene_gtin for p in paginas)
+        marcas = sum(p.tiene_marca for p in paginas)
+        self._agregar("B5", "catalogo", *nombres["B5"], _estado(fraccion), fraccion,
+                      f"Código de producto en {codigos} de {n} fichas (GTIN en {gtins}); marca en {marcas} de {n}.",
+                      "Agrega GTIN (código de barras) y marca a cada producto: así un agente confirma que dos "
+                      "tiendas venden lo mismo y compara precios.", "medio", "medio")
+
+        con_nombre = con_precio = con_texto = 0
+        valores = []
+        for p in paginas:
+            nombre_ok = pg.nombre_en_texto(p.nombre, p.texto) if p.nombre else False
+            precio_ok = (pg.precio_en_texto(p.precio, p.texto) if p.precio
+                         else bool(pg.PRECIO_GENERICO.search(p.texto)))
+            texto_ok = len(p.texto.split()) >= 80
+            con_nombre += nombre_ok
+            con_precio += precio_ok
+            con_texto += texto_ok
+            valores.append(0.4 * nombre_ok + 0.4 * precio_ok + 0.2 * texto_ok)
+        fraccion = sum(valores) / n
+        self._agregar("B6", "catalogo", *nombres["B6"], _estado(fraccion), fraccion,
+                      f"Sin ejecutar JavaScript, el nombre aparece en {con_nombre} de {n} fichas, el precio en "
+                      f"{con_precio} de {n} y {con_texto} de {n} tienen descripción suficiente.",
+                      "Haz que nombre, precio, descripción y disponibilidad vengan en el HTML inicial "
+                      "(renderizado en el servidor). Muchos agentes y rastreadores no ejecutan JavaScript.",
+                      "alto", "alto")
+
+    def _revisar_envios_schema(self) -> None:
+        nodos = self.nodos_inicio + [n for p in self.paginas for n in p.nodos]
+        envio = any("shippingDetails" in n or "hasShippingService" in n
+                    or "offershippingdetails" in pg.tipos(n) for n in nodos)
+        devoluciones = any("hasMerchantReturnPolicy" in n or "merchantreturnpolicy" in pg.tipos(n) for n in nodos)
+        fraccion = 0.5 * envio + 0.5 * devoluciones
+        self._agregar("B7", "catalogo", "Envíos y devoluciones en datos estructurados", 4, _estado(fraccion), fraccion,
+                      f"Envíos en el schema: {'sí' if envio else 'no'}. Política de devoluciones en el schema: "
+                      f"{'sí' if devoluciones else 'no'}.",
+                      "Declara costos y tiempos de envío (shippingDetails) y tu política de devoluciones "
+                      "(hasMerchantReturnPolicy), por producto o a nivel empresa. Así un agente calcula el costo "
+                      "total y le explica las condiciones al cliente.", "medio", "medio")
+
+    # ------------------------------------------------------------ pilar 3: confianza
+
+    def _revisar_confianza(self) -> None:
+        fuentes = [(self.sopa_inicio, self.inicio.url_final)] + [(p.sopa, p.url) for p in self.paginas[:1]]
+        patrones = {"envíos": PATRON_ENVIOS, "devoluciones": PATRON_DEVOLUCIONES}
+        mejores: dict[str, tuple[int, str]] = {}
+        for s, base in fuentes:
+            for href, texto in pg.enlaces(s, base):
+                if not pg.mismo_sitio(href, self.base):
+                    continue
+                ruta = urlsplit(href).path
+                for etiqueta, patron in patrones.items():
+                    # Mejor si la ruta lo dice (/politicas/envios) que si solo el texto lo menciona
+                    # (un banner de «envío gratis» suele llevar a una colección).
+                    prioridad = 0 if patron.search(ruta) else 1 if patron.search(texto) and len(texto) <= 40 else None
+                    if prioridad is not None and (etiqueta not in mejores or prioridad < mejores[etiqueta][0]):
+                        mejores[etiqueta] = (prioridad, href)
+        politicas = {etiqueta: mejores[etiqueta][1] if etiqueta in mejores else None for etiqueta in patrones}
+        fraccion, partes = 0.0, []
+        for etiqueta, url in politicas.items():
+            if not url:
+                partes.append(f"no encontré enlace a tu política de {etiqueta}")
+                continue
+            r = self.cli.obtener(url)
+            palabras = len(pg.texto_visible(r.texto).split()) if r.leible else 0
+            if r.leible and palabras >= 100:
+                fraccion += 0.5
+                partes.append(f"tu política de {etiqueta} se lee sin problema")
+            elif r.leible:
+                fraccion += 0.25
+                partes.append(f"tu página de {etiqueta} casi no tiene texto sin JavaScript ({palabras} palabras)")
+            else:
+                partes.append(f"tu página de {etiqueta} no se pudo leer ({r.estado or r.error})")
+        hallazgo = "; ".join(partes)
+        self._agregar("C1", "confianza", "Políticas de envíos y devoluciones", 7, _estado(fraccion), fraccion,
+                      hallazgo[:1].upper() + hallazgo[1:] + ".",
+                      "Ten páginas de envíos y de cambios o devoluciones enlazadas desde el pie de página, en texto "
+                      "normal, con plazos, costos y condiciones claras. Es lo que un agente consulta antes de "
+                      "recomendarte o comprarte.", "alto", "bajo")
+
+        empresa = pg.empresa_jsonld(self.nodos_inicio)
+        con_nombre = bool(empresa and empresa.get("name"))
+        contacto_schema = bool(empresa and any(empresa.get(k) for k in ("telephone", "email", "contactPoint", "address")))
+        contacto_visible = any(
+            a["href"].startswith(("tel:", "mailto:")) or re.search(r"wa\.me/|api\.whatsapp\.com", a["href"])
+            for a in self.sopa_inicio.find_all("a", href=True))
+        fraccion = 0.5 * con_nombre + 0.5 * (contacto_schema or contacto_visible)
+        if empresa:
+            hallazgo = "Tu inicio declara a la empresa en datos estructurados" + (
+                " con datos de contacto." if contacto_schema else " pero sin datos de contacto.")
+        else:
+            hallazgo = "Tu inicio no declara a la empresa en datos estructurados (Organization)."
+        if contacto_visible:
+            hallazgo += " Hay teléfono, correo o WhatsApp visibles."
+        self._agregar("C2", "confianza", "Datos de la empresa y contacto", 4, _estado(fraccion), fraccion, hallazgo,
+                      "Publica un JSON-LD Organization (u OnlineStore) en tu inicio con nombre, logo, teléfono o "
+                      "WhatsApp, correo y dirección. Le da al agente evidencia de que eres un negocio real.",
+                      "medio", "bajo")
+
+        if not self.paginas:
+            self._agregar("C3", "confianza", "Metadatos de las fichas", 3, "no_evaluado", 0, "Sin fichas que revisar.")
+        else:
+            claves = ("titulo", "descripcion", "canonical", "og_imagen")
+            valores = [sum(0.25 for c in claves if p.meta.get(c)) for p in self.paginas]
+            fraccion = sum(valores) / len(valores)
+            faltantes = {c: sum(1 for p in self.paginas if not p.meta.get(c)) for c in claves}
+            nombres = {"titulo": "título", "descripcion": "descripción", "canonical": "URL canónica",
+                       "og_imagen": "imagen para compartir"}
+            detalle = ", ".join(f"{nombres[c]} en {v}" for c, v in faltantes.items() if v)
+            self._agregar("C3", "confianza", "Metadatos de las fichas", 3, _estado(fraccion), fraccion,
+                          "Las fichas traen título, descripción, URL canónica e imagen para compartir." if not detalle
+                          else f"Faltan metadatos: {detalle} de {len(self.paginas)} fichas.",
+                          "Cada ficha necesita título y descripción únicos, URL canónica e imagen (og:image).",
+                          "bajo", "bajo")
+
+        r = self.cli.obtener(self.base + "/llms.txt")
+        tiene = r.leible and "<html" not in r.texto[:500].lower() and len(r.texto.strip()) > 20
+        self._agregar("C4", "confianza", "Archivo llms.txt", 0, "info", 0,
+                      "Tienes un llms.txt publicado." if tiene else
+                      "No tienes llms.txt. Es opcional y todavía no está claro qué buscadores de IA lo usan, así "
+                      "que no afecta tu puntaje.")
+
+    # ------------------------------------------------------------ pilar 4: compra
+
+    def _revisar_compra(self) -> None:
+        self._revisar_ucp()
+        self._revisar_carrito()
+        if not self.paginas:
+            self._agregar("D3", "compra", "Botón de compra en el HTML", 5, "no_evaluado", 0, "Sin fichas que revisar.")
+        else:
+            n = len(self.paginas)
+            con_boton = sum(_tiene_boton_compra(p.sopa) for p in self.paginas)
+            fraccion = con_boton / n
+            self._agregar("D3", "compra", "Botón de compra en el HTML", 5, _estado(fraccion), fraccion,
+                          f"{con_boton} de {n} fichas traen el botón o formulario de compra en el HTML inicial.",
+                          "El botón de «Agregar al carrito» debe existir en el HTML (un formulario con su acción), "
+                          "no aparecer solo después de cargar JavaScript.", "medio", "medio")
+        self._revisar_captcha()
+
+    def _revisar_ucp(self) -> None:
+        r = self.cli.obtener(self.base + "/.well-known/ucp")
+        datos = None
+        if r.leible:
+            try:
+                datos = json.loads(r.texto)
+            except ValueError:
+                datos = None
+        nombre = "Perfil de compra para agentes (UCP)"
+        if r.bloqueada:
+            self._agregar("D1", "compra", nombre, 5, "no_evaluado", 0,
+                          "No pude revisar /.well-known/ucp: el sitio bloqueó la lectura.")
+            return
+        if isinstance(datos, dict) and datos:
+            capacidades = _buscar_clave(datos, "capabilities")
+            pagos = _buscar_clave(datos, "handlers")
+            hallazgo = "Publicas un perfil UCP en /.well-known/ucp"
+            if capacidades:
+                hallazgo += f" con capacidades: {', '.join(capacidades)}"
+            if pagos:
+                hallazgo += f"; métodos de pago: {', '.join(pagos)}"
+            self._agregar("D1", "compra", nombre, 5, "ok", 1, hallazgo + ".")
+            return
+        if self.plataforma == "Shopify":
+            consejo = ("En Shopify esto se resuelve desde Agentic Storefronts: confirma que esté activo y con "
+                       "checkout directo en cuanto esté disponible para tu país.")
+        elif self.plataforma == "VTEX":
+            consejo = "Pregunta a VTEX por su integración con UCP y cuándo estará disponible en México."
+        else:
+            consejo = ("Lo habilita tu plataforma o tu proveedor de pagos (Stripe, por ejemplo, ya soporta UCP). "
+                       "Mientras llega, asegúrate de que el resto del camino de compra funcione para agentes.")
+        self._agregar("D1", "compra", nombre, 5, "falla", 0,
+                      "No publicas un perfil UCP en /.well-known/ucp, así que un agente no tiene una ruta "
+                      "estructurada para comprarte. Es normal que todavía no lo tengas: casi ninguna tienda en "
+                      "México lo publica.", consejo, "medio", "alto")
+
+    def _revisar_carrito(self) -> None:
+        candidatos = []
+        for href, texto in pg.enlaces(self.sopa_inicio, self.inicio.url_final):
+            if pg.mismo_sitio(href, self.base) and (PATRON_CARRITO.search(urlsplit(href).path)
+                                                   or re.search(r"\b(carrito|cart|bolsa)\b", texto, re.I)):
+                candidatos.append(href)
+        candidatos += [self.base + ruta for ruta in RUTAS_CARRITO.get(self.plataforma or "", [])]
+        candidatos += [self.base + "/cart", self.base + "/carrito"]
+        unicos = list(dict.fromkeys(candidatos))
+        nombre = "Carrito legible sin JavaScript"
+        recomendacion = ("Haz que el carrito y sus totales se generen en el servidor, o habilita una ruta de "
+                         "checkout para agentes en tu plataforma. Sin eso, un agente no puede revisar lo que "
+                         "va a comprar.")
+        encontrado: tuple[str, Respuesta] | None = None
+        self._aviso("comprar", "Probando si un agente puede llegar al carrito", 0.91)
+        for url in unicos[:4]:
+            r = self.cli.obtener(url)
+            if r.estado == 404:
+                continue
+            encontrado = (url, r)
+            break
+        if encontrado is None:
+            self._agregar("D2", "compra", nombre, 6, "falla", 0,
+                          f"No encontré la página del carrito (probé {min(len(unicos), 4)} rutas).",
+                          recomendacion, "alto", "medio")
+            return
+        url, r = encontrado
+        ruta = urlsplit(url).path or "/"
+        if not r.leible:
+            motivo = "reto o captcha" if r.es_reto else (r.error or f"respuesta {r.estado}")
+            self._agregar("D2", "compra", nombre, 6, "falla", 0, f"Tu carrito ({ruta}) no se pudo leer: {motivo}.",
+                          recomendacion, "alto", "medio")
+            return
+        self.carrito = r
+        texto = pg.texto_visible(r.texto)
+        palabras = len(texto.split())
+        if urlsplit(r.url_final).path in ("", "/") and ruta not in ("", "/"):
+            self._agregar("D2", "compra", nombre, 6, "parcial", 0.5,
+                          f"Tu carrito ({ruta}) redirige al inicio cuando está vacío.", recomendacion, "medio", "medio")
+        elif palabras >= 15 or re.search(r"carrito|cart|subtotal|vac[ií]o|empty|bolsa", texto, re.I):
+            self._agregar("D2", "compra", nombre, 6, "ok", 1, f"Tu carrito ({ruta}) se puede leer sin ejecutar JavaScript.")
+        else:
+            visibles = "1 palabra visible" if palabras == 1 else f"{palabras} palabras visibles"
+            self._agregar("D2", "compra", nombre, 6, "falla", 0,
+                          f"Tu carrito ({ruta}) carga vacío sin JavaScript ({visibles}): un agente que no ejecuta "
+                          "JavaScript no puede ver ni revisar su contenido.", recomendacion, "alto", "alto")
+
+    def _revisar_captcha(self) -> None:
+        lugares = [("inicio", self.inicio.texto)] + [(f"ficha {i + 1}", p.resp.texto) for i, p in enumerate(self.paginas)]
+        if self.carrito is not None:
+            lugares.append(("carrito", self.carrito.texto))
+        encontrados: dict[str, list[str]] = {}
+        for donde, html in lugares:
+            for tipo, patron in CAPTCHAS.items():
+                if patron.search(html):
+                    encontrados.setdefault(tipo, []).append(donde)
+        nombre = "Sin CAPTCHA en el camino de compra"
+        if not encontrados:
+            self._agregar("D4", "compra", nombre, 4, "ok", 1, "No encontré CAPTCHA en inicio, fichas ni carrito.")
+            return
+        detalle = "; ".join(f"{tipo} en {', '.join(dondes)}" for tipo, dondes in encontrados.items())
+        self._agregar("D4", "compra", nombre, 4, "parcial", 0.4, f"Encontré {detalle}.",
+                      "Los CAPTCHA frenan a los agentes que intentan comprar. Si es invisible (reCAPTCHA v3 o "
+                      "Turnstile gestionado) puede no afectar; pruébalo con un agente real y evita ponerlo en "
+                      "carrito y checkout.", "medio", "bajo")
+
+    def _marcar_no_evaluables(self) -> None:
+        motivo = "No se pudo evaluar porque el sitio no dejó leer la página de inicio."
+        pendientes = [
+            ("B1", "catalogo", "Sitemap disponible y sano", 4), ("B2", "catalogo", "Sitemap actualizado", 4),
+            ("B3", "catalogo", "Datos estructurados de producto", 8),
+            ("B4", "catalogo", "Precio, moneda y disponibilidad legibles", 8),
+            ("B5", "catalogo", "Códigos de producto y marca", 4), ("B6", "catalogo", "Ficha visible sin JavaScript", 8),
+            ("B7", "catalogo", "Envíos y devoluciones en datos estructurados", 4),
+            ("C1", "confianza", "Políticas de envíos y devoluciones", 7),
+            ("C2", "confianza", "Datos de la empresa y contacto", 4), ("C3", "confianza", "Metadatos de las fichas", 3),
+            ("D2", "compra", "Carrito legible sin JavaScript", 6), ("D3", "compra", "Botón de compra en el HTML", 5),
+            ("D4", "compra", "Sin CAPTCHA en el camino de compra", 4),
+        ]
+        for id_, pilar, nombre, peso in pendientes:
+            self._agregar(id_, pilar, nombre, peso, "no_evaluado", 0, motivo)
+        self._revisar_ucp()
+        self.errores.append("El sitio bloqueó la lectura automática de la página de inicio; el puntaje es parcial.")
+
+    # ------------------------------------------------------------ resultado
+
+    def _armar(self) -> Resultado:
+        orden = {"A": 0, "B": 1, "C": 2, "D": 3}
+        self.revisiones.sort(key=lambda r: (orden[r.id[0]], r.id))
+        evaluadas = [r for r in self.revisiones if r.estado not in ("info", "no_evaluado")]
+        posibles = sum(r.peso for r in evaluadas)
+        puntaje = round(100 * sum(r.puntos for r in evaluadas) / posibles) if posibles else 0
+        total = sum(r.peso for r in self.revisiones if r.estado != "info")
+        pilares: dict[str, int | None] = {}
+        for clave in PILARES:
+            del_pilar = [r for r in evaluadas if r.pilar == clave]
+            peso = sum(r.peso for r in del_pilar)
+            pilares[clave] = round(100 * sum(r.puntos for r in del_pilar) / peso) if peso else None
+        cobertura = round(100 * posibles / total) if total else 0
+        if self.inicio_legible and not self.paginas and puntaje > TOPE_SIN_FICHAS:
+            # Sin leer ni una ficha, las revisiones del catálogo quedan fuera y el puntaje se inflaría.
+            puntaje = TOPE_SIN_FICHAS
+            self.errores.append("No pude leer ninguna ficha de producto: sin verlas, el puntaje no pasa de "
+                                f"{TOPE_SIN_FICHAS}.")
+        if cobertura < 50:
+            nivel = "Diagnóstico incompleto"
+            descripcion = ("Tu sitio no dejó revisar la mayor parte de los puntos de forma automática. Muchos "
+                           "agentes de IA se topan con la misma barrera; hace falta una revisión manual para darte "
+                           "un puntaje confiable.")
+        else:
+            nivel, descripcion = next((n, d) for minimo, n, d in NIVELES if puntaje >= minimo)
+        prioridades = sorted((r for r in evaluadas if r.estado in ("falla", "parcial")),
+                             key=lambda r: (-(r.peso - r.puntos), ORDEN_IMPACTO.get(r.impacto, 1)))[:3]
+        return Resultado(
+            url=self.url, url_final=self.inicio.url_final, nombre_tienda=self._nombre_tienda(),
+            fecha=datetime.now().strftime("%d/%m/%Y %H:%M"), plataforma=self.plataforma,
+            consejo_plataforma=consejo_para(self.plataforma), puntaje=puntaje, nivel=nivel,
+            nivel_descripcion=descripcion, pilares=pilares, cobertura=cobertura, prioridades=prioridades,
+            revisiones=self.revisiones, bots=self.bots, paginas_producto=[p.url for p in self.paginas],
+            errores=self.errores, peticiones=self.cli.peticiones)
+
+    def _nombre_tienda(self) -> str:
+        empresa = pg.empresa_jsonld(self.nodos_inicio)
+        if empresa and empresa.get("name"):
+            return str(empresa["name"])[:80]
+        if self.meta_inicio.get("og_sitio"):
+            return self.meta_inicio["og_sitio"][:80]
+        return (urlsplit(self.base).hostname or self.base).removeprefix("www.")
+
+
+# ---------------------------------------------------------------- utilidades
+
+_BLOQUES = {
+    "url": re.compile(r"<(?:\w+:)?url\b[^>]*>(.*?)</(?:\w+:)?url>", re.S | re.I),
+    "sitemap": re.compile(r"<(?:\w+:)?sitemap\b[^>]*>(.*?)</(?:\w+:)?sitemap>", re.S | re.I),
+}
+_LOC = re.compile(r"<(?:\w+:)?loc>\s*(?:<!\[CDATA\[)?\s*(.*?)\s*(?:\]\]>)?\s*</(?:\w+:)?loc>", re.S | re.I)
+_LASTMOD = re.compile(r"<(?:\w+:)?lastmod>\s*(.*?)\s*</(?:\w+:)?lastmod>", re.S | re.I)
+
+
+def _entradas(texto: str, etiqueta: str) -> list[tuple[str, str | None]]:
+    res = []
+    for bloque in _BLOQUES[etiqueta].finditer(texto):
+        contenido = bloque.group(1)
+        loc = _LOC.search(contenido)
+        if not loc:
+            continue
+        lastmod = _LASTMOD.search(contenido)
+        res.append((html_lib.unescape(loc.group(1)).strip(), lastmod.group(1) if lastmod else None))
+    return res
+
+
+def _fecha(texto: str | None) -> datetime | None:
+    if not texto:
+        return None
+    texto = texto.strip()
+    for intento in (texto.replace("Z", "+00:00"), texto[:10]):
+        try:
+            fecha = datetime.fromisoformat(intento)
+            return fecha if fecha.tzinfo else fecha.replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
+def prefijo_local(url: str) -> str:
+    """'/mx/es' en ikea.com/mx/es/, '/mx' en zara.com/mx/, '/es_mx' en hm.com/es_mx/; '' si no hay prefijo de país."""
+    partes = []
+    for segmento in urlsplit(url).path.lower().split("/"):
+        if not segmento:
+            continue
+        if re.fullmatch(r"[a-z]{2}([-_][a-z]{2})?", segmento) and len(partes) < 2:
+            partes.append(segmento)
+        else:
+            break
+    return "/" + "/".join(partes) if partes else ""
+
+
+def _con_pinta_de_ficha(urls: list[str], n: int = 12) -> list[str]:
+    """De un sitemap sin patrones conocidos, las URLs que más parecen ficha: slug largo con guiones o .html,
+    a 2+ niveles o con números (modelo/SKU). Las categorías suelen ser cortas ("/mujer/calzado")."""
+    def puntos(u: str) -> int:
+        ruta = urlsplit(u).path.rstrip("/")
+        ultimo = ruta.rsplit("/", 1)[-1]
+        return (ultimo.count("-") * 2 + (3 if ultimo.endswith(".html") else 0)
+                + (2 if re.search(r"\d{3,}", ultimo) else 0) + min(len(ultimo), 60) // 15)
+    mejores = sorted(urls, key=puntos, reverse=True)
+    return [u for u in mejores[: n * 4] if puntos(u) >= 6][:n]
+
+
+def _repartir(elementos: list, n: int) -> list:
+    if len(elementos) <= n:
+        return list(elementos)
+    paso = len(elementos) / n
+    return [elementos[int(i * paso)] for i in range(n)]
+
+
+def _enumerar(elementos: list[str]) -> str:
+    if len(elementos) <= 1:
+        return "".join(elementos)
+    return ", ".join(elementos[:-1]) + " y " + elementos[-1]
+
+
+def _estado(fraccion: float) -> str:
+    return "ok" if fraccion >= 0.99 else "falla" if fraccion <= 0.01 else "parcial"
+
+
+def _clasificar(r: Respuesta, base: Respuesta) -> str:
+    if r.estado is None:
+        return "error"
+    if r.es_reto:
+        return "reto"
+    if r.estado in ESTADOS_BLOQUEO or r.estado >= 400:
+        return "bloqueado"
+    if base.ok and len(base.texto) > 2000 and len(r.texto) < 0.3 * len(base.texto):
+        return "recortada"
+    return "ok"
+
+
+def _tiene_boton_compra(s) -> bool:
+    for formulario in s.find_all("form"):
+        if PATRON_FORM_CARRITO.search(formulario.get("action") or ""):
+            return True
+    if s.find(attrs={"name": re.compile(r"^(add-to-cart|addtocart)$", re.I)}):
+        return True
+    for elemento in s.find_all(["button", "a", "input"]):
+        texto = elemento.get("value", "") if elemento.name == "input" else elemento.get_text(" ", strip=True)
+        if texto and PATRON_BOTON_CARRITO.search(texto):
+            return True
+    return False
+
+
+def _buscar_clave(datos, clave: str) -> list[str]:
+    if isinstance(datos, dict):
+        if clave in datos:
+            valor = datos[clave]
+            if isinstance(valor, dict):
+                return [str(k) for k in valor]
+            if isinstance(valor, list):
+                return [pg.nombre_de(v) or (str(v.get("id", "")) if isinstance(v, dict) else str(v)) for v in valor]
+            return [str(valor)]
+        for valor in datos.values():
+            encontrado = _buscar_clave(valor, clave)
+            if encontrado:
+                return encontrado
+    elif isinstance(datos, list):
+        for valor in datos:
+            encontrado = _buscar_clave(valor, clave)
+            if encontrado:
+                return encontrado
+    return []

@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="Landing page de Al Cien, un escáner gratuito que revisa si una tienda en línea está lista para que los agentes de IA la encuentren, la entiendan y le compren. Se escribe la dirección de la tienda y se pide el diagnóstico. Fondo claro color alabastro, texto negro, bandas de color rojo grana, amarillo cempasúchil y verde agave, y un marco de cuatro esquinas que recorre la página encuadrando lo que se mide. Arriba, el escaneo real de aicien.com.mx se repite parada por parada hasta llegar a 94 de 100.">
+{% import "_meta.html" as m %}
+{{ m.meta(base, "/", "Escaneo gratis de Al Cien: ¿tu tienda está lista para que ChatGPT le compre?",
+          "Escanea gratis tu tienda en línea y descubre si ChatGPT, Gemini y Perplexity pueden encontrarte, entenderte y comprarte. Puntaje del 0 al 100 en uno o dos minutos.",
+          "¿Tu tienda está lista para que ChatGPT le compre?",
+          "Escanéala gratis: puntaje del 0 al 100 en uno o dos minutos. Para tiendas en línea de México.") }}
+{% include "_cimientos.html" %}
+<script type="application/ld+json">{{ organizacion_jsonld|tojson }}</script>
+<style>
+/* El marco que recorre la página (static/marco.js). Sin JavaScript se ven los marcos fijos de cada sección. */
+.marco-capa{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0}
+.marco-capa .me{position:absolute;left:0;top:0;border:0 solid #111;will-change:transform}
+.marco-capa .e1{border-top-width:6px;border-left-width:6px}
+.marco-capa .e2{border-top-width:6px;border-right-width:6px}
+.marco-capa .e3{border-bottom-width:6px;border-left-width:6px}
+.marco-capa .e4{border-bottom-width:6px;border-right-width:6px}
+.marco-vivo .marco-fijo>.e{visibility:hidden}
+/* Entrada del inicio: el título se enfoca, sin moverse (como los subtítulos del video). */
+@keyframes enfoca{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
+.js .entra{animation:enfoca .55s var(--sale) both;animation-delay:var(--d,0s)}
+
+/* Bandas de color: cada escena lleva un color de la marca, plano. Dentro de una banda, un solo acento. */
+.banda-grana{background:var(--grana)}
+.banda-agave{background:var(--agave)}
+.banda-cempa{background:var(--cempa)}
+.banda-carbon{background:var(--carbon)}
+.oscura{color:var(--bg)}
+.oscura :focus-visible{outline-color:var(--bg)}
+.oscura .sec-cab p{color:rgba(247,244,236,.8)}
+.sec-cab h2,.tit2{font-size:clamp(36px,4.4vw,64px);letter-spacing:-.04em;line-height:.98}
+.porque{margin-top:14px;font-size:15px;line-height:1.45;max-width:46ch;color:var(--sub);text-wrap:pretty}
+.btn-borde{background:transparent;color:var(--bg);box-shadow:inset 0 0 0 1.5px var(--bg)}
+@media (hover:hover) and (pointer:fine){.btn-borde:hover{background:rgba(247,244,236,.12)}}
+/* Producto sobre un campo de color: el escaneo del inicio y el reporte. */
+.campo-color{border-radius:28px;padding:clamp(20px,3.6vw,52px)}
+</style>
+</head>
+<body data-modo="produccion" data-contacto="{{ contacto }}">
+{% include "_logo.html" %}
+
+<style>
+.nav{position:sticky;top:0;z-index:20;padding-inline:max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--linea)}
+.nav-in{position:relative;max-width:1240px;margin:auto;height:72px;display:flex;align-items:center;gap:28px}
+.nav-logo{position:relative;display:block}
+.nav-logo svg{display:block;width:175px;height:28px}
+.nav-corchetes{position:absolute;left:74.95%;top:2.83%;width:25.05%;height:94.34%}
+.nav-links{display:flex;gap:2px;margin-left:auto;padding:4px;border-radius:999px;background:var(--arena);font-size:15px;font-weight:600;letter-spacing:0;word-spacing:.04em}
+.nav-links a{text-decoration:none;color:var(--ink);white-space:nowrap;padding:9px 15px;border-radius:999px;transition:background-color .18s ease,color .18s ease}
+.nav-links a:hover,.nav-links a:focus-visible{background:var(--papel);box-shadow:0 1px 2px rgba(17,17,17,.08)}
+.nav-links a:active{transform:scale(.97)}
+.nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+/* En pantallas angostas las secciones van en un menú desplegable (sin JavaScript: <details>). */
+.nav-menu{display:none}
+.nav-menu summary{list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.nav-menu summary::-webkit-details-marker{display:none}
+.nav-menu summary svg{width:20px;height:20px}
+.nav-menu[open] summary{background:var(--ink);color:var(--bg)}
+.nav-menu nav{position:absolute;right:0;top:calc(100% - 4px);min-width:230px;display:grid;padding:8px;border-radius:12px;background:var(--papel);border:1px solid var(--linea);box-shadow:0 14px 34px rgba(17,17,17,.14);transform-origin:top right}
+.nav-menu[open] nav{animation:menu-abre .2s var(--sale)}
+@keyframes menu-abre{from{opacity:0;transform:scale(.96) translateY(-4px)}}
+.nav-menu nav a{padding:12px 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:16px}
+.nav-menu nav a:hover{background:var(--arena)}
+@media (max-width:1180px){.nav-in{gap:18px}.nav-links a{padding:9px 11px;font-size:14.5px}}
+@media (max-width:1060px){.nav-links{display:none}.nav-menu{display:block;margin-left:auto}}
+@media (max-width:420px){.nav-in{gap:10px}.nav-logo svg{width:138px;height:22px}.nav .btn{padding:0 14px}}
+</style>
+<header class="nav">
+  <div class="nav-in">
+    <a class="nav-logo" href="#inicio" aria-label="Al Cien, ir al inicio"><svg viewBox="0 0 661 106" style="--lp:#111111;--lm:#9E1B1B" aria-hidden="true"><use href="#al-logo"/></svg><span class="nav-corchetes" id="nav-corchetes" data-marco-forma="logo"></span></a>
+    <nav class="nav-links" aria-label="Secciones">
+      <a href="#importa">Agentes de IA</a>
+      <a href="/estudio">Estudio</a>
+      <a href="#revisamos">Revisiones</a>
+      <a href="#reporte">Reporte</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+    <details class="nav-menu">
+      <summary aria-label="Menú de secciones"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></summary>
+      <nav aria-label="Secciones">
+        <a href="#importa">Agentes de IA</a><a href="/estudio">El estudio</a><a href="#revisamos">Las 18 revisiones</a><a href="#reporte">Tu reporte</a><a href="#servicios">Servicios</a><a href="#preguntas">Preguntas</a>
+      </nav>
+    </details>
+    <a class="btn" href="#escanear">Escanear gratis</a>
+  </div>
+</header>
+
+<main>
+<style>
+/* Inicio: la pregunta, el formulario y el escaneo real corriendo al lado. Llena la primera pantalla. */
+.hero{min-height:calc(100svh - 73px);display:grid;align-items:center;padding-top:clamp(28px,4vw,56px);padding-bottom:clamp(40px,5vw,72px)}
+.hero-in{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(32px,5vw,88px);align-items:center;width:100%}
+.hero h1{font-size:clamp(42px,5.3vw,80px);font-weight:800;line-height:.96;letter-spacing:-.045em;max-width:11em}
+.hero-sub{margin-top:22px;font-size:clamp(18px,1.5vw,21px);color:var(--sub);max-width:34ch}
+.hero .escaner{margin-top:34px;max-width:620px}
+.hero .paso1 input,.hero .paso1 .btn{min-height:60px}
+.hero .paso1 .btn{padding:0 26px;font-size:17px}
+.hero .escaner .porque{margin-top:16px}
+.hero .promesa{margin-top:6px;font-size:14px}
+/* El escaneo real de aicien.com.mx: el campo toma el color del nivel por el que va pasando el puntaje. */
+.demo{position:relative;overflow:hidden;margin:0;display:grid;justify-items:center;gap:14px;background:var(--agave);--acento:var(--agave);transition:background-color .45s var(--mueve)}
+.demo[data-nivel=grana]{background:var(--grana);--acento:var(--grana)}
+.demo[data-nivel=cempa]{background:var(--cempa);--acento:var(--ink)}
+.dcard{width:min(100%,460px);background:var(--papel);border-radius:20px;padding:24px 26px 14px;box-shadow:0 32px 64px -34px rgba(17,17,17,.6)}
+.dcard-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--sub)}
+.dcard-cab b{color:var(--ink);font-size:17px;font-weight:800;letter-spacing:-.01em}
+.dver{display:flex;align-items:center;gap:20px;margin-top:20px}
+.dmarco{--b:30px;--s:6px;--c:var(--acento);width:156px;height:118px}
+.dmarco>.e{transition:border-color .35s ease}
+.dnum{font-size:76px;font-weight:800;line-height:1;letter-spacing:-.045em;color:var(--acento);transition:color .35s ease}
+.dver-p{display:grid;justify-items:start;gap:8px;color:var(--sub);font-size:15px}
+.dpar{list-style:none;padding:0;margin-top:22px;border-top:2px solid var(--ink)}
+.dpar li{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.4em;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--linea);font-weight:700;font-size:15px;transition:color .2s ease}
+.dbar{height:8px;border-radius:99px;background:var(--arena);overflow:hidden}
+.dbar i{display:block;height:100%;border-radius:99px;background:var(--ink);transform-origin:left}
+.dpar b{text-align:right;font-weight:800}
+.demo.corre .dpar li{color:#8C877D}
+.demo.corre .dpar li.ahora,.demo.corre .dpar li.lista{color:var(--ink)}
+.dnota{margin-top:12px;font-size:13px;color:var(--sub)}
+.drepite{min-height:44px;padding:0 6px;border:0;background:none;color:var(--bg);font:700 15px/1 'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.drepite[hidden]{display:none}
+@media (max-width:980px){.hero{min-height:0}.hero-in{grid-template-columns:minmax(0,1fr)}.demo{max-width:620px;width:100%}}
+@media (max-width:480px){.dcard{padding:20px 18px 12px}.dmarco{--b:24px;width:128px;height:98px}.dnum{font-size:62px}.dver{gap:14px}.dpar li{grid-template-columns:5.2em minmax(0,1fr) 2.2em;gap:10px}}
+</style>
+<section class="hero band" id="inicio" data-escena="inicio">
+  <div class="wrap hero-in">
+    <div>
+      <h1 class="entra">¿Tu tienda está lista para que ChatGPT le compre?</h1>
+      <p class="hero-sub entra" style="--d:.12s">Escanéala gratis. En uno o dos minutos ves su puntaje del 0 al 100 para ChatGPT, Gemini y Perplexity.</p>
+      {% set porque = "Revísala hoy, porque el agente solo recomienda las tiendas que puede leer." %}
+      {% include "_escaneo.html" %}
+    </div>
+    <figure class="demo campo-color" id="demo" data-nivel="agave">
+      <div class="dcard" role="img" aria-label="Escaneo real de aicien.com.mx del 13 de diciembre de 2026: 94 de 100, nivel Al Cien Macizo. Entrar 100, Entender 98, Confiar 100 y Comprar 75.">
+        <div class="dcard-cab"><b>aicien.com.mx</b><span id="demo-estado">Escaneo real</span></div>
+        <div class="dver">
+          <div class="marco dmarco"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b class="dnum" id="demo-num">94</b></div>
+          <div class="dver-p"><span>de 100</span><span class="pild pild-agave" id="demo-nivel">Al Cien Macizo</span></div>
+        </div>
+        <ol class="dpar">
+          <li><span>Entrar</span><span class="dbar"><i style="transform:scaleX(1)"></i></span><b>100</b></li>
+          <li><span>Entender</span><span class="dbar"><i style="transform:scaleX(.98)"></i></span><b>98</b></li>
+          <li><span>Confiar</span><span class="dbar"><i style="transform:scaleX(1)"></i></span><b>100</b></li>
+          <li><span>Comprar</span><span class="dbar"><i style="transform:scaleX(.75)"></i></span><b>75</b></li>
+        </ol>
+        <p class="dnota">Nuestra propia tienda, escaneada el 13 de diciembre de 2026.</p>
+      </div>
+      <button type="button" class="drepite" id="demo-repite" hidden>Ver el escaneo otra vez</button>
+    </figure>
+    <script>
+    {
+      // El escaneo real de aicien.com.mx (13 dic 2026), parada por parada. El puntaje suma los puntos de cada parada
+      // y el campo toma el color del nivel por el que va pasando: Grana, Cempasúchil y al final Agave.
+      // Se pinta en ceros desde aquí (antes del primer cuadro) y corre cuando se ve. Con menos movimiento, queda quieto en 94.
+      const demo = document.getElementById('demo');
+      const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (demo && !quieto && 'IntersectionObserver' in window) {
+        const num = document.getElementById('demo-num'), nivel = document.getElementById('demo-nivel');
+        const estado = document.getElementById('demo-estado'), repite = document.getElementById('demo-repite');
+        const filas = [...demo.querySelectorAll('.dpar li')];
+        const PARADAS = [[26, 100], [39.2, 98], [14, 100], [15, 75]];  // puntos que aporta cada parada y su calificación
+        const NIVELES = [[85, 'Al Cien Macizo', 'agave'], [70, 'Casi al Tiro', 'cempa'], [50, 'A Medio Gas', 'cempa'],
+                         [30, 'Con la Lengua de Fuera', 'grana'], [0, 'En las Últimas', 'grana']];
+        const suave = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+        const TRAMO = 720;
+        const pinta = p => {   // p: cuántas paradas lleva, de 0 a 4
+          let total = 0;
+          filas.forEach((f, i) => {
+            const k = suave(Math.min(1, Math.max(0, p - i)));
+            total += PARADAS[i][0] * k;
+            f.querySelector('i').style.transform = 'scaleX(' + (PARADAS[i][1] / 100 * k).toFixed(4) + ')';
+            f.querySelector('b').textContent = k > 0 ? Math.round(PARADAS[i][1] * k) : '';
+            f.classList.toggle('ahora', p > i && p < i + 1);
+            f.classList.toggle('lista', p >= i + 1);
+          });
+          const n = Math.round(total), [, nombre, color] = NIVELES.find(([min]) => n >= min);
+          num.textContent = n;
+          if (demo.dataset.nivel !== color) demo.dataset.nivel = color;
+          if (nivel.textContent !== nombre) { nivel.textContent = nombre; nivel.className = 'pild pild-' + color; }
+        };
+        let corriendo = false;
+        const corre = () => {
+          if (corriendo) return;
+          corriendo = true;
+          repite.hidden = true;
+          estado.textContent = 'Escaneando…';
+          demo.classList.add('corre');
+          pinta(0);
+          const t0 = performance.now() + 280;
+          const cuadro = t => {
+            const p = Math.max(0, (t - t0) / TRAMO);
+            pinta(Math.min(PARADAS.length, p));
+            if (p < PARADAS.length) { requestAnimationFrame(cuadro); return; }
+            corriendo = false;
+            demo.classList.remove('corre');
+            estado.textContent = 'Escaneo real';
+            repite.hidden = false;
+          };
+          requestAnimationFrame(cuadro);
+        };
+        estado.textContent = 'Escaneando…';
+        pinta(0);
+        const io = new IntersectionObserver(vistas => {
+          if (!vistas.some(v => v.isIntersecting)) return;
+          io.disconnect();
+          setTimeout(corre, scrollY < 80 ? 1000 : 150);   // al cargar, primero se enfoca el título y sale el marco
+        }, {threshold: 0.45});
+        io.observe(demo);
+        repite.addEventListener('click', corre);
+      }
+    }
+    </script>
+  </div>
+</section>
+
+<style>
+.lectura-band{background:var(--arena)}
+.escena{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);align-items:start}
+.vista-tit{font-size:15px;font-weight:700;margin-bottom:14px}
+.ficha{background:var(--papel);border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px var(--linea)}
+.ficha-img{position:relative}
+.ficha svg{display:block;width:100%;height:auto}
+.ficha-precio{position:absolute;left:4.5%;top:6.43%;width:32%;height:16.43%}
+.ficha-info{padding:18px 20px 20px;display:grid;justify-items:start;gap:10px}
+.ficha-nombre{font-size:20px;font-weight:700;line-height:1.25}
+.ficha-envio{padding:4px 10px;border-radius:6px;background:var(--cempa);font-size:14px;font-weight:700}
+.ficha-btn{justify-self:stretch;margin-top:6px;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;background:var(--carbon);color:var(--bg);font-weight:700;font-size:15px}
+.lectura{list-style:none;padding:0;font-size:16px;border-bottom:1px solid var(--linea)}
+.lectura li{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:13px 0;border-top:1px solid var(--linea);transition:opacity .3s var(--sale),filter .3s var(--sale)}
+.lectura .cl{font-weight:700}
+.lectura .vl{color:var(--sub)}
+.lectura .pild{font-size:13px;transition:opacity .3s var(--sale),filter .3s var(--sale)}
+.lectura li.en-marco .vl{color:var(--ink)}
+.marco-vivo .escena.por-leer .lectura li:not(.leido){opacity:.4}
+.marco-vivo .escena.por-leer .lectura li:not(.leido) .pild,.marco-vivo .escena.por-leer .veredicto:not(.leido){opacity:0;filter:blur(6px)}
+.veredicto{display:flex;align-items:center;gap:22px;margin-top:22px;transition:opacity .35s var(--sale),filter .35s var(--sale)}
+.marco-chico{--b:26px;--s:6px;--c:var(--grana);width:124px;height:88px}
+.marco-chico b{font-size:48px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--grana)}
+.veredicto p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--sub);font-size:15px}
+.nota-ej{margin-top:18px;font-size:14px;color:var(--sub)}
+@media (max-width:860px){.escena{grid-template-columns:minmax(0,1fr)}.ficha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+@media (max-width:520px){.lectura li{grid-template-columns:minmax(0,1fr) auto}.lectura .vl{grid-column:1/-1;grid-row:2}.ficha{display:block}}
+</style>
+<section class="band lectura-band" id="lectura" aria-labelledby="escena-tit" data-escena="lectura">
+  <div class="wrap">
+    <div class="sec-cab">
+      <h2 id="escena-tit">Así te ve una persona y así te lee un agente de IA</h2>
+      <p>Lo que solo está en una foto o en un letrero, un agente no lo ve: no lo recomienda y no lo puede comprar.</p>
+    </div>
+    <div class="escena por-leer" id="escena">
+      <div>
+        <p class="vista-tit">Lo que ve tu cliente</p>
+        <div class="ficha" data-marco="ficha">
+          <div class="ficha-img">
+            <svg viewBox="0 0 400 280" role="img" aria-label="Foto de una bolsa de piel café con su precio, 1,890 pesos, impreso sobre la imagen">
+              <rect width="400" height="280" fill="#E4DCCB"/>
+              <rect y="196" width="400" height="84" fill="#D9CFBB"/>
+              <ellipse cx="206" cy="246" rx="122" ry="13" fill="#C2B69E"/>
+              <path d="M152 112 C152 52 252 52 252 112" fill="none" stroke="#5B3820" stroke-width="13" stroke-linecap="round"/>
+              <path d="M112 112 H292 L279 236 Q277 248 264 248 H140 Q127 248 125 236 Z" fill="#8E5A33"/>
+              <path d="M202 112 H292 L279 236 Q277 248 264 248 H202 Z" fill="#7A4B2B"/>
+              <path d="M112 112 H292 V146 Q202 170 112 146 Z" fill="#A86E40"/>
+              <path d="M116 117 H288" stroke="#C99364" stroke-width="3" stroke-linecap="round"/>
+              <path d="M124 138 Q202 158 280 138" fill="none" stroke="#E2BE92" stroke-width="2" stroke-dasharray="6 6"/>
+              <circle cx="202" cy="158" r="9" fill="#E3BA62"/>
+              <circle cx="199" cy="155" r="3" fill="#F3D99A"/>
+              <rect x="18" y="18" width="128" height="46" rx="9" fill="#111111"/>
+              <text x="82" y="49" text-anchor="middle" font-family="'Plus Jakarta Sans',system-ui,sans-serif" font-weight="800" font-size="23" fill="#F4C430">$1,890</text>
+            </svg>
+            <span class="ficha-precio" data-marco="precio" data-marco-pad="6"></span>
+          </div>
+          <div class="ficha-info">
+            <p class="ficha-nombre" data-marco="nombre" data-marco-pad="8">Bolsa de piel hecha a mano</p>
+            <p class="ficha-envio" data-marco="envio" data-marco-pad="8">Envío gratis a todo México</p>
+            <p class="ficha-btn" data-marco="boton" data-marco-pad="8">Agregar al carrito</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p class="vista-tit">Lo que lee un agente de IA</p>
+        <ul class="lectura">
+          <li data-objetivo="nombre"><span class="cl">Nombre</span><span class="vl">Bolsa de piel hecha a mano</span><span class="pild pild-neutra">Lo lee</span></li>
+          <li data-objetivo="precio"><span class="cl">Precio</span><span class="vl">Está dentro de la foto</span><span class="pild pild-grana">No lo ve</span></li>
+          <li data-objetivo="precio"><span class="cl">Existencias</span><span class="vl">No vienen en la ficha</span><span class="pild pild-grana">No lo ve</span></li>
+          <li data-objetivo="envio"><span class="cl">Envío</span><span class="vl">Solo aparece en un letrero</span><span class="pild pild-grana">No lo ve</span></li>
+          <li data-objetivo="envio"><span class="cl">Devoluciones</span><span class="vl">Política publicada en el sitio</span><span class="pild pild-neutra">Lo lee</span></li>
+          <li data-objetivo="boton"><span class="cl">Comprar</span><span class="vl">El botón necesita JavaScript</span><span class="pild pild-grana">No puede</span></li>
+        </ul>
+        <div class="veredicto">
+          <div class="marco marco-chico marco-fijo" data-marco="puntaje" data-marco-color="grana" data-marco-pad="0"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b>41</b></div>
+          <p><span>de 100</span><span class="pild pild-grana">Con la Lengua de Fuera</span></p>
+        </div>
+      </div>
+    </div>
+    <p class="nota-ej">Ficha y resultado de ejemplo.</p>
+  </div>
+</section>
+
+{% import "_estudio.html" as est %}
+{{ est.estilos() }}
+<style>
+/* El estudio en Grana: la mala noticia en su color. Todo en Alabaster encima. */
+.est-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(36px,6vw,96px);align-items:start}
+.est-num{display:grid;justify-items:start;gap:14px}
+.marco-6{--b:56px;--s:6px;--c:var(--bg);width:clamp(200px,24vw,300px);aspect-ratio:1}
+.marco-6 b{font-size:clamp(150px,19vw,240px);font-weight:800;line-height:1;letter-spacing:-.05em;color:var(--bg);transform:translateY(-.04em)}
+.est-num p{font-size:19px;font-weight:700}
+.est-txt h2{font-size:clamp(34px,3.8vw,54px);font-weight:800;line-height:1;letter-spacing:-.035em}
+.est-txt>p{margin-top:18px;color:rgba(247,244,236,.82);max-width:58ch}
+.est-txt>p a{color:var(--bg);font-weight:700}
+.est-txt .est-datos{margin-top:clamp(28px,3.6vw,44px)}
+#estudio .est-datos,#estudio .est-dato{border-color:rgba(247,244,236,.28)}
+#estudio .est-dato small{color:rgba(247,244,236,.75)}
+#quien .quien{max-width:none}
+#quien .quien p+p{margin-top:12px}
+#quien .quien-firma{display:block;width:auto;height:78px;margin:18px 0 0 -4px;border-radius:0;object-fit:contain;overflow:visible}
+@media (min-width:901px){.est-num{position:sticky;top:120px}}
+@media (max-width:900px){.est-grid{grid-template-columns:minmax(0,1fr)}.est-num{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:22px}.marco-6{--b:40px;--s:5px;width:clamp(150px,40vw,200px)}.marco-6 b{font-size:clamp(110px,30vw,150px)}}
+</style>
+<section class="band banda-grana oscura" id="estudio" aria-labelledby="estudio-tit" data-escena="estudio">
+  <div class="wrap est-grid">
+    <div class="est-num">
+      <div class="marco marco-6 marco-fijo" data-marco="seis" data-marco-color="claro" data-marco-pad="0" aria-hidden="true"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b>{{ estudio.listas }}</b></div>
+      <p>de {{ estudio.tiendas }} tiendas grandes</p>
+    </div>
+    <div class="est-txt">
+      <h2 id="estudio-tit">Escaneamos {{ estudio.tiendas }} tiendas en línea grandes de México. Solo {{ estudio.listas }} están listas para los agentes de IA.</h2>
+      <p>Con este mismo escáner, el {{ estudio.fecha }}. Promedio: {{ estudio.promedio }} de 100; las listas sacan 85 o más. <a href="/estudio">Ver el estudio completo</a></p>
+      {{ est.cifras(estudio) }}
+    </div>
+  </div>
+</section>
+
+{% import "_valor.html" as valor %}
+{{ valor.estilos_grafica() }}
+<style>
+.imp-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+.imp-aa{display:grid;gap:14px;align-content:start}
+.imp-aa .aa{padding:24px 26px;border-radius:20px;background:var(--arena)}
+.imp-aa .aa.ahora{background:var(--cempa)}
+.imp-aa .cuando{font-weight:800;font-size:clamp(20px,1.8vw,24px);letter-spacing:-.02em}
+.imp-aa .como{margin-top:6px;color:var(--sub)}
+.imp-aa .ahora .como{color:#3A3324}
+.imp-aa .gana{font-weight:700;margin-top:12px}
+/* La gráfica en Carbón con barras Cempasúchil. */
+.imp-panel{--suave:var(--polvo);--tinta:var(--bg);--linea:#3A3631;background:var(--carbon);color:var(--bg);border-radius:20px;padding:clamp(22px,2.8vw,36px)}
+.imp-panel .barra{fill:var(--cempa)}
+.imp-panel .barra:hover{fill:var(--bg)}
+.imp-panel .barras-h i{background:var(--cempa)}
+.imp-panel .grafica figcaption b{font-size:18px}
+.imp-tabla{width:100%;margin-top:clamp(44px,5vw,72px);border-collapse:collapse;font-size:16px}
+.imp-tabla caption{text-align:left;font-weight:800;font-size:22px;letter-spacing:-.015em;margin-bottom:12px}
+.imp-tabla th{text-align:left;font-size:14px;font-weight:700;color:var(--sub);padding:0 0 8px;border-bottom:2px solid var(--ink)}
+.imp-tabla td{padding:14px 16px 14px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+.imp-tabla td:last-child{padding-right:0;color:var(--sub);font-size:15px;white-space:nowrap}
+.imp-tabla b{white-space:nowrap;font-size:18px}
+@media (max-width:900px){.imp-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.imp-tabla thead{display:none}.imp-tabla td{display:block;padding:12px 0 0;border:0}.imp-tabla td:last-child{padding:4px 0 12px;white-space:normal;border-bottom:1px solid var(--linea)}}
+</style>
+<style>
+.imp-video{margin-top:clamp(28px,4vw,48px);border-radius:24px;overflow:hidden;background:var(--carbon);aspect-ratio:16/9;box-shadow:0 24px 60px rgba(17,17,17,.14)}
+.imp-video video{display:block;width:100%;height:100%;object-fit:cover}
+.imp-video+.imp-grid{margin-top:clamp(32px,4.4vw,56px)}
+</style>
+<section class="band" id="importa" aria-labelledby="importa-tit">
+  <div class="wrap">
+    <div class="sec-cab">
+      <div><h2 id="importa-tit">{{ mercado.titulo }}</h2></div>
+      <p>{{ mercado.analogia[0] }}</p>
+    </div>
+    <div class="imp-video">
+      <video controls playsinline preload="none" poster="/static/alcien-video.jpg" width="1280" height="720" aria-label="Video de Al Cien: por qué tu tienda tiene que estar lista para los agentes de IA">
+        <source src="/static/alcien-video.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="imp-grid">
+      <div class="imp-aa">
+        {% for c in mercado.antes_ahora %}
+        <div class="aa{% if loop.last %} ahora{% endif %}"><p class="cuando">{{ c.cuando }}</p><p class="como">{{ c.como }}</p><p class="gana">{{ c.gana }}</p></div>
+        {% endfor %}
+      </div>
+      <div class="imp-panel">{{ valor.grafica(mercado) }}</div>
+    </div>
+    <table class="imp-tabla">
+      <caption>Lo que ya dicen los datos públicos</caption>
+      <thead><tr><th scope="col">Dato</th><th scope="col">Fuente</th></tr></thead>
+      <tbody>
+        {% for c in mercado.cifras %}<tr><td><b>{{ c.cifra }}</b> {{ c.texto }}</td><td>{{ c.fuente }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+/* Las cuatro paradas en Carbón: el punto de la parada encuadrada se enciende en Cempasúchil. */
+.ruta{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px;position:relative}
+.ruta::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:#4A453E}
+.parada{position:relative}
+.parada .pt{display:block;width:22px;height:22px;border-radius:50%;background:var(--carbon);border:2px solid var(--polvo);position:relative;margin-bottom:24px;transition:background-color .25s ease,border-color .25s ease}
+.parada.en-marco .pt{background:var(--cempa);border-color:var(--cempa)}
+.parada-cab{display:block}
+.parada h3{font-size:clamp(28px,2.6vw,38px);font-weight:800;letter-spacing:-.03em}
+.parada .q{margin-top:8px;font-weight:600;line-height:1.35}
+.parada .n{margin-top:14px;font-size:14px;font-weight:700;color:var(--cempa)}
+.checks{list-style:none;padding:0;margin-top:10px;font-size:15px;color:var(--polvo)}
+.checks li{padding:8px 0;border-top:1px solid #2E2B27}
+@media (max-width:900px){.ruta{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:56px}.ruta::before{display:none}}
+@media (max-width:560px){.ruta{grid-template-columns:minmax(0,1fr);row-gap:44px}}
+</style>
+<section class="band banda-carbon oscura" id="revisamos" data-escena="revisamos">
+  <div class="wrap">
+    <div class="sec-cab">
+      <h2>Revisamos tu tienda como la recorre un agente</h2>
+      <p>18 revisiones en cuatro paradas. Si una falla, el agente le recomienda a tu cliente otra tienda.</p>
+    </div>
+    <ol class="ruta">
+      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="entrar" data-marco-pad="12"><h3>Entrar</h3><p class="q">¿Tu sitio deja pasar a ChatGPT, Perplexity y Claude?</p></div><p class="n">4 revisiones</p>
+        <ul class="checks"><li>Tu robots.txt se puede leer</li><li>Los buscadores de IA tienen permiso</li><li>Entran los agentes que se identifican</li><li>HTTPS y tiempo de respuesta</li></ul></li>
+      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="entender" data-marco-pad="12"><h3>Entender</h3><p class="q">¿Lee tu catálogo sin tener que adivinar?</p></div><p class="n">7 revisiones</p>
+        <ul class="checks"><li>Mapa del sitio disponible</li><li>Mapa del sitio al día</li><li>Datos estructurados de producto</li><li>Precio, moneda y existencias legibles</li><li>Códigos de producto y marca</li><li>Ficha visible sin JavaScript</li><li>Envíos y devoluciones en los datos</li></ul></li>
+      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="confiar" data-marco-pad="12"><h3>Confiar</h3><p class="q">¿Sabe quién eres y cuáles son tus reglas?</p></div><p class="n">3 revisiones</p>
+        <ul class="checks"><li>Políticas de envío y devolución</li><li>Datos de la empresa y contacto</li><li>Descripción de cada ficha</li></ul></li>
+      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="comprar" data-marco-pad="12"><h3>Comprar</h3><p class="q">¿Puede llegar hasta el carrito?</p></div><p class="n">4 revisiones</p>
+        <ul class="checks"><li>Perfil de compra para agentes (UCP)</li><li>Carrito legible sin JavaScript</li><li>Botón de compra en la página</li><li>Sin CAPTCHA al comprar</li></ul></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.rep-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(36px,6vw,96px);align-items:center}
+.rep-txt h2{font-size:clamp(36px,4.4vw,64px);font-weight:800;line-height:.98;letter-spacing:-.04em}
+.rep-txt>p{margin-top:18px;color:var(--sub)}
+.rep-txt>p b{color:var(--ink)}
+.trae{list-style:none;padding:0;margin-top:22px;border-bottom:1px solid var(--linea)}
+.trae li{padding:14px 0;border-top:1px solid var(--linea);color:var(--sub)}
+.trae b{color:var(--ink)}
+.rep-cta{margin-top:30px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px}
+.rep-cta a.texto{font-weight:700}
+.rep-real{margin:0;background:var(--cempa)}
+.rep-img{position:relative;border-radius:16px;overflow:hidden;box-shadow:0 30px 60px -34px rgba(17,17,17,.55)}
+.rep-img img{display:block;width:100%;height:auto}
+.rep-anillo{position:absolute;left:5.8%;top:30%;width:16.8%;height:23.6%}
+.rep-real figcaption{margin-top:14px;font-size:14px;font-weight:600;color:var(--ink)}
+@media (max-width:900px){.rep-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="reporte" data-escena="reporte">
+  <div class="wrap rep-grid">
+    <div class="rep-txt">
+      <h2>Tu puntaje gratis, el detalle en el reporte completo</h2>
+      <p>Gratis: <b>tu puntaje del 0 al 100</b> y tu nivel, en pantalla y en tu correo.</p>
+      <p>En el reporte completo{% if precio %} ({% if precio_antes %}<s>{{ precio_antes }}</s> {% endif %}{{ precio }} MXN, IVA incluido{% if precio_antes %}; precio de lanzamiento hasta el {{ precio_hasta }}{% endif %}){% endif %}, en español y sin rodeos:</p>
+      <ul class="trae">
+        <li><b>Tus tres prioridades</b>, ordenadas por los puntos que te suman.</li>
+        <li><b>Las 18 revisiones</b> con lo que encontramos en cada una.</li>
+        <li><b>Consejos para tu plataforma</b>: WooCommerce, VTEX, Magento, Tiendanube, Shopify y más.</li>
+      </ul>
+      <div class="rep-cta">
+        <a class="btn" href="#escanear">Escanear mi tienda gratis</a>
+        <a class="texto" href="/productos/reporte-completo">Ver la ficha del reporte completo</a>
+      </div>
+      <p class="porque">Empieza por el escaneo gratis, porque así sabes cuánto le falta a tu tienda antes de gastar un peso.</p>
+    </div>
+    <figure class="rep-real campo-color">
+      <div class="rep-img">
+        <img src="/static/reporte-aicien.jpg?v=2" width="1180" height="590" loading="lazy" decoding="async" alt="Reporte completo real de aicien.com.mx: 94 de 100, nivel Al Cien Macizo. Acceso de agentes 100, catálogo legible 98, confianza y políticas 100, capacidad de compra 75.">
+        <span class="rep-anillo" data-marco="anillo" data-marco-color="agave" data-marco-pad="10"></span>
+      </div>
+      <figcaption>El reporte completo de nuestra propia tienda, aicien.com.mx.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+.niveles-band{background:var(--arena)}
+.niv-cab{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 40px;margin-bottom:28px}
+.niveles-tit{font-size:clamp(30px,3vw,44px);font-weight:800;letter-spacing:-.035em}
+.niv-cab p{color:var(--sub);font-size:15px;max-width:48ch}
+.escala{display:flex;gap:6px}
+.nivel{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px 12px 16px;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s ease}
+.nivel:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.nivel .seg{height:20px;border-radius:5px;transform-origin:bottom;transition:transform .25s var(--sale)}
+.nivel .r{font-size:15px;font-weight:800}
+.nivel .nm{font-size:16px;font-weight:700;line-height:1.25}
+.nivel .nm small{display:block;font-weight:500;font-size:14px;color:var(--sub);margin-top:3px}
+.n-grana{background:var(--grana)}
+.n-cempa{background:var(--cempa)}
+.n-agave{background:var(--agave)}
+/* Los cinco con su color siempre; el elegido se levanta y lleva el marco. */
+.niveles-vivo .nivel[aria-pressed=true]{background:var(--papel)}
+.niveles-vivo .nivel[aria-pressed=true] .seg{transform:scaleY(1.6)}
+@media (hover:hover) and (pointer:fine){.niveles-vivo .nivel:hover{background:var(--papel)}}
+@media (max-width:760px){.escala{flex-direction:column;gap:4px}.nivel{flex:none!important;display:grid;grid-template-columns:44px 4.6em minmax(0,1fr);align-items:center;gap:12px;padding:12px}.niveles-vivo .nivel[aria-pressed=true] .seg{transform:none}}
+</style>
+<section class="band niveles-band" aria-labelledby="niveles-tit" data-escena="niveles">
+  <div class="wrap">
+    <div class="niv-cab">
+      <h2 class="niveles-tit" id="niveles-tit">Los cinco niveles</h2>
+      <p>Tu puntaje cae en uno de estos niveles. Elige uno para ver qué quiere decir.</p>
+    </div>
+    <div class="escala" role="group" aria-label="Los cinco niveles del puntaje">
+      <button type="button" class="nivel" style="flex:30" data-marco="n1" data-marco-color="grana" data-marco-pad="4" aria-pressed="false"><span class="seg n-grana"></span><span class="r">0–29</span><span class="nm">En las Últimas <small>Invisible para agentes</small></span></button>
+      <button type="button" class="nivel" style="flex:20" data-marco="n2" data-marco-color="grana" data-marco-pad="4" aria-pressed="false"><span class="seg n-grana"></span><span class="r">30–49</span><span class="nm">Con la Lengua de Fuera <small>Difícil de leer</small></span></button>
+      <button type="button" class="nivel" style="flex:20" data-marco="n3" data-marco-pad="4" aria-pressed="false"><span class="seg n-cempa"></span><span class="r">50–69</span><span class="nm">A Medio Gas <small>Visible con fricción</small></span></button>
+      <button type="button" class="nivel" style="flex:15" data-marco="n4" data-marco-pad="4" aria-pressed="false"><span class="seg n-cempa"></span><span class="r">70–84</span><span class="nm">Casi al Tiro <small>Bien encaminado</small></span></button>
+      <button type="button" class="nivel" style="flex:16" data-marco="n5" data-marco-color="agave" data-marco-pad="4" aria-pressed="true"><span class="seg n-agave"></span><span class="r">85–100</span><span class="nm">Al Cien Macizo <small>Listo para agentes</small></span></button>
+    </div>
+  </div>
+</section>
+
+<style>
+/* Servicios en Agave: lo que pasa cuando tu tienda queda al cien. */
+.servicios{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px)}
+.servicio{padding-top:22px;border-top:3px solid var(--bg)}
+.servicio h3{font-size:clamp(26px,2.4vw,34px);font-weight:800;letter-spacing:-.03em}
+.servicio>p{margin-top:10px;color:rgba(247,244,236,.85)}
+.servicio ul{list-style:none;padding:0;margin-top:18px}
+.servicio li{padding:9px 0;border-top:1px solid rgba(247,244,236,.25);font-size:15px;font-weight:600}
+.srv-cta{margin-top:clamp(36px,4vw,56px);display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
+.srv-cta a.texto{color:var(--bg);font-weight:700}
+@media (max-width:900px){.servicios{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band banda-agave oscura" id="servicios">
+  <div class="wrap">
+    <div class="sec-cab">
+      <h2>Después del escaneo, la dejamos al cien</h2>
+      <p>El reporte completo te dice qué falla. Si requieres apoyo, nosotros lo integramos por ti: agenda una llamada y desglosamos costos y tiempos según la complejidad de tu negocio.</p>
+    </div>
+    <ul class="servicios">
+      <li class="servicio"><h3>Auditoría</h3><p>Revisamos tu catálogo completo y probamos tu tienda con asistentes de IA reales.</p>
+        <ul><li>Revisión ficha por ficha</li><li>Pruebas en ChatGPT, Gemini y Perplexity</li><li>Plan de arreglos por impacto y esfuerzo</li></ul></li>
+      <li class="servicio"><h3>Implementación</h3><p>Hacemos los cambios en tu plataforma o se los dejamos listos a tu equipo.</p>
+        <ul><li>Datos de producto completos</li><li>Acceso para los agentes de IA</li><li>Políticas y datos de la empresa legibles</li></ul></li>
+      <li class="servicio"><h3>Monitoreo mensual</h3><p>Cada mes volvemos a escanear tu tienda y te avisamos si algo se rompe.</p>
+        <ul><li>Reporte mensual con tu puntaje</li><li>Aviso cuando algo cambia</li><li>Comparación con tus competidores</li></ul></li>
+    </ul>
+    <div class="srv-cta">
+      {% if agenda %}<a class="btn btn-claro" href="{{ agenda }}" target="_blank" rel="noopener">Agenda una llamada</a>{% endif %}
+      <a class="btn {% if agenda %}btn-borde{% else %}btn-claro{% endif %}" href="#escanear">Empezar con el escaneo gratis</a>
+      <a class="texto" id="whats" href="#escanear" hidden>Platícanos tu caso por WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+<style>
+.metodo{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(36px,6vw,96px)}
+.metodo h2{font-size:clamp(36px,4.4vw,64px);font-weight:800;letter-spacing:-.04em}
+.metodo-intro>p{margin-top:16px;color:var(--sub)}
+.propio{margin-top:30px;font-size:15px;color:var(--sub)}
+.propio b{display:inline-block;margin:14px 0 16px;font-size:clamp(24px,2.2vw,30px);font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.reglas{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;align-content:start}
+.reglas li{padding:20px 0;border-top:1px solid var(--linea);color:var(--sub)}
+.reglas b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.reglas .foto{grid-column:1/-1;margin-top:8px;padding:16px 20px;border:0;border-radius:12px;background:var(--arena);font-size:15px;color:var(--ink)}
+@media (min-width:901px){.metodo-intro{position:sticky;top:104px;align-self:start}}
+@media (max-width:900px){.metodo{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.reglas{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="como-escaneamos" data-escena="metodo">
+  <div class="wrap metodo">
+    <div class="metodo-intro">
+      <h2>¿Cómo escaneamos tu tienda?</h2>
+      <p>Como lo haría un agente de compras, sin abusar de tu sitio.</p>
+      <p class="propio" id="puntaje-propio">Nos medimos con la misma regla:<br><b data-marco="propio" data-marco-color="agave" data-marco-pad="10">aicien.com.mx: 94/100</b><br>escaneado el 13 de diciembre de 2026. Los 6 puntos que faltan: todavía no publicamos un perfil de compra para agentes (UCP) y un reporte digital no tiene código de barras.</p>
+    </div>
+    <ul class="reglas">
+      <li><b>Solo páginas públicas</b>Inicio, fichas, el carrito vacío, robots.txt y el mapa del sitio.</li>
+      <li><b>Nunca iniciamos sesión ni compramos</b>No pedimos contraseñas ni agregamos productos al carrito.</li>
+      <li><b>Máximo 60 peticiones por escaneo</b>Un tope para no cargar tu servidor.</li>
+      <li><b>Probamos con la identificación de los agentes</b>Entramos como ChatGPT, Perplexity y Claude para ver si tu sitio los deja pasar.</li>
+      <li id="privacidad"><b>Tus datos, solo para tu reporte</b>Tu nombre y contacto sirven para mandarte el resultado y darle seguimiento. <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a></li>
+      <li class="foto">El reporte es una foto del momento, no una certificación. Si algo no cuadra, escríbenos y lo revisamos.</li>
+    </ul>
+  </div>
+</section>
+{% if vendedor.nombre %}
+<section class="band" id="quien" style="padding-top:0" aria-labelledby="quien-tit">
+  <div class="wrap metodo">
+    <div class="metodo-intro">
+      <h2 id="quien-tit">¿Quién está detrás?</h2>
+    </div>
+    <div class="quien">
+      {% if fundador.foto %}<img src="{{ fundador.foto }}" alt="{{ vendedor.nombre }}" width="84" height="84" loading="lazy" decoding="async">{% endif %}
+      <div>
+        <h3>{{ vendedor.nombre }}</h3>
+        <p>Fundador de Al Cien.{% if fundador.bio %} {{ fundador.bio }}{% endif %}</p>
+        <p>Hice Al Cien para democratizar el acceso a las nuevas tecnologías: que todos los comercios de México empiecen con las mismas oportunidades.</p>
+        <p>Creo que estamos en un momento de transformación. Estar informado y a la vanguardia de esa transformación va a dar pie a que todas las empresas, chicas, medianas o grandes, puedan competir en un nuevo ecosistema, de manera justa y con las herramientas necesarias a la mano.</p>
+        <p>Por eso el escaneo es gratis y el estudio es público: para que sepas cómo está tu tienda antes de gastar un peso.</p>
+        {% if vendedor.correo %}<p>Si algo no cuadra con tu resultado, escríbeme a <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% if vendedor.whatsapp %} o por <a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}.</p>
+        {% elif vendedor.whatsapp %}<p>Si algo no cuadra con tu resultado, escríbeme por <a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>.</p>{% endif %}
+        {% if fundador.firma %}<img class="quien-firma" src="{{ fundador.firma }}" alt="Firma de {{ vendedor.nombre }}" width="142" height="64" loading="lazy" decoding="async">{% endif %}
+        {% if fundador.liga %}<p><a href="{{ fundador.liga }}" target="_blank" rel="noopener">Ver mi perfil</a></p>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<style>
+:root{interpolate-size:allow-keywords}
+.preguntas-band{background:var(--arena)}
+.faq{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(36px,6vw,96px)}
+.faq h2{font-size:clamp(36px,4.4vw,64px);font-weight:800;letter-spacing:-.04em}
+.faq details{border-top:1px solid var(--linea)}
+.faq details:last-child{border-bottom:1px solid var(--linea)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-weight:700;font-size:18px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1v14M1 8h14' stroke='%23111111' stroke-width='2.2'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .25s var(--sale)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details::details-content{block-size:0;overflow:hidden;transition:block-size .3s var(--sale),content-visibility .3s allow-discrete}
+.faq details[open]::details-content{block-size:auto}
+.faq details p{padding:0 0 22px;color:var(--sub);max-width:62ch}
+@media (max-width:900px){.faq{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band preguntas-band" id="preguntas">
+  <div class="wrap faq">
+    <h2>Preguntas frecuentes</h2>
+    <div>
+      <details open><summary>¿De verdad es gratis?</summary><p>Sí. El escaneo y tu puntaje no cuestan nada. Si quieres que lo arreglemos nosotros, te damos el precio antes de empezar.</p></details>
+      <details><summary>¿Tengo que darles acceso a mi tienda?</summary><p>No. Solo leemos lo que cualquier persona puede ver en internet. Nunca te vamos a pedir contraseñas.</p></details>
+      <details><summary>¿Qué es el comercio agéntico?</summary><p>Es cuando un asistente de IA busca, compara y, cada vez más, compra por la persona. Para recomendarte o comprarte, tiene que poder leer tu tienda sin adivinar.</p></details>
+      <details><summary>¿En qué se diferencia del SEO?</summary><p>El SEO te ayuda a salir en Google. Esto revisa si un agente puede entender tu catálogo, tus precios y tus políticas, y si puede llegar a comprar. Las dos cosas se complementan.</p></details>
+      <details><summary>Mi tienda está en Shopify, ¿me sirve?</summary><p>Sí. Shopify ya trae conexiones con varios asistentes; el reporte completo te dice qué le falta a tu catálogo y a tus políticas para aprovecharlas.</p></details>
+      <details><summary>¿Cuánto tarda?</summary><p>Uno o dos minutos. Si tu tienda tarda en responder, puede tardar un poco más. Si cierras la página, el resultado igual te llega a tu correo.</p></details>
+    </div>
+  </div>
+</section>
+
+<style>
+/* Cierre en Cempasúchil, con texto Carbón: el logo grande toma sus corchetes al final del recorrido. */
+.cierre{padding-block:clamp(80px,10vw,144px)}
+.cierre-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px 80px;align-items:center}
+.cierre h2{font-size:clamp(44px,6vw,92px);font-weight:800;letter-spacing:-.045em;line-height:.95}
+.cierre-in>div>p{margin-top:18px;color:#2E2A1E;font-size:19px}
+.cierre .porque{color:#2E2A1E}
+.cierre-btn{margin-top:32px!important}
+.cierre-logo{position:relative;justify-self:end;width:min(100%,520px)}
+.cierre-logo svg{display:block;width:100%;height:auto;--lp:#111111;--lm:#9E1B1B}
+.marco-vivo .cierre-logo:not(.tomado) svg{--lb:transparent}
+.cierre-corchetes{position:absolute;left:74.95%;top:2.83%;width:25.05%;height:94.34%}
+@media (max-width:760px){.cierre-in{grid-template-columns:minmax(0,1fr)}.cierre-logo{justify-self:start;width:min(100%,340px);margin-top:8px}}
+</style>
+<section class="band banda-cempa cierre" id="cierre" data-escena="cierre">
+  <div class="wrap cierre-in">
+    <div>
+      <h2>¿Tu tienda ya está Al Cien?</h2>
+      <p>Averígualo en uno o dos minutos. Es gratis.</p>
+      <p class="cierre-btn"><a class="btn" href="#escanear">Escanear mi tienda gratis</a></p>
+      <p class="porque">Escanéala hoy, porque si un agente no entiende tu tienda, le recomienda la de tu competencia.</p>
+    </div>
+    <div class="cierre-logo" id="cierre-logo">
+      <svg viewBox="0 0 661 106" role="img" aria-label="Al Cien"><use href="#al-logo"/></svg>
+      <span class="cierre-corchetes" data-marco="logo" data-marco-forma="logo" data-marco-color="grana"></span>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.pie{padding:40px max(5vw,16px) 48px;background:var(--carbon);color:var(--polvo);font-size:15px}
+.pie-in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center}
+.pie svg{width:150px;height:24px;display:block}
+.pie nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-left:auto}
+.pie a{color:var(--bg);text-decoration:none}
+.pie a:hover{text-decoration:underline}
+.pie :focus-visible{outline-color:var(--bg)}
+.pie-copy{flex-basis:100%;font-size:14px}
+</style>
+<footer class="pie">
+  <div class="pie-in">
+    <svg viewBox="0 0 661 106" style="--lp:#F7F4EC;--lm:#F4C430" role="img" aria-label="Al Cien"><use href="#al-logo"/></svg>
+    <p>Comercio agéntico para tiendas en línea de México.</p>
+    <nav aria-label="Pie de página"><a href="/estudio">Estudio de {{ estudio.tiendas }} tiendas</a><a href="/productos/reporte-completo">El reporte completo</a><a href="/envios-y-devoluciones">Envíos y devoluciones</a><a href="/carrito">Compra paso a paso</a><a href="#como-escaneamos">Nuestro método</a><a href="/terminos">Términos</a><a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a><a href="#preguntas">Preguntas</a></nav>
+    <p class="pie-copy">© 2026 Al Cien. {% if vendedor.nombre %}Un proyecto de {{ vendedor.nombre }}. {% endif %}{% if vendedor.ciudad %}{{ vendedor.ciudad }}, {% endif %}México.{% if vendedor.correo %} <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% endif %}</p>
+  </div>
+</footer>
+
+<script>
+{
+  const menu = document.querySelector('.nav-menu');
+  if (menu) menu.addEventListener('click', e => { if (e.target.closest('a')) menu.open = false; });
+  const contacto = document.body.dataset.contacto || '';
+  const whats = document.getElementById('whats');
+  if (whats && /^https:\/\//.test(contacto)) { whats.href = contacto; whats.hidden = false; }
+}
+</script>
+<script src="/static/marco.js?v=4" defer></script>
+<script src="/static/medir.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+{# Formulario de escaneo en dos pasos + pantalla de espera. Lo usan la landing (/) y la página corta (/ig).
+   Necesita: error, datos, aviso. Los estilos base (--grana, .btn, .oculto…) vienen de la página que lo incluye. #}
+<style>
+.escaner{margin-top:28px;max-width:760px}
+.paso1{display:flex;gap:10px}
+.escaner input[type=text],.escaner input[type=email],.escaner input[type=tel]{width:100%;min-height:52px;padding:0 16px;border:2px solid var(--ink);border-radius:10px;background:var(--papel);color:var(--ink);font:500 16px/1.2 'Plus Jakarta Sans',system-ui,sans-serif}
+.paso1 input{flex:1;font-size:17px!important}
+.escaner input::placeholder{color:#6E6A62}
+.paso2{margin-top:18px;padding:24px;border-radius:14px;background:var(--arena)}
+.js .paso2{display:none}
+.js .escaner.abierto .paso2{display:block;animation:paso2-abre .35s var(--sale,ease-out)}
+@keyframes paso2-abre{from{opacity:0;filter:blur(6px)}}
+.js .escaner.abierto .paso1 .btn{display:none}
+.paso2-tit{font-weight:700;font-size:18px;margin-bottom:6px}
+.paso2-dest{font-size:15px;color:var(--sub);margin-bottom:16px;overflow-wrap:anywhere}
+.paso2-dest b{color:var(--ink)}
+.paso2-dest button{border:0;background:none;padding:0;color:var(--ink);font:600 15px 'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.campo label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+.campo label span{font-weight:400;color:var(--sub)}
+.acepto{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:15px;color:var(--sub)}
+.acepto input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--ink);flex:none}
+.paso2 .btn{margin-top:18px;width:100%}
+.tarda{margin-top:10px;font-size:14px;color:var(--sub);text-align:center}
+.promesa{margin-top:14px;font-size:15px;color:var(--sub)}
+.escaner .porque{margin-top:24px;font-size:15px;line-height:1.45;color:var(--sub);max-width:60ch;text-wrap:pretty}
+.js .escaner.abierto .porque{display:none}
+.aviso-form{margin-top:12px;font-size:15px}
+.aviso-form:empty{display:none}
+.aviso-form.error{padding:10px 14px;border-radius:10px;background:#F6DDD8;color:#7F1515;font-weight:600}
+.aviso-form.vista{padding:14px 16px;border-radius:10px;background:var(--carbon);color:var(--bg)}
+.aviso-form.vista a{color:var(--bg)}
+.espera{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:24px;background:var(--carbon);color:var(--bg);overflow-y:auto}
+.espera.activa{display:grid;animation:espera-entra .32s var(--sale,ease-out)}
+@keyframes espera-entra{from{opacity:0}}
+.espera-in{max-width:560px;width:100%}
+.espera h2{font-size:clamp(22px,5vw,28px);font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.espera-marco{--a:0;--c:var(--bg);--s:8px;margin:26px 0 22px;min-height:190px;padding:28px 30px;display:grid;align-content:center;place-items:start}
+.espera-marco>.e{width:calc(16% + 34% * var(--a));height:calc(22% + 28% * var(--a));transition:width .6s ease,height .6s ease}
+.espera .espera-parada{color:var(--bg);margin:0;font-size:clamp(30px,7vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.espera .espera-paso{margin-top:12px;color:var(--polvo);font-size:16px;min-height:1.5em;overflow-wrap:anywhere}
+.espera .espera-pct{margin-top:14px;font:800 16px/1 'Plus Jakarta Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--bg)}
+.espera ol{list-style:none;padding:0;margin:0 0 22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.espera li{padding-top:10px;border-top:3px solid #3A3631;color:#8f8a80;font-size:15px;font-weight:700}
+.espera li.ahora{border-top-color:var(--bg);color:var(--bg)}
+.espera li.hecho{border-top-color:#8f8a80;color:var(--polvo)}
+.espera p{color:var(--polvo);font-size:15px}
+.espera p+p{margin-top:12px}
+.espera .dato{margin-top:22px;padding:14px 16px;border-radius:10px;border:1px solid #3A3631}
+.espera .dato a{color:var(--bg)}
+@media (max-width:560px){.paso1{flex-direction:column}.campos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<form id="escanear" class="escaner{% if error %} abierto{% endif %}" action="/escanear" method="post" novalidate>
+  {% if error %}<p class="aviso-form error" role="alert">{{ error }}</p>{% endif %}
+  {% if desde %}<input type="hidden" name="desde" value="{{ desde }}">{% endif %}
+  <div class="paso1">
+    <label class="oculto" for="url">Dirección de tu tienda</label>
+    <input id="url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="tutienda.com.mx" value="{{ datos.url or '' }}" required>
+    <button class="btn" type="submit">Escanear mi tienda gratis</button>
+  </div>
+  {% if porque %}<p class="porque">{{ porque }}</p>{% endif %}
+  <div class="paso2" id="paso2">
+    <p class="paso2-tit">Último paso: ¿a dónde te mandamos tu resultado?</p>
+    <p class="paso2-dest">Vamos a escanear <b id="destino">{{ datos.url or 'tu tienda' }}</b>. <button type="button" id="cambiar">Cambiar la dirección</button></p>
+    <div class="campos">
+      <div class="campo"><label for="correo">Tu correo</label><input id="correo" name="correo" type="email" autocomplete="email" placeholder="nombre@tumarca.com" value="{{ datos.correo or '' }}" required></div>
+      <div class="campo"><label for="nombre">Tu nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" value="{{ datos.nombre or '' }}" required></div>
+      <div class="campo"><label for="whatsapp">WhatsApp <span>(opcional, para mandarte el resultado por ahí)</span></label><input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel" value="{{ datos.whatsapp or '' }}"></div>
+    </div>
+    <label class="acepto"><input id="acepto" name="acepto" type="checkbox" value="1" required><span>Acepto el <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">aviso de privacidad</a> de Al Cien{% if vendedor and vendedor.nombre %} (responsable: {{ vendedor.nombre }}){% endif %} y que me contacten sobre el resultado.</span></label>
+    <button class="btn" type="submit" id="enviar">Ver mi puntaje gratis</button>
+    <p class="tarda">Tarda uno o dos minutos. Si cierras la página, igual te llega a tu correo.</p>
+  </div>
+  <p class="promesa">Funciona con Shopify, VTEX, WooCommerce, Tiendanube y más. Gratis, sin contraseñas y sin crear cuenta.</p>
+  <p class="aviso-form" id="aviso-form" role="status" aria-live="polite"></p>
+</form>
+<div class="espera" id="espera">
+  <div class="espera-in">
+    <h2>Escaneando <span id="espera-tienda">tu tienda</span></h2>
+    <div class="marco espera-marco" id="espera-marco">
+      <span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span>
+      <p class="espera-parada" id="espera-parada" role="status" aria-live="polite">Entrar</p>
+      <p class="espera-paso" id="espera-paso">Preparando el escaneo</p>
+      <p class="espera-pct" id="espera-pct">0%</p>
+    </div>
+    <ol id="espera-paradas" aria-label="Paradas del escaneo">
+      <li data-etapa="entrar">Entrar</li><li data-etapa="entender">Entender</li><li data-etapa="confiar">Confiar</li><li data-etapa="comprar">Comprar</li>
+    </ol>
+    <p>Suele tardar uno o dos minutos. <b>Puedes cerrar esta página: te mandamos el resultado a <span id="espera-correo">tu correo</span>.</b></p>
+    <p class="dato">Mientras tanto: en nuestro estudio, {{ estudio.firewall.frase }} tiendas en línea grandes de México bloquean a ChatGPT o Perplexity sin saberlo. <a href="/estudio" target="_blank" rel="noopener">Ver el estudio</a></p>
+  </div>
+</div>
+<script>
+{
+  const form = document.getElementById('escanear');
+  const aviso = document.getElementById('aviso-form');
+  const campo = id => document.getElementById(id);
+  const esUrl = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i;
+  const esCorreo = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const modo = document.body.dataset.modo;
+  const limpia = url => url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+
+  const decir = (texto, tipo) => {
+    aviso.className = 'aviso-form' + (tipo ? ' ' + tipo : '');
+    aviso.textContent = texto;
+  };
+  const error = (texto, id) => { decir(texto, 'error'); if (id) campo(id).focus(); };
+
+  if (aviso.textContent.trim() || document.querySelector('.escaner .error')) form.classList.add('abierto');
+
+  campo('cambiar').addEventListener('click', () => { form.classList.remove('abierto'); campo('url').focus(); campo('url').select(); });
+
+  // Progreso real: el escaneo corre en el servidor y aquí se pregunta cada segundo en qué parada va.
+  const ETAPAS = ['entrar', 'entender', 'confiar', 'comprar'];
+  const NOMBRES = {entrar: 'Entrar', entender: 'Entender', confiar: 'Confiar', comprar: 'Comprar'};
+  let etapaVista = '';
+  const pinta = estado => {
+    const i = Math.max(0, ETAPAS.indexOf(estado.etapa));
+    campo('espera-marco').style.setProperty('--a', Math.min(1, Math.max(0, estado.avance || 0)));
+    if (estado.etapa !== etapaVista) { campo('espera-parada').textContent = NOMBRES[estado.etapa] || 'Entrar'; etapaVista = estado.etapa; }
+    campo('espera-paso').textContent = estado.paso || '';
+    campo('espera-pct').textContent = Math.round((estado.avance || 0) * 100) + '%';
+    document.querySelectorAll('#espera-paradas li').forEach((li, j) => { li.className = j < i ? 'hecho' : j === i ? 'ahora' : ''; });
+  };
+  const abrirEspera = (url, correo) => {
+    campo('espera-tienda').textContent = limpia(url);
+    campo('espera-correo').textContent = correo;
+    etapaVista = '';
+    pinta({etapa: 'entrar', paso: 'Preparando el escaneo', avance: 0});
+    campo('espera').classList.add('activa');
+    document.dispatchEvent(new CustomEvent('escaneo:espera'));  // la landing hace crecer su marco hasta aquí
+  };
+  const cerrarEspera = texto => {
+    campo('espera').classList.remove('activa');
+    document.dispatchEvent(new CustomEvent('escaneo:cerrada'));
+    campo('enviar').disabled = false;
+    if (texto) error(texto);
+  };
+  const seguir = ruta => {
+    fetch(ruta, {cache: 'no-store', credentials: 'same-origin'})
+      .then(r => r.json())
+      .then(estado => {
+        if (estado.estado === 'listo' && estado.liga) { pinta(estado); window.location.assign(estado.liga); return; }
+        if (estado.estado === 'error') { cerrarEspera(estado.error || 'No pudimos terminar el escaneo. Vuelve a intentarlo.'); return; }
+        pinta(estado);
+        setTimeout(() => seguir(ruta), 1000);
+      })
+      .catch(() => setTimeout(() => seguir(ruta), 2000));  // un tropiezo de red: se reintenta
+  };
+  const escanearEnVivo = () => {
+    fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-Escaneo-Vivo': '1'}, credentials: 'same-origin'})
+      .then(r => r.json().then(cuerpo => ({r, cuerpo})))
+      .then(({r, cuerpo}) => {
+        if (r.status === 202 && cuerpo.estado) { seguir(cuerpo.estado); return; }
+        cerrarEspera(cuerpo.error || 'No pudimos empezar el escaneo. Vuelve a intentarlo.');
+      })
+      .catch(() => { campo('espera').classList.remove('activa'); document.dispatchEvent(new CustomEvent('escaneo:cerrada')); form.submit(); });  // sin conexión con la API: envío normal
+  };
+  // Si el navegador regresa a esta página desde la caché (botón Atrás), que no se quede la pantalla de espera.
+  window.addEventListener('pageshow', e => { if (e.persisted) { campo('espera').classList.remove('activa'); campo('enviar').disabled = false; document.dispatchEvent(new CustomEvent('escaneo:cerrada')); } });
+
+  form.addEventListener('submit', evento => {
+    const url = campo('url').value.trim();
+    if (!esUrl.test(url)) { evento.preventDefault(); error('Escribe la dirección de tu tienda, por ejemplo tutienda.com.mx.', 'url'); return; }
+    if (!form.classList.contains('abierto')) {
+      evento.preventDefault();
+      campo('destino').textContent = limpia(url);
+      form.classList.add('abierto');
+      decir('');
+      campo('correo').focus();
+      return;
+    }
+    if (!esCorreo.test(campo('correo').value.trim())) { evento.preventDefault(); error('Revisa tu correo.', 'correo'); return; }
+    if (!campo('nombre').value.trim()) { evento.preventDefault(); error('Escribe tu nombre.', 'nombre'); return; }
+    if (!campo('acepto').checked) { evento.preventDefault(); error('Necesitamos que aceptes el aviso de privacidad.', 'acepto'); return; }
+    if (modo === 'vista') {
+      evento.preventDefault();
+      decir('', 'vista');
+      const fuerte = document.createElement('strong');
+      fuerte.textContent = url;
+      aviso.append('Vista previa: en la página publicada aquí empieza el escaneo de ', fuerte, '.');
+      return;
+    }
+    campo('enviar').disabled = true;
+    abrirEspera(url, campo('correo').value.trim());
+    if (window.fetch && window.FormData) { evento.preventDefault(); escanearEnVivo(); }
+  });
+}
+</script>

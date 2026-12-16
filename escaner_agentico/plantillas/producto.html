@@ -1,0 +1,53 @@
+{#- Ficha del único producto que vende Al Cien: el reporte completo. Precio y condiciones salen de la configuración
+    (ESCANER_PRECIO, ESCANER_PRECIO_ANTES) para que la ficha, sus datos estructurados y el embudo digan lo mismo. -#}
+{% extends "_simple.html" %}
+{% block ruta %}/productos/reporte-completo{% endblock %}
+{% block titulo %}Reporte completo de Al Cien: qué le falta a tu tienda para los agentes de IA{% endblock %}
+{% block descripcion %}Las 18 revisiones de tu tienda, qué le falta para que ChatGPT, Gemini y Perplexity la recomienden y le compren, y cómo arreglarlo en orden de impacto. {{ precio }} MXN con IVA, llega por correo.{% endblock %}
+{% block cabeza %}
+<script type="application/ld+json">{{ producto_jsonld|tojson }}</script>
+{% endblock %}
+{% block estilos %}
+.ficha-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,64px);align-items:start;margin-top:8px}
+.ficha-img{margin:0}
+.ficha-img img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px var(--linea)}
+.ficha-img figcaption{margin-top:10px;font-size:14px;color:var(--sub)}
+.precio{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:22px}
+.precio b{font-size:clamp(36px,4vw,48px);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.precio s{color:var(--sub);font-size:20px}
+.precio span{color:var(--sub);font-size:16px}
+.dispo{margin-top:6px;color:var(--agave);font-weight:700}
+.comprar{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.nota{margin-top:12px;font-size:15px;color:var(--sub)}
+@media (max-width:860px){.ficha-grid{grid-template-columns:minmax(0,1fr)}}
+{% endblock %}
+{% block cuerpo %}
+<div class="ficha-grid">
+  <figure class="ficha-img"><img src="/static/reporte-aicien.jpg" width="1180" height="1084" alt="Reporte completo real de aicien.com.mx: 94 de 100, listo para agentes, con el puntaje de cada parada: acceso de agentes 100, catálogo legible 98, confianza y políticas 100, capacidad de compra 75."><figcaption>Así se ve el reporte completo. Este es el de nuestra propia tienda, del 13 de diciembre de 2026.</figcaption></figure>
+  <div>
+    <h1>Reporte completo de Al Cien</h1>
+    <p class="lead">Lo que le falta a tu tienda para que los agentes de IA la encuentren, la entiendan y le compren, con el arreglo de cada punto en orden de impacto.</p>
+    <p class="precio"><b>{{ precio }} MXN</b>{% if precio_antes %}<s>{{ precio_antes }}</s><span>precio de lanzamiento hasta el {{ precio_hasta }}</span>{% endif %}</p>
+    <p class="dispo">IVA incluido. Pago único, sin suscripción.</p>
+    <p class="dispo">Disponible. Entrega digital por correo.</p>
+    <div class="comprar">
+      <a class="btn" href="/#escanear">Comprar ahora: escanea tu tienda</a>
+    </div>
+    <p class="nota">El reporte es de tu tienda, así que la compra empieza con el escaneo gratis: en tu resultado lo pides y lo pagas en línea. <a href="/carrito">Así se compra, paso a paso</a>.</p>
+  </div>
+</div>
+
+<h2>Qué trae</h2>
+<ul>
+  <li><b>Tus tres prioridades</b>, ordenadas por los puntos que le suman a tu puntaje.</li>
+  <li><b>Las 18 revisiones</b> de las cuatro paradas (entrar, entender, confiar y comprar), con lo que encontramos en cada una.</li>
+  <li><b>Consejos para tu plataforma</b>: WooCommerce, VTEX, Magento, Tiendanube, Shopify y más.</li>
+  <li><b>Tu puntaje por parada</b> y el nivel de tu tienda, del 0 al 100.</li>
+</ul>
+
+<h2>Cómo se entrega</h2>
+<p>Es un producto digital: no hay envío físico ni costo de envío. Te llega a tu correo en cuanto se confirma el pago, con el reporte adjunto y una liga para verlo en línea. Si no te llega en 24 horas, te devolvemos tu pago completo. <a href="/envios-y-devoluciones">Envíos y devoluciones</a>.</p>
+
+<h2>Para quién es</h2>
+<p>Para tiendas en línea de México que quieren saber, con detalle, por qué un agente de IA las recomienda o las deja fuera. Si después quieres que lo arreglemos nosotros, agendamos una llamada y te damos costos y tiempos antes de empezar.</p>
+{% endblock %}

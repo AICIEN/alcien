@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparación para agentes de IA · Casa Nopal</title>
+<style>
+  :root {
+    --tinta: #16191d; --suave: #5b6470; --linea: #e3e6ea; --fondo: #f5f6f8;
+    --verde: #1a7f4b; --ambar: #a86a12; --rojo: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .pagina { max-width: 980px; margin: 0 auto; padding: 28px 20px 64px; }
+  .franja { display: flex; justify-content: space-between; gap: 12px; color: var(--suave); font-size: 13px; margin-bottom: 22px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 34px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 4px; }
+  .nota { color: var(--suave); font-size: 13px; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 22px; }
+  .resumen { display: grid; grid-template-columns: 190px 1fr; gap: 26px; align-items: center; margin-top: 14px; }
+  .medidor { position: relative; width: 180px; height: 180px; }
+  .medidor svg { transform: rotate(-90deg); }
+  .medidor .cifra { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .medidor .cifra b { font-size: 52px; line-height: 1; letter-spacing: -0.03em; }
+  .medidor .cifra span { color: var(--suave); font-size: 13px; margin-top: 4px; }
+  .nivel { display: inline-block; font-weight: 650; padding: 4px 12px; border-radius: 999px; font-size: 14px; }
+  .pilares { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  .pilar { background: var(--fondo); border-radius: 10px; padding: 10px 12px; }
+  .pilar small { display: block; color: var(--suave); font-size: 12px; }
+  .pilar b { font-size: 20px; }
+  .barra { height: 6px; background: var(--linea); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .barra i { display: block; height: 100%; border-radius: 3px; }
+  .aviso { background: #fdf1dc; border: 1px solid #f0d8a8; border-radius: 10px; padding: 10px 14px; margin-top: 14px; font-size: 14px; }
+  .prioridad { background: #fff; border: 1px solid var(--linea); border-left: 5px solid var(--rojo); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .prioridad.prio-parcial { border-left-color: var(--ambar); }
+  .prioridad p { margin: 4px 0; }
+  .que-hacer { color: var(--tinta); }
+  .que-hacer b { color: var(--suave); font-weight: 600; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linea); vertical-align: top; font-size: 14px; }
+  tr:last-child td { border-bottom: none; }
+  th { background: var(--fondo); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  td.num { text-align: right; white-space: nowrap; color: var(--suave); }
+  .chip { display: inline-block; white-space: nowrap; font-weight: 650; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+  .ok { background: #e3f4ea; color: var(--verde); }
+  .parcial { background: #fdf1dc; color: var(--ambar); }
+  .falla { background: #fbe5e2; color: var(--rojo); }
+  .info, .no_evaluado, .neutro { background: #eceff3; color: var(--suave); }
+  td .reco { margin-top: 6px; color: var(--suave); font-size: 13px; }
+  .comparativo td b { font-size: 16px; }
+  table.comparativo { margin-bottom: 48px; }
+  .pie-cta { background: var(--tinta); color: #fff; border-radius: 14px; padding: 24px 26px; margin-top: 40px; }
+  .pie-cta h2 { margin: 0 0 6px; color: #fff; }
+  .pie-cta p { margin: 0 0 12px; color: #d5d9de; }
+  .boton { display: inline-block; background: #fff; color: var(--tinta); padding: 10px 18px; border-radius: 10px; font-weight: 650; text-decoration: none; }
+  ul.limites { margin: 8px 0 0; padding-left: 20px; color: var(--suave); }
+  section.sitio + section.sitio { margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--linea); }
+  a { color: inherit; }
+  @media (max-width: 760px) {
+    .resumen { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .pilares { grid-template-columns: repeat(2, 1fr); text-align: left; }
+    .ocultable { display: none; }
+  }
+  @media print {
+    body { background: #fff; }
+    .tarjeta, .prioridad, table, .pie-cta { break-inside: avoid; }
+    section.sitio + section.sitio { break-before: page; border-top: none; }
+  }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <div class="franja">
+    <span>Preparado por <b>Tu Marca</b></span>
+    <span>09/12/2026 20:45</span>
+  </div>
+
+
+  <section class="sitio" id="sitio-1-Casa-Nopal">
+<h1>¿Está Casa Nopal lista para los agentes de IA?</h1>    <p class="nota">http://127.0.0.1:8701/ · Plataforma no identificada · 4 fichas de producto analizadas</p>
+
+    <div class="tarjeta resumen">
+      <div class="medidor">
+        <svg width="180" height="180" viewBox="0 0 180 180" aria-hidden="true">
+          <circle cx="90" cy="90" r="78" fill="none" stroke="#e9ecef" stroke-width="14"/>
+          <circle cx="90" cy="90" r="78" fill="none" stroke="#1a7f4b" stroke-width="14" stroke-linecap="round"
+                  stroke-dasharray="480.3 490.09"/>
+        </svg>
+        <div class="cifra"><b style="color: #1a7f4b">98</b><span>de 100</span></div>
+      </div>
+      <div>
+        <span class="nivel" style="background: #e3f4ea; color: #1a7f4b">Listo para agentes</span>
+        <p>Los agentes de IA pueden encontrarte, entender tu catálogo y tienen casi todo lo necesario para comprarte.</p>
+        <div class="pilares">
+          <div class="pilar">
+            <small>Acceso de agentes</small>
+            <b style="color: #1a7f4b">100</b>
+            <div class="barra"><i style="width: 100%; background: #1a7f4b"></i></div>
+          </div>
+          <div class="pilar">
+            <small>Catálogo legible</small>
+            <b style="color: #1a7f4b">99</b>
+            <div class="barra"><i style="width: 99%; background: #1a7f4b"></i></div>
+          </div>
+          <div class="pilar">
+            <small>Confianza y políticas</small>
+            <b style="color: #1a7f4b">86</b>
+            <div class="barra"><i style="width: 86%; background: #1a7f4b"></i></div>
+          </div>
+          <div class="pilar">
+            <small>Capacidad de compra</small>
+            <b style="color: #1a7f4b">100</b>
+            <div class="barra"><i style="width: 100%; background: #1a7f4b"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2>Lo primero que arreglaría</h2>
+    <div class="prioridad prio-parcial">
+      <h3>1. Políticas de envíos y devoluciones</h3>
+      <p>Tu política de envíos se lee sin problema; tu página de devoluciones casi no tiene texto sin JavaScript (24 palabras).</p>
+<p class="que-hacer"><b>Qué hacer:</b> Ten páginas de envíos y de cambios o devoluciones enlazadas desde el pie de página, en texto normal, con plazos, costos y condiciones claras. Es lo que un agente consulta antes de recomendarte o comprarte.</p>      <p class="nota">Impacto alto · Esfuerzo bajo · Recuperas hasta 2 puntos</p>
+    </div>
+    <div class="prioridad prio-parcial">
+      <h3>2. Códigos de producto y marca</h3>
+      <p>Código de producto en 4 de 4 fichas (GTIN en 3); marca en 4 de 4.</p>
+<p class="que-hacer"><b>Qué hacer:</b> Agrega GTIN (código de barras) y marca a cada producto: así un agente confirma que dos tiendas venden lo mismo y compara precios.</p>      <p class="nota">Impacto medio · Esfuerzo medio · Recuperas menos de 1 punto</p>
+    </div>
+    <div class="prioridad prio-parcial">
+      <h3>3. Metadatos de las fichas</h3>
+      <p>Faltan metadatos: descripción en 1 de 4 fichas.</p>
+<p class="que-hacer"><b>Qué hacer:</b> Cada ficha necesita título y descripción únicos, URL canónica e imagen (og:image).</p>      <p class="nota">Impacto bajo · Esfuerzo bajo · Recuperas menos de 1 punto</p>
+    </div>
+
+    <h2>¿Qué bots de IA pueden entrar?</h2>
+    <table>
+      <thead><tr><th>Bot</th><th class="ocultable">Para qué lo usa</th><th>Según tu robots.txt</th><th>Prueba en vivo</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>OAI-SearchBot</b><br><span class="nota">OpenAI</span></td>
+          <td class="ocultable">Búsqueda de ChatGPT</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip ok">Entra</span>          </td>
+        </tr>
+        <tr>
+          <td><b>ChatGPT-User</b><br><span class="nota">OpenAI</span></td>
+          <td class="ocultable">Visitas que pide el usuario en ChatGPT</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip ok">Entra</span>          </td>
+        </tr>
+        <tr>
+          <td><b>GPTBot</b><br><span class="nota">OpenAI</span></td>
+          <td class="ocultable">Entrenamiento de modelos <span class="chip neutro">no afecta el puntaje</span></td>
+          <td>
+<span class="chip neutro">Bloqueado</span>
+          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>PerplexityBot</b><br><span class="nota">Perplexity</span></td>
+          <td class="ocultable">Búsqueda de Perplexity</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip ok">Entra</span>          </td>
+        </tr>
+        <tr>
+          <td><b>Perplexity-User</b><br><span class="nota">Perplexity</span></td>
+          <td class="ocultable">Visitas que pide el usuario en Perplexity</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Claude-SearchBot</b><br><span class="nota">Anthropic</span></td>
+          <td class="ocultable">Búsqueda de Claude</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Claude-User</b><br><span class="nota">Anthropic</span></td>
+          <td class="ocultable">Visitas que pide el usuario en Claude</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip ok">Entra</span>          </td>
+        </tr>
+        <tr>
+          <td><b>ClaudeBot</b><br><span class="nota">Anthropic</span></td>
+          <td class="ocultable">Entrenamiento de modelos <span class="chip neutro">no afecta el puntaje</span></td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Googlebot</b><br><span class="nota">Google</span></td>
+          <td class="ocultable">Buscador, AI Overviews y AI Mode</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Google-Extended</b><br><span class="nota">Google</span></td>
+          <td class="ocultable">Entrenamiento y respuestas de Gemini <span class="chip neutro">no afecta el puntaje</span></td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Bingbot</b><br><span class="nota">Microsoft</span></td>
+          <td class="ocultable">Buscador Bing (alimenta Copilot)</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Applebot</b><br><span class="nota">Apple</span></td>
+          <td class="ocultable">Siri y Spotlight</td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Applebot-Extended</b><br><span class="nota">Apple</span></td>
+          <td class="ocultable">Entrenamiento de modelos <span class="chip neutro">no afecta el puntaje</span></td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>meta-externalagent</b><br><span class="nota">Meta</span></td>
+          <td class="ocultable">IA de Meta <span class="chip neutro">no afecta el puntaje</span></td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+        <tr>
+          <td><b>Amazonbot</b><br><span class="nota">Amazon</span></td>
+          <td class="ocultable">Alexa y búsquedas de Amazon <span class="chip neutro">no afecta el puntaje</span></td>
+          <td>
+<span class="chip ok">Permitido</span>          </td>
+          <td>
+<span class="chip neutro">No probado</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Acceso de agentes <span style="color: #1a7f4b">· 100</span></h2>
+    <table>
+      <thead><tr><th style="width: 110px">Estado</th><th>Revisión y hallazgo</th><th class="num ocultable">Puntos</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>robots.txt legible</b><br>Tu robots.txt existe y se puede leer.
+          </td>
+          <td class="num ocultable">2.0 / 2</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Bots de búsqueda de IA permitidos</b><br>Tu robots.txt deja entrar a los bots de búsqueda y a los que visitan por encargo del usuario.
+          </td>
+          <td class="num ocultable">10.0 / 10</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Tu sitio deja entrar a agentes que se identifican</b><br>Tu sitio responde igual a una visita normal que a agentes que se identifican (ChatGPT-User, OAI-SearchBot, PerplexityBot, Claude-User).
+          </td>
+          <td class="num ocultable">11.0 / 11</td>
+        </tr>
+        <tr>
+          <td><span class="chip info">Informativo</span></td>
+          <td>
+            <b>Bots de entrenamiento</b><br>Bloqueas a bots de entrenamiento de modelos: GPTBot. Es una decisión de negocio válida y no afecta tu puntaje.
+          </td>
+          <td class="num ocultable">—</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>HTTPS y tiempo de respuesta</b><br>Sitio local de prueba: el HTML de inicio tardó 0.0 s en llegar.
+          </td>
+          <td class="num ocultable">3.0 / 3</td>
+        </tr>
+      </tbody>
+    </table>
+    <h2>Catálogo legible <span style="color: #1a7f4b">· 99</span></h2>
+    <table>
+      <thead><tr><th style="width: 110px">Estado</th><th>Revisión y hallazgo</th><th class="num ocultable">Puntos</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Sitemap disponible y sano</b><br>Encontré tu sitemap (7 URLs leídas). Las URLs que probé responden bien.
+          </td>
+          <td class="num ocultable">4.0 / 4</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Sitemap actualizado</b><br>La fecha más reciente de tu sitemap es del 06/12/2026 (hace 3 días).
+          </td>
+          <td class="num ocultable">4.0 / 4</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Datos estructurados de producto</b><br>4 de 4 fichas tienen datos estructurados de producto (schema.org) en el HTML.
+          </td>
+          <td class="num ocultable">8.0 / 8</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Precio, moneda y disponibilidad legibles</b><br>4 de 4 fichas declaran precio, moneda y disponibilidad.
+          </td>
+          <td class="num ocultable">8.0 / 8</td>
+        </tr>
+        <tr>
+          <td><span class="chip parcial">A medias</span></td>
+          <td>
+            <b>Códigos de producto y marca</b><br>Código de producto en 4 de 4 fichas (GTIN en 3); marca en 4 de 4.
+<div class="reco"><b>Qué hacer:</b> Agrega GTIN (código de barras) y marca a cada producto: así un agente confirma que dos tiendas venden lo mismo y compara precios.</div>          </td>
+          <td class="num ocultable">3.8 / 4</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Ficha visible sin JavaScript</b><br>Sin ejecutar JavaScript, el nombre aparece en 4 de 4 fichas, el precio en 4 de 4 y 4 de 4 tienen descripción suficiente.
+          </td>
+          <td class="num ocultable">8.0 / 8</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Envíos y devoluciones en datos estructurados</b><br>Envíos en el schema: sí. Política de devoluciones en el schema: sí.
+          </td>
+          <td class="num ocultable">4.0 / 4</td>
+        </tr>
+      </tbody>
+    </table>
+    <h2>Confianza y políticas <span style="color: #1a7f4b">· 86</span></h2>
+    <table>
+      <thead><tr><th style="width: 110px">Estado</th><th>Revisión y hallazgo</th><th class="num ocultable">Puntos</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="chip parcial">A medias</span></td>
+          <td>
+            <b>Políticas de envíos y devoluciones</b><br>Tu política de envíos se lee sin problema; tu página de devoluciones casi no tiene texto sin JavaScript (24 palabras).
+<div class="reco"><b>Qué hacer:</b> Ten páginas de envíos y de cambios o devoluciones enlazadas desde el pie de página, en texto normal, con plazos, costos y condiciones claras. Es lo que un agente consulta antes de recomendarte o comprarte.</div>          </td>
+          <td class="num ocultable">5.2 / 7</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Datos de la empresa y contacto</b><br>Tu inicio declara a la empresa en datos estructurados con datos de contacto. Hay teléfono, correo o WhatsApp visibles.
+          </td>
+          <td class="num ocultable">4.0 / 4</td>
+        </tr>
+        <tr>
+          <td><span class="chip parcial">A medias</span></td>
+          <td>
+            <b>Metadatos de las fichas</b><br>Faltan metadatos: descripción en 1 de 4 fichas.
+<div class="reco"><b>Qué hacer:</b> Cada ficha necesita título y descripción únicos, URL canónica e imagen (og:image).</div>          </td>
+          <td class="num ocultable">2.8 / 3</td>
+        </tr>
+        <tr>
+          <td><span class="chip info">Informativo</span></td>
+          <td>
+            <b>Archivo llms.txt</b><br>No tienes llms.txt. Es opcional y todavía no está claro qué buscadores de IA lo usan, así que no afecta tu puntaje.
+          </td>
+          <td class="num ocultable">—</td>
+        </tr>
+      </tbody>
+    </table>
+    <h2>Capacidad de compra <span style="color: #1a7f4b">· 100</span></h2>
+    <table>
+      <thead><tr><th style="width: 110px">Estado</th><th>Revisión y hallazgo</th><th class="num ocultable">Puntos</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Perfil de compra para agentes (UCP)</b><br>Publicas un perfil UCP en /.well-known/ucp con capacidades: checkout, fulfillment, discount; métodos de pago: google_pay, card.
+          </td>
+          <td class="num ocultable">5.0 / 5</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Carrito legible sin JavaScript</b><br>Tu carrito (/carrito) se puede leer sin ejecutar JavaScript.
+          </td>
+          <td class="num ocultable">6.0 / 6</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Botón de compra en el HTML</b><br>4 de 4 fichas traen el botón o formulario de compra en el HTML inicial.
+          </td>
+          <td class="num ocultable">5.0 / 5</td>
+        </tr>
+        <tr>
+          <td><span class="chip ok">Bien</span></td>
+          <td>
+            <b>Sin CAPTCHA en el camino de compra</b><br>No encontré CAPTCHA en inicio, fichas ni carrito.
+          </td>
+          <td class="num ocultable">4.0 / 4</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Tu plataforma</h2>
+    <div class="tarjeta"><b>Sin identificar.</b> No identifiqué una plataforma con programa agéntico propio. Las recomendaciones de este reporte aplican a cualquier tienda; la parte de compra por agentes probablemente requiera integración a la medida o mediante tu proveedor de pagos.</div>
+
+
+    <h2>Lo que este escaneo no cubre</h2>
+    <div class="tarjeta">
+      Es una revisión automática de lo que un agente ve desde fuera. No mide:
+      <ul class="limites">
+        <li>Si ChatGPT, Gemini, Perplexity o Copilot ya te recomiendan cuando alguien pregunta por lo que vendes.</li>
+        <li>Una compra real de principio a fin hecha por un agente.</li>
+        <li>Pagos para agentes (tarjetas tokenizadas, Visa Intelligent Commerce, Mastercard Agent Pay).</li>
+        <li>Tu feed de Google Merchant Center y otros catálogos.</li>
+        <li>Cómo mides hoy el tráfico y las ventas que llegan desde la IA.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="pie-cta">
+    <h2>¿Lo arreglamos juntos?</h2>
+    <p>En la auditoría completa revisamos todo esto a mano, medimos si ChatGPT, Gemini y Perplexity ya te recomiendan y te entregamos un plan priorizado con tiempos y costos.</p>
+<a class="boton" href="https://wa.me/5215512345678">Agenda tu auditoría</a>
+  </div>
+
+  <p class="nota" style="margin-top: 22px">Escáner de comercio agéntico v0.1.0 · Reglas revisadas en diciembre de 2026. Resultado automático: confírmalo con una revisión manual.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% import "_meta.html" as m %}
+{% set e = estudio %}
+{{ m.meta(base, "/estudio", "Estudio Al Cien: " ~ e.tiendas ~ " tiendas en línea de México y los agentes de IA (" ~ e.mes ~ ")",
+          "Escaneamos " ~ e.tiendas ~ " tiendas en línea grandes de México. Solo " ~ e.listas ~ " están listas para los agentes de IA. " ~ e.firewall.frase ~ " bloquea a ChatGPT o Perplexity en su firewall. Cifras, método y límites.",
+          "Solo " ~ e.listas ~ " de " ~ e.tiendas ~ " tiendas en línea grandes de México están listas para los agentes de IA",
+          "Estudio Al Cien, " ~ e.mes ~ ": " ~ e.firewall.frase ~ " bloquea a ChatGPT o Perplexity sin saberlo. Cifras, método y límites.") }}
+{% include "_cimientos.html" %}
+{% import "_estudio.html" as est %}
+{{ est.estilos() }}
+<style>
+.nav{position:sticky;top:0;z-index:20;padding-inline:max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--linea)}
+.nav-in{max-width:1240px;margin:auto;height:72px;display:flex;align-items:center;gap:20px;justify-content:space-between}
+.nav-logo svg{display:block;width:175px;height:28px}
+.nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+@media (max-width:420px){.nav-logo svg{width:138px;height:22px}.nav .btn{padding:0 14px}}
+.cab h1{font-size:clamp(32px,4vw,52px);font-weight:800;max-width:20em}
+.cab .lead{margin-top:18px;font-size:clamp(17px,1.6vw,20px);color:var(--sub);max-width:62ch}
+.hallazgos{list-style:none;padding:0;margin:0;display:grid;border-bottom:1px solid var(--linea)}
+.hallazgos li{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);gap:6px 28px;align-items:start;padding:20px 0;border-top:1px solid var(--linea)}
+.hallazgos b{grid-row:span 2;font-size:clamp(28px,2.6vw,36px);font-weight:800;line-height:1.05;letter-spacing:-.03em}
+.hallazgos small{display:block;color:var(--sub);font-size:14px}
+.cab .est-datos{border-bottom:0}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,5vw,72px)}
+.dos h2,.metodo h2,.mejores h2{font-size:clamp(24px,2.4vw,32px);font-weight:800;margin-bottom:8px}
+.nota-n{color:var(--sub);font-size:15px;margin-bottom:18px}
+.barras{list-style:none;padding:0;display:grid;gap:12px}
+.barras li{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 2.6em;gap:12px;align-items:center;font-size:15px}
+.barras .n{display:block;color:var(--sub);font-size:13px}
+.barras .b{height:12px;border-radius:0 4px 4px 0;background:var(--papel);box-shadow:inset 0 0 0 1px var(--linea);overflow:hidden}
+.barras .b i{display:block;height:100%;background:var(--ink);border-radius:0 4px 4px 0}
+.barras .v{font-weight:800;font-size:15px;line-height:1;text-align:right}
+.mejores ol{padding-left:1.6em;columns:2;column-gap:48px;margin-top:16px}
+.mejores li{padding:8px 0;border-top:1px solid var(--linea);break-inside:avoid}
+.mejores li span{font-weight:800;font-size:15px;float:right}
+.metodo ul{padding-left:1.2em;display:grid;gap:12px;color:var(--sub);max-width:78ch}
+.metodo b{color:var(--ink)}
+.cierre-est{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between}
+.cierre-est h2{font-size:clamp(26px,3vw,40px);font-weight:800}
+.cierre-est p{margin-top:10px;color:var(--polvo)}
+.banda-carbon{background:var(--carbon);color:var(--bg)}
+.banda-arena{background:var(--arena)}
+.pie{padding:32px max(5vw,16px) 40px;background:var(--carbon);color:var(--polvo);font-size:15px;border-top:1px solid #2E2B27}
+.pie-in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 28px}
+.pie a{color:var(--bg)}
+@media (max-width:900px){.dos{grid-template-columns:minmax(0,1fr)}.mejores ol{columns:1}}
+@media (max-width:620px){.hallazgos li{grid-template-columns:minmax(0,1fr)}.hallazgos b{grid-row:auto}}
+@media (max-width:520px){.barras li{grid-template-columns:minmax(0,1fr) 2.6em}.barras .b{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body data-modo="produccion">
+{% include "_logo.html" %}
+<header class="nav">
+  <div class="nav-in">
+    <a class="nav-logo" href="/" aria-label="Al Cien, ir al inicio"><svg viewBox="0 0 661 106" style="--lp:#111111;--lm:#9E1B1B" aria-hidden="true"><use href="#al-logo"/></svg></a>
+    <a class="btn" href="/#escanear" data-medir="estudio-nav">Escanear mi tienda gratis</a>
+  </div>
+</header>
+
+<main>
+<section class="band cab" id="resumen">
+  <div class="wrap">
+    <p class="est-eti">Estudio de {{ marca }}, {{ e.fecha }}</p>
+    <h1>Escaneamos {{ e.tiendas }} tiendas en línea grandes de México. Solo {{ e.listas }} están listas para los agentes de IA.</h1>
+    <p class="lead">Las medimos con el mismo escáner que puedes usar gratis con tu tienda. "Lista" quiere decir 85 de 100 o más: un agente de IA puede encontrarla, entender su catálogo y tiene casi todo lo necesario para comprarle. El promedio de las {{ e.evaluadas }} que pudimos evaluar completas fue de <b>{{ e.promedio }}</b>.</p>
+    <div style="margin-top:clamp(36px,4vw,56px)">{{ est.cifras(e) }}</div>
+    <ul class="hallazgos">
+      <li><b>{{ e.politicas.frase }}</b><p>no tienen sus políticas de envío y devolución donde un agente las encuentre.</p><small>{{ e.politicas.n }} de {{ e.politicas.de }} tiendas evaluadas</small></li>
+      <li><b>{{ e.sin_js.pct }}%</b><p>no muestran su ficha de producto completa si el agente no ejecuta JavaScript.</p><small>{{ e.sin_js.n }} de {{ e.sin_js.de }} tiendas con fichas que pudimos leer</small></li>
+      <li><b>{{ e.sin_schema.frase }}</b><p>no tienen datos estructurados de producto, la forma más directa de que un agente lea nombre, precio y existencias.</p><small>{{ e.sin_schema.n }} de {{ e.sin_schema.de }} tiendas con fichas que pudimos leer</small></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band banda-arena" id="por-grupo">
+  <div class="wrap dos">
+    <div>
+      <h2>Por plataforma</h2>
+      <p class="nota-n">Puntaje promedio de las tiendas evaluadas. Varias muestras son chicas: tómalo como pista, no como ranking.</p>
+      <ul class="barras">
+        {% for nombre, n, prom in e.plataformas %}<li><span>{{ nombre }}<span class="n">{{ n }} tienda{{ 's' if n != 1 }}</span></span><span class="b" aria-hidden="true"><i style="width:{{ prom }}%"></i></span><span class="v">{{ prom }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h2>Por categoría</h2>
+      <p class="nota-n">Puntaje promedio de las tiendas evaluadas en cada categoría.</p>
+      <ul class="barras">
+        {% for nombre, n, prom in e.categorias %}<li><span>{{ nombre }}<span class="n">{{ n }} tienda{{ 's' if n != 1 }}</span></span><span class="b" aria-hidden="true"><i style="width:{{ prom }}%"></i></span><span class="v">{{ prom }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band mejores" id="mejores">
+  <div class="wrap">
+    <h2>Las que mejor salieron</h2>
+    <p class="nota-n">Los diez puntajes más altos del {{ e.fecha }}. Los sitios cambian seguido: es una foto de ese día. No publicamos los nombres de las tiendas con puntaje bajo.</p>
+    <ol>
+      {% for nombre, p in e.mejores %}<li>{{ nombre }}<span>{{ p }}</span></li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="band banda-arena metodo" id="metodo">
+  <div class="wrap">
+    <h2>Cómo lo medimos</h2>
+    <ul>
+      <li><b>La lista.</b> {{ e.tiendas }} tiendas en línea grandes de México, elegidas a mano por categoría (departamentales, farmacias, electrónica, moda, belleza, hogar, libros y juguetes, alimentos y mascotas, y otras). No es un ranking oficial de las más grandes. Una de ellas redirige a otra de la lista, así que son {{ e.distintas }} tiendas distintas.</li>
+      <li><b>Lo que revisa el escáner.</b> Recorre cada tienda como lo haría un agente de IA: robots.txt, si el sitio deja entrar a los agentes de ChatGPT, Perplexity y Claude, mapa del sitio, datos estructurados de hasta 4 fichas de producto, precio y existencias legibles, ficha sin JavaScript, políticas, datos de la empresa, perfil de compra para agentes (UCP), carrito y CAPTCHA. Son 18 revisiones que suman un puntaje de 0 a 100.</li>
+      <li><b>Quiénes cuentan en el promedio.</b> {{ e.evaluadas }} tiendas se pudieron evaluar completas. {{ e.bloquearon_lectura }} bloquearon la lectura de su página de inicio (diagnóstico incompleto) y {{ e.no_abrieron }} no abrieron; se reintentaron el mismo día con el mismo resultado y no entran en el promedio. Cada porcentaje dice sobre cuántas tiendas se calculó.</li>
+      <li><b>Los límites.</b> Es una foto de un solo día ({{ e.fecha }}), medida desde una sola conexión en la Ciudad de México. Un bloqueo puede depender de la red desde la que se mide. El puntaje no es una certificación: es lo que un agente puede leer ese día.</li>
+      <li><b>Solo páginas públicas.</b> No iniciamos sesión, no compramos y no agregamos nada al carrito. Máximo 60 peticiones por tienda.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band banda-carbon" id="tu-tienda">
+  <div class="wrap cierre-est">
+    <div>
+      <h2>¿Y tu tienda?</h2>
+      <p>Escanéala gratis y en uno o dos minutos ves tu puntaje del 0 al 100, comparado con este estudio.</p>
+    </div>
+    <a class="btn btn-claro" href="/#escanear" data-medir="estudio-cierre">Escanear mi tienda gratis</a>
+  </div>
+</section>
+</main>
+
+<footer class="pie">
+  <div class="pie-in">
+    <span>© 2026 {{ marca }}. {% if vendedor.nombre %}Un proyecto de {{ vendedor.nombre }}. {% endif %}{% if vendedor.ciudad %}{{ vendedor.ciudad }}, {% endif %}México.{% if vendedor.correo %} <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% endif %}</span>
+    <a href="/">Inicio</a>
+    <a href="/terminos">Términos</a>
+    <a href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a>
+  </div>
+</footer>
+<script src="/static/medir.js" defer></script>
+</body>
+</html>

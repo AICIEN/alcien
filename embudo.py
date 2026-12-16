@@ -1,0 +1,465 @@
+"""El embudo de Al Cien después del escaneo: correos, recordatorios, pago y entrega del reporte.
+
+  1. Escaneo gratis   → correo al cliente con su puntaje + aviso al dueño.
+  2. Reporte completo → el cliente paga (Stripe) y le llega por correo; aviso al dueño.
+  3. Llamada          → el gancho grande: agenda en Google Calendar para implementar.
+
+Recordatorios automáticos (se revisan cada 5 minutos, nunca se mandan dos veces):
+  - 24 h sin pagar:          "tu reporte completo ya está listo".
+  - 72 h sin pagar ni agendar: "¿te ayudamos a subir tu puntaje?" (empuja la llamada).
+  - 48 h después de pagar, sin agendar: "¿implementamos las mejoras?".
+  Nadie recibe recordatorios si se dio de baja. Los recordatorios de la sesión agendada los manda Google Calendar.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import logging
+import os
+import re
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import quote
+
+import correos
+import datos
+from escaner_agentico import marca
+from escaner_agentico.reporte import CTA_LLAMADA, CTA_LLAMADA_CORTO, _color, _fondo
+
+log = logging.getLogger("alcien")
+if not log.handlers:
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(_h)
+    log.setLevel(logging.INFO)
+
+
+def _entero(valor: str | None, defecto: int | None) -> int | None:
+    try:
+        return int(str(valor).replace("$", "").replace(",", "").strip())
+    except (TypeError, ValueError):
+        return defecto
+
+
+class Config:
+    """Se lee del entorno al arrancar. Las pruebas cambian atributos directamente."""
+
+    def __init__(self, e=os.environ):
+        self.marca = e.get("ESCANER_MARCA", "Tu marca")
+        self.contacto = e.get("ESCANER_CONTACTO", "")              # liga de WhatsApp
+        self.cta = e.get("ESCANER_CTA") or None
+        self.aviso = e.get("ESCANER_AVISO_PRIVACIDAD", "/privacidad")
+        self.responsable = e.get("ESCANER_RESPONSABLE", "")
+        self.correo_privacidad = e.get("ESCANER_CORREO_PRIVACIDAD", "")
+        self.admin_clave = e.get("ESCANER_ADMIN_CLAVE", "")
+        self.leads = Path(e.get("ESCANER_LEADS", "leads.csv"))    # la base y los reportes viven junto a este archivo
+        # 30 por hora: en celular (Telcel, AT&T) mucha gente sale a internet con la misma IP
+        self.limite_hora = _entero(e.get("ESCANER_LIMITE_HORA"), 30)
+        self.simultaneos = max(1, _entero(e.get("ESCANER_SIMULTANEOS"), 4) or 1)  # escaneos a la vez por proceso
+        self.correo_seguridad = e.get("ESCANER_CORREO_SEGURIDAD", "").strip()   # para /.well-known/security.txt
+        self.permitir_local = e.get("ESCANER_PERMITIR_LOCAL") == "1"
+        self.url_publica = e.get("ESCANER_URL_PUBLICA", "").rstrip("/")
+        self.agenda_url = e.get("ESCANER_AGENDA_URL", "")         # página de citas de Google Calendar
+        self.precio = _entero(e.get("ESCANER_PRECIO"), 199)       # pesos
+        antes = _entero(e.get("ESCANER_PRECIO_ANTES"), 225)
+        self.precio_antes = antes if antes and antes > self.precio else None
+        # Un precio "de antes" solo se muestra con la fecha en que termina la oferta (Profeco, arts. 32 y 48).
+        self.precio_hasta = e.get("ESCANER_PRECIO_HASTA", "").strip()        # "31 de enero de 2027"
+        # Quién vende (Profeco, art. 76 Bis): sale en el pie, en /carrito, en /terminos y en los datos estructurados.
+        self.domicilio = e.get("ESCANER_DOMICILIO", "").strip()     # calle y número, colonia, CP, ciudad, estado
+        self.ciudad = e.get("ESCANER_CIUDAD", "").strip()           # "Ciudad de México" (para el pie)
+        self.correo = e.get("ESCANER_CORREO", "").strip()           # hola@ del dominio, solo cuando ya recibe
+        self.correo_facturas = e.get("ESCANER_CORREO_FACTURAS", "").strip()
+        self.instagram = e.get("ESCANER_INSTAGRAM", "").strip()     # liga https del perfil
+        # "Quién está detrás" en la landing y en /ig: sale solo si hay nombre. Nada inventado.
+        self.fundador = e.get("ESCANER_FUNDADOR", "").strip()            # "David Razo"
+        self.fundador_bio = e.get("ESCANER_FUNDADOR_BIO", "").strip()    # una o dos líneas de experiencia
+        self.fundador_foto = e.get("ESCANER_FUNDADOR_FOTO", "").strip()  # URL https de la foto (cuadrada)
+        self.fundador_liga = e.get("ESCANER_FUNDADOR_LIGA", "").strip()  # LinkedIn u otra liga https
+        self.fundador_firma = e.get("ESCANER_FUNDADOR_FIRMA", "").strip()  # /static/firma-david.png
+        self.asincrono = True                                     # en pruebas: False (manda en el mismo hilo)
+        self.intervalo = 300                                      # segundos entre revisiones de recordatorios
+
+    @property
+    def carpeta(self) -> Path:
+        return self.leads.parent
+
+    @property
+    def reportes(self) -> Path:
+        return self.carpeta / "reportes"
+
+
+cfg = Config()
+
+
+
+# ---------- base de datos ----------
+
+_bases: dict[Path, datos.Base] = {}
+_candado_bd = threading.Lock()
+
+
+def bd() -> datos.Base:
+    ruta = cfg.carpeta / "alcien.db"
+    with _candado_bd:
+        if ruta not in _bases:
+            base = datos.Base(ruta)
+            if cfg.leads.suffix == ".csv":
+                n = base.importar_csv(cfg.leads)
+                if n:
+                    log.info("importados %d contactos del CSV anterior", n)
+            _bases[ruta] = base
+        return _bases[ruta]
+
+
+# ---------- precios y ligas ----------
+
+def pesos(n: int | None) -> str | None:
+    return f"${n:,}" if n else None
+
+
+def precio_txt() -> str:
+    return pesos(cfg.precio)
+
+
+def precio_antes_txt() -> str | None:
+    """El precio tachado, solo si la oferta tiene fecha de término."""
+    return pesos(cfg.precio_antes) if cfg.precio_hasta else None
+
+
+def telefono() -> str | None:
+    """El número de la liga de WhatsApp, escrito para personas: +52 55 1234 5678."""
+    m = re.match(r"https://(?:wa\.me/|api\.whatsapp\.com/send\?phone=)(\d{12})\b", cfg.contacto)
+    if not m or not m.group(1).startswith("52"):
+        return None
+    d = m.group(1)
+    return f"+52 {d[2:4]} {d[4:8]} {d[8:]}"
+
+
+def vendedor() -> dict:
+    """Quién vende, con lo que ya hay configurado. Lo que falta no sale: nunca se publica un corchete."""
+    nombre = cfg.fundador or cfg.responsable
+    return {"nombre": nombre, "domicilio": cfg.domicilio, "ciudad": cfg.ciudad, "correo": cfg.correo,
+            "correo_facturas": cfg.correo_facturas or cfg.correo, "telefono": telefono(),
+            "whatsapp": cfg.contacto if cfg.contacto.startswith("https://") else "",
+            "instagram": cfg.instagram if cfg.instagram.startswith("https://") else ""}
+
+
+def url_base() -> str:
+    if cfg.url_publica:
+        return cfg.url_publica
+    try:
+        from flask import has_request_context, request
+        if has_request_context():
+            return request.url_root.rstrip("/")
+    except ImportError:
+        pass
+    return ""
+
+
+def liga(lead: dict, ruta: str) -> str:
+    """Liga personal del cliente (resultado, pagar, reporte, agenda, baja), con su token."""
+    return f"{url_base()}/{ruta}/{lead['folio']}?t={lead['token']}"
+
+
+def whatsapp(mensaje: str) -> str:
+    """Liga de contacto; si es de WhatsApp, con el mensaje ya escrito."""
+    c = cfg.contacto
+    if c.startswith(("https://wa.me/", "https://api.whatsapp.com/")):
+        return f"{c}{'&' if '?' in c else '?'}text={quote(mensaje)}"
+    return c
+
+
+def destino_agenda(lead: dict) -> str:
+    """A dónde manda "Agenda una llamada": Google Calendar si está configurado; si no, WhatsApp."""
+    if cfg.agenda_url:
+        return cfg.agenda_url
+    return whatsapp(f"Hola, quiero agendar una llamada para implementar las mejoras en {lead['tienda']} "
+                    f"(folio {lead['folio']}).")
+
+
+def nombre_corto(lead: dict) -> str:
+    return (lead.get("nombre") or "").split(" ")[0] or "Hola"
+
+
+# ---------- archivos de reportes ----------
+
+def ruta_reporte(folio: str, tipo: str = "completo") -> Path:
+    return cfg.reportes / (f"{folio}.html" if tipo == "completo" else f"{folio}-{tipo}.html")
+
+
+def guardar_reporte(folio: str, html: str, tipo: str = "completo") -> None:
+    cfg.reportes.mkdir(parents=True, exist_ok=True)
+    ruta_reporte(folio, tipo).write_text(html, encoding="utf-8")
+
+
+# ---------- correos ----------
+
+def _boton(etiqueta: str, destino: str, principal: bool = False) -> dict:
+    return {"etiqueta": etiqueta, "liga": destino, "principal": principal}
+
+
+def _identidad() -> dict:
+    """Logo, sitio y contacto para el encabezado y el pie de los correos."""
+    base = url_base()
+    return dict(logo_url=f"{base}{marca.LOGO_CORREO}" if base.startswith("https://") else None,
+                sitio=base or None, contacto=cfg.contacto if cfg.contacto.startswith("https://") else None)
+
+
+def _al_cliente(lead: dict, asunto: str, titulo: str, secciones: list[dict], con_puntaje: bool = False,
+                adjuntos=None, con_baja: bool = True, preheader: str | None = None) -> None:
+    pie = [f"Folio {lead['folio']} · {lead['tienda']}",
+           f"Recibes este correo porque escaneaste tu tienda en {cfg.marca}."]
+    baja = liga(lead, "baja") if con_baja else None
+    puntaje = lead.get("puntaje") if con_puntaje else None
+    contexto = dict(marca=cfg.marca, titulo=titulo, secciones=secciones, pie=pie, baja=baja,
+                    puntaje=puntaje, nivel=lead.get("nivel"), color=_color(puntaje), fondo=_fondo(puntaje),
+                    precio=precio_txt(), precio_antes=precio_antes_txt(), precio_hasta=cfg.precio_hasta,
+                    preheader=preheader, **_identidad())
+    texto = correos.texto_plano(titulo, secciones, pie, puntaje=puntaje, nivel=lead.get("nivel"),
+                                precio=precio_txt(), precio_antes=precio_antes_txt(), precio_hasta=cfg.precio_hasta,
+                                baja=baja)
+    correos.enviar(lead["correo"], asunto, texto, correos.html_correo(**contexto), marca=cfg.marca,
+                   responder_a=correos.AVISOS or None, adjuntos=adjuntos)
+
+
+def _al_dueno(asunto: str, titulo: str, lineas: list[str], botones: list[dict], responder_a: str | None) -> None:
+    if not correos.AVISOS:
+        return
+    secciones = [{"parrafos": lineas, "botones": botones}]
+    texto = correos.texto_plano(titulo, secciones, ["Aviso automático de tu escáner."])
+    html = correos.html_correo(marca=cfg.marca, titulo=titulo, secciones=secciones,
+                               pie=["Aviso automático de tu escáner."], baja=None, puntaje=None, **_identidad())
+    correos.enviar(correos.AVISOS, asunto, texto, html, marca=cfg.marca, responder_a=responder_a)
+
+
+def _seccion_reporte(lead: dict, principal: bool = True) -> dict:
+    return {"titulo": "¿Deseas recibir el reporte completo?",
+            "parrafos": ["Estar listo para lo que viene empieza por saber qué te falta. El reporte completo te "
+                         "dice qué falla y por dónde empezar: tus tres prioridades, las 18 revisiones con qué "
+                         "hacer en cada una y qué bots de IA pueden entrar a tu tienda.",
+                         "Te llega a tu correo en cuanto pagas."],
+            "precio": True,
+            "botones": [_boton("Quiero mi reporte completo", liga(lead, "pagar"), principal)]}
+
+
+def _seccion_llamada(lead: dict, principal: bool = False) -> dict:
+    return {"titulo": "¿Requieres apoyo? Nosotros lo integramos por ti", "parrafos": [cfg.cta or CTA_LLAMADA_CORTO],
+            "botones": [_boton("Agenda una llamada", liga(lead, "agenda"), principal)], "oscura": True}
+
+
+def correo_puntaje(lead: dict) -> None:
+    _al_cliente(
+        lead, f"Tu puntaje: {lead['puntaje']}/100 · {lead['tienda']}",
+        f"{nombre_corto(lead)}, este es el puntaje de {lead['tienda']}",
+        [{"parrafos": ["Mide qué tan lista está tu tienda para que ChatGPT, Gemini y Perplexity la encuentren, "
+                       "la entiendan y le compren."],
+          "botones": [_boton("Ver mi puntaje en línea", liga(lead, "resultado"))]},
+         {"valor": "completo"}, _seccion_reporte(lead), _seccion_llamada(lead)],
+        con_puntaje=True,
+        preheader=f"{lead['tienda']} sacó {lead['puntaje']} de 100. Esto es lo que significa para tus ventas.")
+
+
+def correo_reporte(lead: dict) -> None:
+    archivo = ruta_reporte(lead["folio"])
+    adjuntos = [(f"reporte-completo-{lead['folio']}.html", archivo.read_bytes(), "text/html")] if archivo.exists() else None
+    _al_cliente(
+        lead, f"Tu reporte completo de {lead['tienda']}",
+        f"Gracias, {nombre_corto(lead)}. Aquí está tu reporte completo",
+        [{"parrafos": ["Ábrelo con el botón o con el archivo adjunto (se abre en tu navegador).",
+                       "Empieza por las tres prioridades: son las que más puntos te suman."],
+          "botones": [_boton("Ver mi reporte completo", liga(lead, "reporte"), True)]},
+         _seccion_llamada(lead)],
+        con_puntaje=True, adjuntos=adjuntos, con_baja=False)
+
+
+def correo_recordatorio1(lead: dict) -> None:
+    dias = max((datetime.now(timezone.utc) - datos.a_fecha(lead["fecha"])).days, 1)
+    cuando = "Ayer" if dias == 1 else f"Hace {dias} días"
+    _al_cliente(
+        lead, f"Tu reporte completo de {lead['tienda']} ya está listo",
+        f"{nombre_corto(lead)}, tu reporte completo te espera",
+        [{"parrafos": [f"{cuando} escaneamos {lead['tienda']} y sacó {lead['puntaje']} de 100.",
+                       "Ya tenemos listo tu reporte completo: qué falla, por dónde empezar y qué bots de IA "
+                       "pueden entrar a tu tienda. Te llega a tu correo en cuanto pagas."],
+          "precio": True,
+          "botones": [_boton("Quiero mi reporte completo", liga(lead, "pagar"), True)]},
+         {"valor": "breve"}, _seccion_llamada(lead)])
+
+
+def correo_recordatorio2(lead: dict) -> None:
+    _al_cliente(
+        lead, f"¿Te ayudamos a subir el puntaje de {lead['tienda']}?",
+        f"{nombre_corto(lead)}, ¿te ayudamos con {lead['tienda']}?",
+        [{"parrafos": [f"{lead['tienda']} sacó {lead['puntaje']} de 100. Cada punto que falta es algo que un agente "
+                       "de IA no puede ver, entender o comprar en tu tienda.",
+                       cfg.cta or CTA_LLAMADA],
+          "botones": [_boton("Agenda una llamada", liga(lead, "agenda"), True)]},
+         {"titulo": "¿Prefieres hacerlo tú?",
+          "parrafos": ["El reporte completo te dice qué arreglar primero."], "precio": True,
+          "botones": [_boton("Quiero mi reporte completo", liga(lead, "pagar"))]}])
+
+
+def correo_seguimiento(lead: dict) -> None:
+    _al_cliente(
+        lead, f"¿Implementamos las mejoras de {lead['tienda']}?",
+        f"{nombre_corto(lead)}, ¿pudiste revisar tu reporte?",
+        [{"parrafos": ["Hace un par de días te mandamos el reporte completo de " + lead["tienda"] + ".",
+                       "Si requieres apoyo, nosotros lo integramos por ti o se lo dejamos listo a tu equipo. "
+                       "Agenda una llamada y desglosamos costos y tiempos según la complejidad de tu negocio."],
+          "botones": [_boton("Agenda una llamada", liga(lead, "agenda"), True),
+                      _boton("Ver mi reporte completo", liga(lead, "reporte"))]}])
+
+
+def aviso_escaneo(lead: dict) -> None:
+    competidor = (f"Competidor: {lead['competidor']} ({lead['puntaje_competidor']}/100)"
+                  if lead.get("competidor") else "Sin competidor")
+    _al_dueno(
+        f"Nuevo escaneo: {lead['tienda']} · {lead['puntaje']}/100 · {lead['nombre']}",
+        f"Nuevo escaneo de {lead['tienda']}",
+        [f"{lead['nombre']} · {lead['correo']}" + (f" · WhatsApp {lead['whatsapp']}" if lead.get("whatsapp") else ""),
+         f"{lead['url']} · {lead['puntaje']}/100 · {lead['nivel']}", competidor, f"Folio {lead['folio']}",
+         "Responde este correo para escribirle directo."],
+        [_boton("Abrir el panel", f"{url_base()}/admin", True),
+         _boton("Ver su reporte completo", f"{url_base()}/admin/reportes/{lead['folio']}")],
+        responder_a=lead.get("correo"))
+
+
+def aviso_pago(lead: dict) -> None:
+    _al_dueno(
+        f"Pagado: {lead['tienda']} · folio {lead['folio']} · {precio_txt()}",
+        f"{lead['nombre']} compró su reporte completo",
+        [f"{lead['tienda']} · {lead['puntaje']}/100 · folio {lead['folio']}",
+         f"Pago: {lead.get('pago_origen') or '—'}. El reporte ya se le mandó (o se reintenta solo).",
+         "Es buen momento para escribirle y ofrecer la implementación."],
+        [_boton("Abrir el panel", f"{url_base()}/admin", True)],
+        responder_a=lead.get("correo"))
+
+
+ENVIOS = {
+    "correo_puntaje_en": correo_puntaje,
+    "aviso_dueno_en": aviso_escaneo,
+    "correo_reporte_en": correo_reporte,
+    "aviso_pago_en": aviso_pago,
+    "recordatorio1_en": correo_recordatorio1,
+    "recordatorio2_en": correo_recordatorio2,
+    "seguimiento_en": correo_seguimiento,
+}
+
+
+def enviar(folio: str, campo: str) -> bool:
+    """Manda el correo de `campo` una sola vez (lo reclama primero). Si falla, lo suelta para reintentar."""
+    if not correos.configurado():
+        return False
+    base = bd()
+    if not base.reclamar(folio, campo):
+        return False
+    lead = base.obtener(folio)
+    try:
+        ENVIOS[campo](lead)
+    except Exception:
+        base.soltar(folio, campo)
+        log.exception("no se pudo mandar %s del folio %s", campo, folio)
+        return False
+    log.info("correo %s mandado (folio %s)", campo, folio)
+    return True
+
+
+def despachar(folio: str, *campos: str) -> None:
+    """Manda en segundo plano para no hacer esperar al visitante."""
+    def trabajo():
+        for campo in campos:
+            enviar(folio, campo)
+    if cfg.asincrono:
+        threading.Thread(target=trabajo, daemon=True).start()
+    else:
+        trabajo()
+
+
+def registrar_pago(folio: str, origen: str, sesion: str | None = None) -> bool:
+    """Marca pagado (una vez) y manda el reporte al cliente y el aviso al dueño."""
+    nuevo = bd().marcar_pagado(folio, origen, sesion)
+    if nuevo:
+        log.info("pago registrado folio %s (%s)", folio, origen)
+    despachar(folio, "correo_reporte_en", "aviso_pago_en")
+    return nuevo
+
+
+# ---------- recordatorios ----------
+
+def pendientes(lead: dict, ahora: datetime) -> list[str]:
+    """Qué correos le tocan hoy a este contacto."""
+    if not lead.get("correo"):
+        return []
+    fecha = datos.a_fecha(lead["fecha"])
+    edad = ahora - fecha
+    pagado = datos.a_fecha(lead["pagado_en"]) if lead.get("pagado_en") else None
+    baja = bool(lead.get("baja_en"))
+    toca = []
+    # Reintentos de lo que debió salir al momento
+    if not lead["correo_puntaje_en"] and edad < timedelta(hours=2) and not baja:
+        toca.append("correo_puntaje_en")
+    if not lead["aviso_dueno_en"] and edad < timedelta(days=1):
+        toca.append("aviso_dueno_en")
+    if pagado:
+        if not lead["correo_reporte_en"] and ahora - pagado < timedelta(days=7):
+            toca.append("correo_reporte_en")
+        if not lead["aviso_pago_en"] and ahora - pagado < timedelta(days=7):
+            toca.append("aviso_pago_en")
+        if (not baja and not lead["seguimiento_en"] and not lead["agenda_clic_en"]
+                and timedelta(hours=48) <= ahora - pagado < timedelta(days=14)):
+            toca.append("seguimiento_en")
+        return toca
+    if baja:
+        return toca
+    if not lead["recordatorio1_en"] and timedelta(hours=24) <= edad < timedelta(days=7):
+        toca.append("recordatorio1_en")
+    if (lead["recordatorio1_en"] and not lead["recordatorio2_en"] and not lead["agenda_clic_en"]
+            and timedelta(hours=72) <= edad < timedelta(days=10)):
+        toca.append("recordatorio2_en")
+    return toca
+
+
+def procesar(ahora: datetime | None = None) -> int:
+    """Revisa todos los contactos y manda lo que toque. Devuelve cuántos correos salieron."""
+    if not correos.configurado():
+        return 0
+    ahora = ahora or datetime.now(timezone.utc)
+    mandados = 0
+    for lead in bd().todos():
+        for campo in pendientes(lead, ahora):
+            mandados += enviar(lead["folio"], campo)
+    return mandados
+
+
+_hilo: threading.Thread | None = None
+
+
+def iniciar_tareas() -> None:
+    """Arranca el revisor de recordatorios (lo llama gunicorn en cada proceso; un candado evita que choquen)."""
+    global _hilo
+    if _hilo and _hilo.is_alive():
+        return
+
+    def ciclo():
+        time.sleep(20)
+        while True:
+            try:
+                cfg.carpeta.mkdir(parents=True, exist_ok=True)
+                with open(cfg.carpeta / ".tareas.lock", "w") as candado:
+                    try:
+                        fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        pass  # otro proceso está revisando
+                    else:
+                        n = procesar()
+                        if n:
+                            log.info("recordatorios: %d correos", n)
+            except Exception:
+                log.exception("falló la revisión de recordatorios")
+            time.sleep(cfg.intervalo)
+
+    _hilo = threading.Thread(target=ciclo, daemon=True, name="recordatorios")
+    _hilo.start()

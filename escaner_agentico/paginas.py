@@ -1,0 +1,210 @@
+"""Lectura del HTML tal como lo recibe un agente que no ejecuta JavaScript."""
+
+from __future__ import annotations
+
+import json
+import re
+from urllib.parse import urljoin, urlsplit
+
+from bs4 import BeautifulSoup
+
+TIPOS_PRODUCTO = {"product", "productgroup", "individualproduct", "productmodel"}
+TIPOS_EMPRESA = {"organization", "onlinestore", "store", "localbusiness", "corporation",
+                 "onlinebusiness", "clothingstore", "electronicsstore", "homegoodsstore",
+                 "departmentstore", "furniturestore", "jewelrystore", "shoestore"}
+
+
+def sopa(html: str) -> BeautifulSoup:
+    return BeautifulSoup(html or "", "lxml")
+
+
+def lista(valor) -> list:
+    if valor is None:
+        return []
+    return valor if isinstance(valor, list) else [valor]
+
+
+def tipos(nodo) -> set[str]:
+    if not isinstance(nodo, dict):
+        return set()
+    valor = nodo.get("@type", [])
+    if isinstance(valor, str):
+        valor = [valor]
+    if not isinstance(valor, list):
+        return set()
+    return {str(t).rsplit("/", 1)[-1].lower() for t in valor}
+
+
+# ---------------------------------------------------------------- JSON-LD
+
+def jsonld(s: BeautifulSoup) -> list[dict]:
+    """Todos los nodos JSON-LD de la página, aplanados (incluye @graph y anidados)."""
+    nodos: list[dict] = []
+    for etiqueta in s.find_all("script", attrs={"type": re.compile(r"ld\+json", re.I)}):
+        crudo = (etiqueta.string or etiqueta.get_text() or "").strip()
+        crudo = re.sub(r"^\s*<!--|-->\s*$", "", crudo).strip()
+        if not crudo:
+            continue
+        datos = None
+        for intento in (crudo, re.sub(r",\s*([}\]])", r"\1", crudo)):
+            try:
+                datos = json.loads(intento, strict=False)
+                break
+            except ValueError:
+                continue
+        if datos is not None:
+            _aplanar(datos, nodos)
+    return nodos
+
+
+def _aplanar(obj, salida: list, profundidad: int = 0) -> None:
+    if profundidad > 12:
+        return
+    if isinstance(obj, list):
+        for x in obj:
+            _aplanar(x, salida, profundidad + 1)
+    elif isinstance(obj, dict):
+        salida.append(obj)
+        for clave, valor in obj.items():
+            if clave != "@context" and isinstance(valor, (dict, list)):
+                _aplanar(valor, salida, profundidad + 1)
+
+
+def productos_jsonld(nodos: list[dict]) -> list[dict]:
+    return [n for n in nodos if tipos(n) & TIPOS_PRODUCTO]
+
+
+def empresa_jsonld(nodos: list[dict]) -> dict | None:
+    for nodo in nodos:
+        if tipos(nodo) & TIPOS_EMPRESA:
+            return nodo
+    return None
+
+
+def ofertas(producto: dict) -> list[dict]:
+    res: list[dict] = []
+    for oferta in lista(producto.get("offers")):
+        if not isinstance(oferta, dict):
+            continue
+        res.append(oferta)
+        if "aggregateoffer" in tipos(oferta):
+            res.extend(x for x in lista(oferta.get("offers")) if isinstance(x, dict))
+    for variante in lista(producto.get("hasVariant")):
+        if isinstance(variante, dict):
+            res.extend(ofertas(variante))
+    return res
+
+
+def precio_de(oferta: dict):
+    for clave in ("price", "lowPrice"):
+        if oferta.get(clave) not in (None, ""):
+            return oferta[clave]
+    for spec in lista(oferta.get("priceSpecification")):
+        if isinstance(spec, dict) and spec.get("price") not in (None, ""):
+            return spec["price"]
+    return None
+
+
+def moneda_de(oferta: dict):
+    if oferta.get("priceCurrency"):
+        return oferta["priceCurrency"]
+    for spec in lista(oferta.get("priceSpecification")):
+        if isinstance(spec, dict) and spec.get("priceCurrency"):
+            return spec["priceCurrency"]
+    return None
+
+
+def nombre_de(valor) -> str:
+    if isinstance(valor, dict):
+        return str(valor.get("name") or "")
+    if isinstance(valor, list) and valor:
+        return nombre_de(valor[0])
+    return str(valor or "")
+
+
+def microdata_producto(s: BeautifulSoup) -> dict | None:
+    raiz = s.find(attrs={"itemtype": re.compile(r"schema\.org/(Product|IndividualProduct|ProductGroup)\b", re.I)})
+    if raiz is None:
+        return None
+
+    def prop(nombre: str):
+        etiqueta = raiz.find(attrs={"itemprop": nombre})
+        if etiqueta is None:
+            return None
+        return etiqueta.get("content") or etiqueta.get("href") or etiqueta.get_text(" ", strip=True) or None
+
+    return {k: prop(k) for k in ("name", "price", "priceCurrency", "availability", "sku",
+                                 "gtin13", "gtin", "mpn", "brand")}
+
+
+# ---------------------------------------------------------------- texto y enlaces
+
+def texto_visible(html: str) -> str:
+    s = sopa(html)
+    for etiqueta in s(["script", "style", "noscript", "template", "svg", "head"]):
+        etiqueta.decompose()
+    return re.sub(r"\s+", " ", s.get_text(" ")).strip()
+
+
+def normalizar(texto: str) -> str:
+    return re.sub(r"\s+", " ", (texto or "").lower()).strip()
+
+
+def nombre_en_texto(nombre: str, texto: str) -> bool:
+    n = normalizar(nombre)[:40]
+    return len(n) >= 3 and n in normalizar(texto)
+
+
+def precio_en_texto(precio, texto: str) -> bool:
+    """Busca el precio en el texto aceptando separadores de miles (1,299 / 1.299 / 1 299)."""
+    try:
+        valor = float(str(precio).replace(",", "").strip())
+    except ValueError:
+        return False
+    digitos = str(int(valor))
+    grupos: list[str] = []
+    while digitos:
+        grupos.insert(0, digitos[-3:])
+        digitos = digitos[:-3]
+    patron = r"[\s.,  ]?".join(grupos)
+    return re.search(r"(?<![\d.,])" + patron + r"(?!\d)", texto) is not None
+
+
+PRECIO_GENERICO = re.compile(r"(\$|MXN|US\$|€)\s?\d[\d.,]*")
+
+
+def enlaces(s: BeautifulSoup, base: str) -> list[tuple[str, str]]:
+    res = []
+    for a in s.find_all("a", href=True):
+        href = a["href"].strip()
+        if not href or href.startswith(("mailto:", "tel:", "javascript:", "#", "whatsapp:", "sms:")):
+            continue
+        res.append((urljoin(base, href).split("#")[0], a.get_text(" ", strip=True)))
+    return res
+
+
+def mismo_sitio(url: str, base: str) -> bool:
+    a, b = urlsplit(url), urlsplit(base)
+    host_a = (a.hostname or "").removeprefix("www.")
+    host_b = (b.hostname or "").removeprefix("www.")
+    return bool(host_a) and host_a == host_b and a.port == b.port
+
+
+def metadatos(s: BeautifulSoup) -> dict[str, str]:
+    def meta(atributo: str, valor: str) -> str:
+        etiqueta = s.find("meta", attrs={atributo: re.compile(rf"^{re.escape(valor)}$", re.I)})
+        return (etiqueta.get("content") or "").strip() if etiqueta else ""
+
+    canonical = s.find("link", rel="canonical")
+    h1 = s.find("h1")
+    return {
+        "titulo": s.title.get_text(strip=True) if s.title else "",
+        "descripcion": meta("name", "description"),
+        "canonical": (canonical.get("href") or "").strip() if canonical else "",
+        "og_titulo": meta("property", "og:title"),
+        "og_imagen": meta("property", "og:image"),
+        "og_tipo": meta("property", "og:type"),
+        "og_sitio": meta("property", "og:site_name"),
+        "precio_og": meta("property", "product:price:amount") or meta("property", "og:price:amount"),
+        "h1": h1.get_text(" ", strip=True) if h1 else "",
+    }

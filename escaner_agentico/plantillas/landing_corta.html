@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{# Página corta para quien llega de un reel (/ig): continúa el video, cuatro pantallas y el mismo formulario. #}
+{% import "_meta.html" as m %}
+{% set e = estudio %}
+{% set desde = "ig" %}
+{{ m.meta(base, "/ig", "Al Cien: solo " ~ e.listas ~ " de " ~ e.tiendas ~ " tiendas grandes de México están listas para la IA. ¿Y la tuya?",
+          "Escanea gratis tu tienda en línea: puntaje del 0 al 100 en uno o dos minutos. Sin contraseñas y sin crear cuenta.",
+          "¿Tu tienda está lista para que ChatGPT le compre?",
+          "Escanéala gratis: puntaje del 0 al 100 en uno o dos minutos. Para tiendas en línea de México.", canonica="/") }}
+{% include "_cimientos.html" %}
+{% import "_estudio.html" as est %}
+{{ est.estilos() }}
+<style>
+.nav{padding-inline:max(5vw,16px);border-bottom:1px solid var(--linea)}
+.nav-in{max-width:1240px;margin:auto;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nav-logo svg{display:block;width:150px;height:24px}
+.nav a.mas{font-size:15px;font-weight:600;color:var(--sub);text-decoration:none}
+.corta{max-width:760px;margin-inline:auto}
+.p1{padding-top:clamp(28px,5vw,64px)}
+.p1 h1{font-size:clamp(30px,4.4vw,46px);font-weight:800}
+.p1 .sub{margin-top:16px;font-size:clamp(17px,1.8vw,20px);color:var(--sub)}
+.chat{display:grid;gap:12px;margin-top:20px}
+.burbuja{max-width:88%;padding:14px 16px;border-radius:16px;font-size:16px}
+.burbuja b{display:block;font-size:13px;margin-bottom:4px}
+.burbuja.tu{justify-self:end;background:var(--carbon);color:var(--bg);border-bottom-right-radius:4px}
+.burbuja.tu b{color:var(--polvo)}
+.burbuja.ia{background:var(--papel);border:1px solid var(--linea);border-bottom-left-radius:4px}
+.burbuja.ia b{color:var(--sub)}
+.chat-nota{font-size:13px;color:var(--sub)}
+.remate{margin-top:22px;font-size:clamp(20px,2.4vw,26px);font-weight:800;line-height:1.3}
+.lee{margin-top:22px;border-radius:12px;background:var(--papel);box-shadow:0 0 0 1px var(--linea);padding:18px 20px}
+.lee p.t{font-size:14px;font-weight:700;color:var(--sub);margin-bottom:6px}
+.lee ul{list-style:none;padding:0}
+.lee li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--linea);font-size:15px}
+.lee .cl{font-weight:700;font-size:15px}
+.lee .res{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--linea);color:var(--sub);font-size:15px}
+.lee .res b{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.03em;color:var(--grana)}
+h2.tit{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:22px}
+.mas-estudio{margin-top:22px;display:inline-block;font-weight:700;color:var(--ink);text-underline-offset:3px}
+.otra-vez{margin-top:24px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+.otra-vez a.texto{font-weight:600}
+.faq-corta{margin-top:28px}
+.faq-corta details{border-top:1px solid var(--linea)}
+.faq-corta details:last-child{border-bottom:1px solid var(--linea)}
+.faq-corta summary{cursor:pointer;padding:16px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq-corta summary::-webkit-details-marker{display:none}
+.faq-corta summary::after{content:"+";font-weight:700;font-size:22px;line-height:1}
+.faq-corta details[open] summary::after{content:"–"}
+.faq-corta p{padding:0 0 16px;color:var(--sub)}
+.banda-arena{background:var(--arena)}
+.pie{padding:28px max(5vw,16px) 40px;background:var(--carbon);color:var(--polvo);font-size:15px}
+.pie-in{max-width:760px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 24px}
+.pie a{color:var(--bg)}
+</style>
+</head>
+<body data-modo="produccion" data-contacto="{{ contacto }}">
+{% include "_logo.html" %}
+<header class="nav">
+  <div class="nav-in">
+    <a class="nav-logo" href="/" aria-label="Al Cien, ir al inicio"><svg viewBox="0 0 661 106" style="--lp:#111111;--lm:#9E1B1B" aria-hidden="true"><use href="#al-logo"/></svg></a>
+    <a class="mas" href="/">Ver la página completa</a>
+  </div>
+</header>
+
+<main>
+<section class="band p1" id="inicio" style="padding-top:clamp(28px,5vw,64px)">
+  <div class="corta">
+    <p class="est-eti">Estudio de {{ marca }}, {{ e.mes }}</p>
+    <h1>Escaneamos {{ e.tiendas }} tiendas en línea grandes de México. Solo {{ e.listas }} están listas para los agentes de IA.</h1>
+    <p class="sub">¿Y la tuya? Escribe tu tienda y en uno o dos minutos ves tu puntaje del 0 al 100. Gratis, sin contraseñas y sin crear cuenta.</p>
+    {% include "_escaneo.html" %}
+  </div>
+</section>
+
+<section class="band banda-arena" id="escena" aria-labelledby="escena-tit">
+  <div class="corta">
+    <h2 class="tit" id="escena-tit">Así compra cada vez más gente</h2>
+    <div class="chat">
+      <p class="burbuja tu"><b>Tú</b>Busca unos tenis blancos talla 26, de menos de $1,500, que lleguen esta semana.</p>
+      <p class="burbuja ia"><b>Tu asistente de IA</b>Encontré 2 tiendas donde puedo ver el precio, la talla disponible y el envío. Las demás no me dejan leer esa información. ¿Te paso la primera?</p>
+      <p class="chat-nota">Conversación de ejemplo.</p>
+    </div>
+    <p class="remate">Si tu tienda no está en esas 2, tu cliente le compra a otra.</p>
+    <div class="lee" aria-label="Ejemplo de lo que lee un agente de IA en una ficha">
+      <p class="t">Lo que lee un agente en una ficha de ejemplo</p>
+      <ul>
+        <li><span class="cl">Precio</span><span class="pild pild-grana">No lo ve</span></li>
+        <li><span class="cl">Existencias</span><span class="pild pild-grana">No lo ve</span></li>
+        <li><span class="cl">Envío</span><span class="pild pild-grana">No lo ve</span></li>
+        <li><span class="cl">Comprar</span><span class="pild pild-grana">No puede</span></li>
+      </ul>
+      <p class="res"><b>41</b> de 100: difícil de leer</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="estudio" aria-labelledby="estudio-tit">
+  <div class="corta">
+    <h2 class="tit" id="estudio-tit">Lo que encontramos en las {{ e.tiendas }} tiendas</h2>
+    {{ est.cifras(e) }}
+    <a class="mas-estudio" href="/estudio" data-medir="ig-estudio">Ver el estudio completo, con método y límites</a>
+  </div>
+</section>
+
+<section class="band banda-arena" id="quien">
+  <div class="corta">
+    {{ est.quien(fundador, del_video=True) }}
+    <div class="otra-vez">
+      <a class="btn" href="#escanear" data-medir="ig-otra-vez">Escanear mi tienda gratis</a>
+      <a class="texto" id="whats" href="#escanear" hidden data-medir="ig-whatsapp">¿Dudas? Escríbenos por WhatsApp</a>
+    </div>
+    <div class="faq-corta">
+      <details><summary>¿De verdad es gratis?</summary><p>Sí. El escaneo y tu puntaje no cuestan nada. Si quieres el detalle, el reporte completo cuesta {{ precio }} MXN, y si quieres que lo arreglemos nosotros, te damos el precio antes de empezar.</p></details>
+      <details><summary>¿Necesitan acceso a mi tienda?</summary><p>No. Solo leemos lo que cualquier persona puede ver en internet. Nunca te vamos a pedir contraseñas.</p></details>
+      <details><summary>¿Cuánto tarda?</summary><p>Uno o dos minutos. Si cierras la página, el resultado igual te llega a tu correo.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pie">
+  <div class="pie-in">
+    <span>© 2026 {{ marca }}</span>
+    <a href="/">Ver la página completa</a>
+    <a href="/estudio">Estudio</a>
+    <a href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a>
+  </div>
+</footer>
+<script>
+{
+  const contacto = document.body.dataset.contacto || '';
+  const whats = document.getElementById('whats');
+  if (whats && /^https:\/\//.test(contacto)) { whats.href = contacto; whats.hidden = false; }
+}
+</script>
+<script src="/static/medir.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{# Piezas del estudio y del "Quién está detrás" que comparten la landing (/), la página corta (/ig) y /estudio.
+   Las cifras vienen de escaner_agentico/estudio.py. Nunca se nombran tiendas con puntaje bajo. #}
+
+{% macro estilos() %}
+<style>
+.est-eti{font-size:15px;font-weight:600;color:var(--sub);margin-bottom:12px}
+/* Las cifras van en renglones, una debajo de otra: nunca tarjetas de cifras en fila. */
+.est-datos{display:grid;border-bottom:1px solid var(--linea)}
+.est-dato{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);gap:6px 28px;align-items:start;padding:20px 0;border-top:1px solid var(--linea)}
+.est-dato b{grid-row:span 2;font-size:clamp(28px,2.6vw,36px);font-weight:800;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.est-dato small{display:block;color:var(--sub);font-size:14px}
+.banda-carbon .est-datos,.banda-carbon .est-dato{border-color:#3A3631}
+.banda-carbon .est-dato small{color:var(--polvo)}
+.banda-carbon .est-eti{color:var(--polvo)}
+.quien{display:flex;gap:20px;align-items:flex-start;padding:clamp(20px,2.6vw,28px);border-radius:14px;background:var(--papel);box-shadow:0 0 0 1px var(--linea);max-width:760px}
+.quien img{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none}
+.quien h3{font-size:22px;font-weight:800}
+.quien p{margin-top:8px;color:var(--sub)}
+.quien a{color:var(--ink);font-weight:700}
+@media (max-width:620px){.est-dato{grid-template-columns:minmax(0,1fr)}.est-dato b{grid-row:auto}}
+@media (max-width:480px){.quien{flex-direction:column}}
+</style>
+{% endmacro %}
+
+{# Las tres cifras que más pegan: firewall, fichas sin precio legible y sin perfil de compra para agentes. #}
+{% macro cifras(e) %}
+<div class="est-datos">
+  <div class="est-dato"><b>{{ e.firewall.frase }}</b><p>bloquea a ChatGPT, Perplexity o Claude en su firewall. En {{ e.firewall_robots_ok.n }} de esas {{ e.firewall.n }}, su robots.txt sí los deja pasar: casi seguro no lo saben.</p><small>{{ e.firewall.n }} de {{ e.firewall.de }} tiendas que respondieron</small></div>
+  <div class="est-dato"><b>{{ e.oferta.pct }}%</b><p>no deja leer completos el precio, la moneda o las existencias de sus productos.</p><small>{{ e.oferta.n }} de {{ e.oferta.de }} tiendas con fichas que pudimos leer</small></div>
+  <div class="est-dato"><b>{{ e.sin_ucp.pct }}%</b><p>no tiene perfil de compra para agentes (UCP), el estándar con el que un agente arma un carrito.</p><small>{{ e.sin_ucp.n }} de {{ e.sin_ucp.de }} tiendas revisadas</small></div>
+</div>
+{% endmacro %}
+
+{# "Quién está detrás": solo si ESCANER_FUNDADOR tiene nombre. #}
+{% macro quien(f, del_video=False) %}
+{% if f.nombre %}
+<div class="quien" data-seccion="quien">
+  {% if f.foto %}<img src="{{ f.foto }}" alt="{{ f.nombre }}" width="84" height="84" loading="lazy">{% endif %}
+  <div>
+    <h3>Hola, soy {{ f.nombre }}{% if del_video %}, el del video{% endif %}.</h3>
+    {% if f.bio %}<p>{{ f.bio }}</p>{% endif %}
+    <p>Solo leemos lo que cualquiera puede ver en tu tienda: nunca pedimos contraseñas ni compramos nada.{% if f.liga %} <a href="{{ f.liga }}" target="_blank" rel="noopener">Conóceme</a>{% endif %}</p>
+  </div>
+</div>
+{% endif %}
+{% endmacro %}

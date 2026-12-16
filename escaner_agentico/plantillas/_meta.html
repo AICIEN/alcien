@@ -1,0 +1,18 @@
+{# Título, descripción y vista previa para compartir (WhatsApp, Instagram, LinkedIn, X). base = URL pública sin "/" final. #}
+{% macro meta(base, ruta, titulo, descripcion, og_titulo, og_descripcion, canonica=None) %}
+<title>{{ titulo }}</title>
+<meta name="description" content="{{ descripcion }}">
+<link rel="canonical" href="{{ base }}{{ canonica or ruta }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Al Cien">
+<meta property="og:url" content="{{ base }}{{ ruta }}">
+<meta property="og:title" content="{{ og_titulo }}">
+<meta property="og:description" content="{{ og_descripcion }}">
+<meta property="og:image" content="{{ base }}/static/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Al Cien: escaneo gratis de tu tienda en línea para los agentes de IA. Puntaje del 0 al 100.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F7F4EC">
+{% endmacro %}

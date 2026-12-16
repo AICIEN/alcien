@@ -1,0 +1,205 @@
+{% import "_valor.html" as valor %}
+{# Resultado gratis: solo el puntaje general. Orden pensado para el celular: puntaje, comparación con el estudio,
+   y los dos llamados arriba (pago y llamada, el primero según el caso). "Por qué importa" va cerrado al final.
+   Marca de la landing (DESIGN.md): Alabaster y Carbón, Plus Jakarta Sans sola, el marco de cuatro esquinas sobre el
+   puntaje y un solo acento, el del nivel de la tienda del visitante. El competidor va en Carbón. #}
+{% set r0 = resultados[0] %}
+{% set incompleto = r0.cobertura < 50 or not r0.paginas_producto %}
+{% set llamada_primero = incompleto or r0.puntaje >= 85 %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ titulo }}</title>
+{% include "_cimientos.html" %}
+<style>
+:root{--tinta:var(--ink);--suave:var(--sub);--fondo:var(--bg)}
+.pagina{max-width:720px;margin:0 auto;padding:20px 16px 120px}
+.cabecera{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--linea)}
+.cabecera a{display:block;line-height:0}
+.cabecera .logo{width:150px;height:auto;display:block}
+.cabecera span{color:var(--sub);font-size:14px}
+.sitio{padding-top:clamp(28px,5vw,44px)}
+h1{font-size:clamp(30px,4.6vw,40px);font-weight:800}
+.bajada{margin-top:8px;font-size:18px;font-weight:600;color:var(--sub)}
+.url{margin-top:4px;font-size:15px;color:var(--sub);overflow-wrap:anywhere}
+h2.competidor{font-size:clamp(24px,3.4vw,30px);font-weight:800;margin-top:clamp(20px,4vw,32px)}
+/* El puntaje dentro del marco: esquinas y cifra en el color del nivel. El Cempasúchil nunca va como texto sobre
+   Alabaster: en ese nivel el marco y la cifra van en Carbón y el color queda de bloque en la pastilla. */
+.ac-grana{--ac:var(--grana)}
+.ac-agave{--ac:var(--agave)}
+.ac-cempa,.ac-tinta{--ac:var(--ink)}
+.panel{background:var(--papel);border-radius:14px;box-shadow:0 0 0 1px var(--linea);padding:clamp(22px,4vw,32px)}
+.veredicto-panel{margin-top:22px}
+.veredicto{display:flex;align-items:center;gap:clamp(20px,4vw,32px)}
+.marco-puntaje{--b:30px;--s:6px;--c:var(--ac);width:168px;height:120px}
+.marco-puntaje b{font-size:72px;font-weight:800;line-height:1;letter-spacing:-.04em;color:var(--ac)}
+.veredicto-p{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;font-size:16px;color:var(--sub)}
+.veredicto-p .pild{white-space:normal}
+.descripcion{margin-top:20px;font-size:17px}
+.descripcion b{font-weight:700}
+.parcial{margin-top:20px;font-size:16px;color:var(--sub)}
+.comparacion{margin-top:20px;padding-top:18px;border-top:1px solid var(--linea);font-size:15px;color:var(--sub)}
+.comparacion b{color:var(--ink)}
+.comparacion a{color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:no-preference){
+  .marco-puntaje>.e{animation:cierra .7s var(--sale) .15s both}
+  .marco-puntaje>.e1{--dx:-14px;--dy:-14px}.marco-puntaje>.e2{--dx:14px;--dy:-14px}
+  .marco-puntaje>.e3{--dx:-14px;--dy:14px}.marco-puntaje>.e4{--dx:14px;--dy:14px}
+  @keyframes cierra{from{opacity:0;transform:translate(var(--dx),var(--dy))}}
+}
+/* Llamados */
+.bloque{margin-top:20px}
+.bloque h2,.oscuro h2{font-size:clamp(24px,3.2vw,28px);font-weight:800;line-height:1.12}
+.bloque>p{margin-top:12px;color:var(--sub)}
+.trae{list-style:none;padding:0;margin:18px 0 0;border-bottom:1px solid var(--linea)}
+.trae li{padding:12px 0;border-top:1px solid var(--linea);color:var(--sub);font-size:16px}
+.trae b{color:var(--ink)}
+.bloque .precio{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:22px 0 16px;color:var(--ink);font-size:26px;font-weight:800;letter-spacing:-.02em}
+.precio .antes{color:var(--sub);font-weight:500;font-size:18px;letter-spacing:0}
+.precio .pild{font-size:13px;letter-spacing:0}
+.bloque .letra-chica{margin-top:14px;font-size:14px}
+.letra-chica a{color:var(--ink);font-weight:600}
+.oscuro{background:var(--carbon);color:var(--bg);border-radius:14px;padding:clamp(22px,4vw,32px);margin-top:20px}
+.oscuro p{margin-top:12px;color:var(--polvo)}
+.oscuro .botones{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:22px}
+.oscuro a.texto{color:var(--bg);font-weight:700}
+.compartir{margin-top:20px;padding:18px 20px;border-radius:14px;background:var(--arena);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.compartir p{font-weight:600}
+.compartir a{font-weight:700}
+details.importa{margin-top:28px}
+details.importa>summary{cursor:pointer;font-weight:700;font-size:17px;padding:16px 0;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+details.importa>summary::-webkit-details-marker{display:none}
+details.importa>summary::after{content:"+";font-size:24px;font-weight:600;line-height:1}
+details.importa[open]>summary::after{content:"–"}
+.folio{margin-top:24px;text-align:center;font-size:14px;color:var(--sub)}
+.folio b{color:var(--ink)}
+/* Barra fija del celular: aparece al pasar el puntaje */
+.barra-fija{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--carbon)}
+.barra-fija a{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:720px;margin:0 auto;color:var(--bg);text-decoration:none}
+.barra-fija .bf-p{font-weight:800;font-size:17px;white-space:nowrap}
+.barra-fija .bf-b{flex:1;max-width:260px;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:10px;background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;text-align:center;transition:transform .16s var(--sale)}
+.barra-fija .bf-b:only-child{max-width:none}
+.barra-fija a:active .bf-b{transform:scale(.97)}
+.barra-fija.visible{display:block}
+@media (min-width:761px){.barra-fija.visible{display:none}}
+@media (max-width:520px){
+  /* En el celular el nivel va en su propio renglón, debajo del marco: así el nombre largo no se parte. */
+  .veredicto{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px 16px}
+  .veredicto-p{display:contents}
+  .veredicto-p .pild{grid-column:1/-1;justify-self:start}
+  .marco-puntaje{--b:24px;--s:5px;width:116px;height:86px}
+  .marco-puntaje b{font-size:50px}
+  .bajada{font-size:17px}
+  .oscuro .btn{width:100%}
+  .bloque .btn{width:100%;white-space:normal;text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="cabecera">
+    <a href="/" aria-label="Ir al inicio de Al Cien">{{ logo(28) }}</a>
+    <span>{{ generado }}</span>
+  </header>
+
+  {% for r in resultados %}
+  {% set ac = 'tinta' if (not loop.first or r.cobertura < 50) else r.puntaje|acento %}
+  {% set propio = '' if r.cobertura < 50 else r.puntaje|nivel_propio %}
+  <section class="sitio ac-{{ ac }}" data-seccion="{{ 'puntaje' if loop.first else 'competidor' }}">
+    {% if loop.first %}
+    <h1>{{ r.nombre_tienda }} sacó {{ r.puntaje }} de 100</h1>
+    <p class="bajada">Tu puntaje para los agentes de IA</p>
+    {% else %}
+    <h2 class="competidor">Tu competidor: {{ r.nombre_tienda }}</h2>
+    {% endif %}
+    <p class="url">{{ r.url_final }}</p>
+    <div class="panel veredicto-panel"{% if loop.first %} id="medidor"{% endif %}>
+      <div class="veredicto">
+        <div class="marco marco-puntaje"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b>{{ r.puntaje }}</b></div>
+        <p class="veredicto-p"><span>de 100</span><span class="pild pild-{{ 'neutra' if ac == 'tinta' else ac }}">{{ propio or r.nivel }}</span></p>
+      </div>
+      {% if r.cobertura < 50 %}<p class="parcial">La tienda frenó nuestra lectura automática, así que este puntaje es parcial: a los agentes de IA probablemente también los frena. En una llamada lo revisamos a mano.</p>{% elif not r.paginas_producto %}<p class="parcial">No logramos leer ninguna de tus páginas de producto, y a los agentes de IA probablemente les pasa igual. En una llamada lo revisamos a mano.</p>{% elif r.nivel_descripcion %}<p class="descripcion"><b>{{ r.nivel }}.</b> {{ r.nivel_descripcion }}</p>{% endif %}
+      {% if loop.first and estudio %}<p class="comparacion">Promedio de {{ estudio.evaluadas }} tiendas en línea grandes de México: <b>{{ estudio.promedio }}</b>. Las listas para los agentes sacan <b>85 o más</b>. <a href="/estudio" target="_blank" rel="noopener">Ver el estudio</a></p>{% endif %}
+    </div>
+  </section>
+  {% endfor %}
+
+  {% macro bloque_pago() %}
+  {% if liga_reporte %}
+  <section class="panel bloque" data-seccion="pago">
+    <h2>Tu reporte completo ya está listo</h2>
+    <p>Este es tu puntaje general{% if correo %}; también te lo mandamos a {{ correo }}{% endif %}. El reporte completo te dice qué falla en tu tienda, en orden de impacto, y qué hacer en cada caso, para que tú, tu equipo o tu agencia lo arreglen:</p>
+    <ul class="trae">
+      <li><b>Tus tres prioridades</b>, ordenadas por los puntos que te suman.</li>
+      <li><b>Las 18 revisiones</b>, con lo que encontramos en cada una y qué hacer.</li>
+      <li><b>Qué bots de IA</b> pueden entrar a tu tienda y cuáles no.</li>
+      <li><b>Consejos para tu plataforma.</b></li>
+    </ul>
+    {% if precio %}<p class="precio">{% if precio_antes %}<s class="antes">{{ precio_antes }}</s>{% endif %}<span>{{ precio }} MXN</span>{% if precio_antes %}<span class="pild pild-neutra">precio de lanzamiento hasta el {{ precio_hasta }}</span>{% endif %}</p>{% endif %}
+    <a class="btn" href="{{ liga_reporte }}" target="_blank" rel="noopener" data-medir="pago-resultado">Ver mi reporte completo{% if precio %} por&nbsp;{{ precio }}{% endif %}</a>
+    <p class="letra-chica">Pago seguro con Stripe. Lo ves en cuanto pagas y te llega a tu correo. <a href="/#reporte" target="_blank" rel="noopener">Ver un reporte de ejemplo</a></p>
+    <p class="letra-chica">{% if vendedor %}Vende {{ vendedor }} ({{ marca or "Al Cien" }}). {% endif %}{% if precio %}Total: {{ precio }} MXN, IVA incluido. {% endif %}<a href="/terminos" target="_blank" rel="noopener">Términos</a>, <a href="/envios-y-devoluciones" target="_blank" rel="noopener">reembolsos</a> y <a href="/carrito" target="_blank" rel="noopener">datos de contacto</a>.</p>
+  </section>
+  {% endif %}
+  {% endmacro %}
+
+  {% macro bloque_llamada() %}
+  <section class="oscuro" data-seccion="llamada">
+    {% if incompleto %}
+    <h2>Lo revisamos a mano contigo</h2>
+    <p>Tu tienda frenó nuestra lectura automática, y a los agentes de IA probablemente también. En una llamada lo revisamos a mano y te decimos qué conviene arreglar primero.</p>
+    <p>{{ cta }}</p>
+    {% elif r0.puntaje >= 85 %}
+    <h2>Tu tienda ya está lista para los agentes de IA</h2>
+    <p>{% if estudio %}En nuestro estudio, solo {{ estudio.listas }} de {{ estudio.tiendas }} tiendas en línea grandes de México llegaron a 85. {% endif %}Para que siga así, la podemos revisar cada mes y avisarte si algo se rompe.</p>
+    <p>{{ cta }}</p>
+    {% else %}
+    <h2>Nosotros lo integramos por ti</h2>
+    <p>¿Prefieres que lo arreglemos nosotros? {{ cta }}</p>
+    {% endif %}
+    <div class="botones">
+      {% if liga_llamada %}<a class="btn btn-claro" href="{{ liga_llamada }}" target="_blank" rel="noopener">Agenda una llamada</a>{% endif %}
+      {% if liga_whatsapp %}<a class="texto" href="{{ liga_whatsapp }}" target="_blank" rel="noopener" data-medir="whatsapp-resultado">o escríbenos por WhatsApp</a>{% endif %}
+    </div>
+  </section>
+  {% endmacro %}
+
+  {% if llamada_primero %}{{ bloque_llamada() }}{{ bloque_pago() }}{% else %}{{ bloque_pago() }}{{ bloque_llamada() }}{% endif %}
+
+  {% if liga_resultado %}
+  <div class="compartir">
+    <p>¿Quién arregla tu tienda? Mándale este resultado.</p>
+    <a href="https://wa.me/?text={{ ('Escaneamos ' ~ r0.nombre_tienda ~ ' en Al Cien: sacó ' ~ r0.puntaje ~ '/100 para los agentes de IA. Mira: ' ~ liga_resultado)|urlencode }}" target="_blank" rel="noopener" data-medir="compartir-whatsapp">Compartir por WhatsApp</a>
+  </div>
+  {% endif %}
+
+  <details class="importa">
+    <summary>¿Por qué importa? Ver los datos</summary>
+    {{ valor.web(mercado) }}
+  </details>
+
+  {% if folio %}<p class="folio">Tu folio: <b>{{ folio }}</b>. Menciónalo cuando nos escribas.</p>{% endif %}
+</div>
+
+{% if incompleto and (liga_whatsapp or liga_llamada) %}
+<div class="barra-fija" id="barra-fija"><a href="{{ liga_whatsapp or liga_llamada }}" target="_blank" rel="noopener" data-medir="barra-fija"><span class="bf-b">Revisarlo a mano en una llamada</span></a></div>
+{% elif liga_reporte %}
+<div class="barra-fija" id="barra-fija"><a href="{{ liga_reporte }}" target="_blank" rel="noopener" data-medir="barra-fija"><span class="bf-p">{{ r0.puntaje }}/100</span><span class="bf-b">Reporte completo{% if precio %} por {{ precio }}{% endif %}</span></a></div>
+{% endif %}
+<script>
+{
+  const barra = document.getElementById('barra-fija');
+  const medidor = document.getElementById('medidor');
+  if (barra && medidor && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => {
+      barra.classList.toggle('visible', !e.isIntersecting && e.boundingClientRect.top < 0);
+    }).observe(medidor);
+  }
+}
+</script>
+<script src="/static/medir.js" defer></script>
+</body>
+</html>

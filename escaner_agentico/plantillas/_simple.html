@@ -1,0 +1,54 @@
+{#- Página sencilla con la marca de la landing: la ficha del reporte, envíos y devoluciones, y el carrito.
+    Recibe: base, marca, contacto, aviso. Las páginas llenan los bloques titulo, descripcion, ruta, cabeza y cuerpo. -#}
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% import "_meta.html" as m %}
+{{ m.meta(base, self.ruta(), self.titulo(), self.descripcion(), self.titulo(), self.descripcion()) }}
+{% include "_cimientos.html" %}
+<style>
+.cab{padding:0 max(5vw,16px);border-bottom:1px solid var(--linea)}
+.cab-in{max-width:1080px;margin:auto;height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.cab svg{display:block;width:160px;height:26px}
+.cab .btn{min-height:44px;padding:0 18px;font-size:15px}
+.doc{max-width:1080px;margin:auto;padding:clamp(40px,6vw,72px) max(5vw,16px) clamp(56px,7vw,96px)}
+.doc h1{font-size:clamp(32px,4vw,48px);font-weight:800}
+.doc h2{font-size:clamp(22px,2.4vw,28px);font-weight:800;margin-top:40px}
+.doc p,.doc li{max-width:66ch}
+.doc p+p{margin-top:14px}
+.doc .lead{margin-top:16px;font-size:clamp(17px,1.6vw,20px);color:var(--sub)}
+.doc ul,.doc ol{margin-top:12px;padding-left:1.3em;display:grid;gap:8px}
+.doc a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+.doc .btn{color:var(--bg)}
+.pie{padding:36px max(5vw,16px) 44px;background:var(--carbon);color:var(--polvo);font-size:15px}
+.pie-in{max-width:1080px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+.pie a{color:var(--bg);text-decoration:none}
+.pie a:hover{text-decoration:underline}
+.pie p{flex-basis:100%;font-size:14px}
+{% block estilos %}{% endblock %}
+</style>
+{% block cabeza %}{% endblock %}
+{% if false %}{% block ruta %}{% endblock %}{% block titulo %}{% endblock %}{% block descripcion %}{% endblock %}{% endif %}
+</head>
+<body>
+{% include "_logo.html" %}
+<header class="cab">
+  <div class="cab-in">
+    <a href="/" aria-label="{{ marca }}, ir al inicio"><svg viewBox="0 0 661 106" style="--lp:#111111;--lm:#9E1B1B" aria-hidden="true"><use href="#al-logo"/></svg></a>
+    <a class="btn" href="/#escanear">Escanear gratis</a>
+  </div>
+</header>
+<main class="doc">
+{% block cuerpo %}{% endblock %}
+</main>
+<footer class="pie">
+  <div class="pie-in">
+    <a href="/">Inicio</a><a href="/productos/reporte-completo">El reporte completo</a><a href="/envios-y-devoluciones">Envíos y devoluciones</a><a href="/carrito">Compra paso a paso</a><a href="/estudio">Estudio</a><a href="/terminos">Términos</a><a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a>
+    <p>© 2026 {{ marca }}. {% if vendedor.nombre %}Un proyecto de {{ vendedor.nombre }}. {% endif %}{% if vendedor.ciudad %}{{ vendedor.ciudad }}, {% endif %}México.{% if vendedor.correo %} <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% endif %}</p>
+  </div>
+</footer>
+<script src="/static/medir.js" defer></script>
+</body>
+</html>

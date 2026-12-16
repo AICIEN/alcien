@@ -1,0 +1,50 @@
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Al Cien"%3E%3Ctitle%3EAl Cien%3C/title%3E%3Crect width="64" height="64" rx="14.1" fill="#111111"/%3E%3Cpath d="M16.26 44.8 24.92 19.19H32.0L40.65 44.8H34.85L33.13 39.57H23.75L22.03 44.8ZM25.23 34.93H31.65L27.73 22.84H29.18Z M42.41 44.8V19.19H47.73V44.8Z" fill="#F7F4EC"/%3E%3C/svg%3E%0A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script>document.documentElement.className = 'js';</script>
+<style>
+/* Una sola familia (Plus Jakarta Sans) y cifras tabulares; nada en monoespaciada.
+   Un solo color de acento a la vez: el del nivel de lo que está encuadrado. Botones y foco en Carbón. */
+:root{color-scheme:light;--bg:#F7F4EC;--ink:#111111;--sub:#4A463F;--arena:#ECE7DB;--linea:#D8D2C4;--grana:#9E1B1B;--grana2:#7F1515;--cempa:#F4C430;--agave:#1E6B4B;--polvo:#CFC9BC;--carbon:#111111;--papel:#FBFAF6;--tinta2:#2E2B27;
+  --sale:cubic-bezier(.16,1,.3,1);--mueve:cubic-bezier(.65,0,.35,1)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:88px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:var(--ink);color:var(--bg)}
+h1,h2,h3{margin:0;letter-spacing:-.025em;line-height:1.05;text-wrap:balance}
+p,ul,ol{margin:0}
+p{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1.5px}
+img,svg,video{max-width:100%}
+.band{padding-block:clamp(64px,8vw,120px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.mono{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:700 16px/1.1 'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .2s ease,transform .16s var(--sale)}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.6;cursor:progress}
+@media (hover:hover) and (pointer:fine){.btn:hover{background:var(--tinta2)}}
+/* En las bandas Carbón el botón se invierte: Alabaster con texto Carbón. */
+.btn-claro,.btn-cempa{background:var(--bg);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.btn-claro:hover,.btn-cempa:hover{background:#fff}}
+.sec-cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end;margin-bottom:clamp(36px,4.5vw,64px)}
+.sec-cab h2,.tit2{font-size:clamp(32px,3.6vw,50px);font-weight:800;line-height:1.02}
+.sec-cab p{color:var(--sub);max-width:52ch}
+/* El marco de escaneo: 4 esquinas. --b brazo, --s grueso, --c color. */
+.marco{position:relative;display:grid;place-items:center;flex:none}
+.marco>.e{position:absolute;width:var(--b);height:var(--b);border:0 solid var(--c)}
+.marco>.e1{top:0;left:0;border-top-width:var(--s);border-left-width:var(--s)}
+.marco>.e2{top:0;right:0;border-top-width:var(--s);border-right-width:var(--s)}
+.marco>.e3{bottom:0;left:0;border-bottom-width:var(--s);border-left-width:var(--s)}
+.marco>.e4{bottom:0;right:0;border-bottom-width:var(--s);border-right-width:var(--s)}
+.pild{display:inline-block;padding:5px 12px;border-radius:99px;font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap}
+.pild-cempa{background:var(--cempa);color:var(--carbon)}
+.pild-grana{background:var(--grana);color:var(--bg)}
+.pild-agave{background:var(--agave);color:var(--bg)}
+.pild-neutra{box-shadow:inset 0 0 0 1.5px currentColor}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px){.sec-cab{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>

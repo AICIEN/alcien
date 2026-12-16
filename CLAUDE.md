@@ -1,0 +1,99 @@
+# Al Cien: escáner de comercio agéntico
+
+Al Cien revisa si una tienda en línea está lista para que los agentes de IA (ChatGPT, Gemini, Perplexity)
+la encuentren, la entiendan y le compren. Este repo es la app web: landing, escáner y reporte.
+
+## Qué hay aquí
+
+- `web.py`: rutas Flask. `/` landing; `POST /escanear` corre el escaneo, guarda el contacto y muestra SOLO el puntaje
+  general (decisión del dueño). Con el encabezado `X-Escaneo-Vivo: 1` (lo manda el formulario con JavaScript) el escaneo
+  corre en segundo plano y responde 202 con un id; el navegador consulta `GET /escanear/estado/<id>` cada segundo y ve la
+  parada real (entrar, entender, confiar, comprar) que reporta el escáner (`escanear(..., avance=...)`). Los trabajos
+  viven en la tabla `trabajos` de SQLite porque gunicorn corre 2 procesos. Sin JavaScript, el escaneo corre en la misma
+  petición como siempre. La tienda de Al Cien: `/productos/reporte-completo` (ficha con datos de producto),
+  `/envios-y-devoluciones` (reembolso completo si el reporte no llega en 24 h; decisión del dueño, 12 dic 2026) y
+  `/carrito` (explica que se compra desde el resultado y quién vende) y `/terminos`. Quién vende (Profeco, art. 76 Bis) sale del nombre, `ESCANER_DOMICILIO`, `ESCANER_CIUDAD`, `ESCANER_CORREO` y el teléfono de la liga de WhatsApp: lo que no está configurado no sale. La landing se lee al arrancar (`FORMULARIO`): reinicia para ver cambios. Ligas personales con token: `/resultado`, `/pagar`, `/pagado`, `/reporte`, `/agenda`,
+  `/baja`. `POST /stripe/webhook`. Para buscadores y agentes: `/robots.txt`, `/sitemap.xml`, `/llms.txt`
+  (plantillas del mismo nombre; `llms.txt` repite textos de la landing: si cambian allá, cámbialos ahí). Panel `/admin` (HTTP Basic, contraseña `ESCANER_ADMIN_CLAVE`; 10 intentos fallidos desde una IP la cierran 15 min
+  y le avisan al dueño por correo). `/salud`, `/privacidad`, `/.well-known/security.txt` (contacto:
+  `ESCANER_CORREO_SEGURIDAD`, o la liga de WhatsApp si no hay correo).
+- Seguridad en `web.py`: todas las respuestas llevan sus encabezados (`SEGURIDAD`); las ligas personales, el panel y
+  el escaneo van sin caché ni buscadores (`PRIVADAS`). Hay un tope de escaneos a la vez por proceso
+  (`ESCANER_SIMULTANEOS`, 4): los demás esperan turno hasta 60 s. `gunicorn.conf.py` escribe los registros sin lo que va
+  después del «?» (ahí viajan los tokens). `robots.txt` no menciona el panel.
+- `embudo.py`: configuración, ligas, los correos del embudo y los recordatorios automáticos (hilo cada 5 min que
+  arranca `gunicorn.conf.py`). Cada correo se "reclama" en la base antes de mandarse: nunca sale dos veces.
+- `datos.py`: SQLite en `/data/alcien.db` (importa el `leads.csv` viejo una vez). Reportes en `/data/reportes/`.
+- `medicion.py`: estadísticas propias (sin terceros). `static/medir.js` manda vistas, clics y secciones a `POST /m`;
+  el servidor anota bots/agentes de IA y los pasos del embudo. Tablas `visitas` y `eventos`; cookie `ac_v`, sin IP.
+  Panel `/admin/analitica`; crudos en `/admin/visitas.csv` y `/admin/eventos.csv`. Si cambias qué se mide, actualiza `privacidad.html`.
+- `correos.py`: SMTP (Gmail con contraseña de aplicación). `pagos.py`: Stripe Checkout por API directa + webhook firmado.
+- `escaner_agentico/`: el escáner (18 revisiones en 4 pilares, puntaje de 0 a 100, más 2 informativas que no suman).
+  En modo seguro (`red.py`) solo visita http(s) en los puertos 80 y 443 hacia IPs públicas, revisa la IP otra vez al
+  abrir cada conexión (contra DNS rebinding) y tiene topes de tamaño, de tiempo por respuesta y de tiempo total. Plantillas en `plantillas/`:
+  `landing.html`, `reporte_gratis.html` (lo que ve el visitante), `reporte.html` (reporte completo pagado y CLI),
+  `correo.html`, `pagina.html`, `admin.html`, `privacidad.html` (borrador que el dueño debe revisar).
+- `pruebas/`: pytest. Siempre corre `python -m pytest -q pruebas` antes de desplegar.
+- `requirements.txt` lleva versiones fijas: para subir una, cámbiala ahí y corre las pruebas.
+
+## Embudo
+
+1. Escaneo gratis → pantalla con puntaje + correo al cliente + aviso al dueño (Reply-To al cliente).
+2. Reporte completo: $199 MXN (tachado $225, precio de lanzamiento) con Stripe. Al pagar: correo con el reporte
+   adjunto y liga; aviso al dueño. Sin Stripe configurado, el botón abre WhatsApp y el dueño marca pagado en `/admin`.
+3. Gancho grande: "Agenda una llamada" → página de citas de Google Calendar (`ESCANER_AGENDA_URL`).
+Recordatorios: 24 h sin pagar; 72 h sin pagar ni agendar; 48 h después de pagar sin agendar. Respetan la baja.
+
+## Desarrollo en Railway
+
+Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con un servicio web.
+
+### Primera vez
+
+1. Revisa la sesión: `railway whoami`. Si no hay sesión, `railway login`.
+2. Crea el proyecto y liga esta carpeta: `railway init --name alcien`.
+3. Despliega: `railway up --detach`. Si pide servicio, crea uno llamado `web`.
+4. Agrega un volumen al servicio web montado en `/data`, para no perder contactos entre despliegues:
+   `railway volume add --mount-path /data`.
+5. Variables del servicio web:
+   - `ESCANER_MARCA=Al Cien`
+   - `ESCANER_LEADS=/data/leads.csv`
+   - `ESCANER_ADMIN_CLAVE=` una clave larga generada al azar (por ejemplo `openssl rand -base64 24`).
+     Dásela al dueño: con ella descarga los contactos.
+   - Cuando el dueño las tenga: `ESCANER_CONTACTO` (liga https de WhatsApp, p. ej. `https://wa.me/52...`),
+     `ESCANER_RESPONSABLE` (nombre o razón social) y `ESCANER_CORREO_PRIVACIDAD` (correo para derechos ARCO).
+   - `ESCANER_URL_PUBLICA` (https del dominio, para las ligas de los correos), `ESCANER_PRECIO=199`,
+     `ESCANER_PRECIO_ANTES=225` (sin la variable también sale 225: para quitar el tachado, ponla en `0`),
+     `ESCANER_AGENDA_URL` (Google Calendar).
+   - Quién vende: `ESCANER_FUNDADOR` y `ESCANER_RESPONSABLE` (nombre), `ESCANER_DOMICILIO`, `ESCANER_CIUDAD`,
+     `ESCANER_CORREO` (solo cuando ya recibe), `ESCANER_CORREO_FACTURAS`, `ESCANER_INSTAGRAM`, `ESCANER_FUNDADOR_BIO` y `ESCANER_FUNDADOR_FIRMA`
+     (`/static/firma-david.svg`).
+   - Precio tachado: solo sale con `ESCANER_PRECIO_HASTA` (fecha en que termina el precio de lanzamiento).
+     Todos los precios dicen «IVA incluido».
+   - Opcionales: `ESCANER_SIMULTANEOS` (escaneos a la vez por proceso, 4) y `ESCANER_CORREO_SEGURIDAD`.
+   - Correo: `ESCANER_SMTP_USUARIO` (david@aicien.com.mx), `ESCANER_SMTP_CLAVE` (contraseña de aplicación; la pone el dueño) y `ESCANER_SMTP_REMITENTE` (hola@aicien.com.mx, alias que ve el cliente; antes agrégalo en Gmail, Configuración, Cuentas, Enviar como).
+   - Stripe: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` (las pone el dueño). Webhook en Stripe:
+     `https://<dominio>/stripe/webhook`, eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`.
+   Ejemplo: `railway variables --set "ESCANER_MARCA=Al Cien" --set "ESCANER_LEADS=/data/leads.csv"`.
+6. Genera el dominio público: `railway domain` (queda como `https://<algo>.up.railway.app`).
+7. Verifica: `curl https://<dominio>/salud` debe responder `{"ok": true}`. Abre la landing y haz un escaneo
+   de prueba con una tienda real.
+
+### Cada cambio
+
+1. `python -m pytest -q pruebas`
+2. `railway up --detach`
+3. `railway logs` y luego `curl https://<dominio>/salud`
+
+## Reglas
+
+- No subas `leads.csv` ni `.env` (ya están en `.gitignore`).
+- Railway arranca con `gunicorn web:app` (ver `railway.json`); `gunicorn.conf.py` toma el puerto de `PORT`.
+- El escáner corre en modo seguro: no visita IPs privadas. Nunca pongas `ESCANER_PERMITIR_LOCAL` en Railway.
+- Contactos: `https://<dominio>/admin/contactos.csv`, usuario cualquiera y contraseña `ESCANER_ADMIN_CLAVE`.
+- Nunca pongas secretos (contraseña de Gmail, claves de Stripe) en el código ni los imprimas en la terminal.
+- Textos en español de México, con la voz de la marca: claros, sin tecnicismos sin traducir, sin humo de IA.
+- Sin señales de sitio hecho con IA: nada de etiquetas en mayúsculas, textos separados con punto medio ni flechas en ligas;
+  los números grandes solo en el estudio. Cada "Escanear mi tienda gratis" de la landing lleva su línea con "porque".
+- `aicien.com.mx: 94/100` en la landing es un puntaje medido con este escáner (13 dic 2026, `muestra/aicien-2026-12-13.json`).
+  Si cambias la ficha, las políticas o los datos de la empresa, vuelve a escanear y actualízalo.
