@@ -208,8 +208,34 @@ def _identidad() -> dict:
                 sitio=base or None, contacto=cfg.contacto if cfg.contacto.startswith("https://") else None)
 
 
+def correo_de_contacto() -> str:
+    """A dónde escribe el cliente: la cuenta que manda si es del dominio de la marca (david@), si no ESCANER_CORREO."""
+    dominio = cfg.correo.rpartition("@")[2].lower()
+    if dominio and correos.REMITENTE.lower().endswith("@" + dominio):
+        return correos.REMITENTE
+    return cfg.correo
+
+
+def _carta() -> dict:
+    """Despedida de persona a persona al final de cada correo al cliente."""
+    correo, whatsapp = correo_de_contacto(), cfg.contacto if cfg.contacto.startswith("https://") else ""
+    canales = " o ".join(x for x in ("contesta este correo" if correo else "", "escríbeme por WhatsApp" if whatsapp
+                                     else "") if x)
+    parrafos = [f"Gracias por darte el tiempo de revisar tu tienda con nosotros. {cfg.marca} es una herramienta "
+                "nueva y la mejoramos cada semana con lo que nos cuentan quienes la usan."]
+    if canales:
+        parrafos.append(f"Si tienes un comentario, una duda o una queja, {canales}. Lo leo yo y te contesto "
+                        "personalmente.")
+    parrafos.append("Queremos que cualquier comercio, chico o grande, pueda venderle a la gente que ya compra con "
+                    "ayuda de la inteligencia artificial. Para eso estamos, y nos da gusto que tu tienda sea parte.")
+    return {"carta": True, "parrafos": parrafos, "firma": cfg.fundador or None,
+            "cargo": f"Fundador de {cfg.marca}" if cfg.fundador else None, "correo": correo or None,
+            "whatsapp": whatsapp or None, "telefono": telefono()}
+
+
 def _al_cliente(lead: dict, asunto: str, titulo: str, secciones: list[dict], con_puntaje: bool = False,
                 adjuntos=None, con_baja: bool = True, preheader: str | None = None) -> None:
+    secciones = [*secciones, _carta()]
     pie = [f"Folio {lead['folio']} · {lead['tienda']}",
            f"Recibes este correo porque escaneaste tu tienda en {cfg.marca}."]
     baja = liga(lead, "baja") if con_baja else None
@@ -222,7 +248,7 @@ def _al_cliente(lead: dict, asunto: str, titulo: str, secciones: list[dict], con
                                 precio=precio_txt(), precio_antes=precio_antes_txt(), precio_hasta=cfg.precio_hasta,
                                 baja=baja)
     correos.enviar(lead["correo"], asunto, texto, correos.html_correo(**contexto), marca=cfg.marca,
-                   responder_a=correos.AVISOS or None, adjuntos=adjuntos)
+                   responder_a=correo_de_contacto() or correos.AVISOS or None, adjuntos=adjuntos)
 
 
 def _al_dueno(asunto: str, titulo: str, lineas: list[str], botones: list[dict], responder_a: str | None) -> None:
@@ -268,7 +294,8 @@ def correo_reporte(lead: dict) -> None:
     _al_cliente(
         lead, f"Tu reporte completo de {lead['tienda']}",
         f"Gracias, {nombre_corto(lead)}. Aquí está tu reporte completo",
-        [{"parrafos": ["Ábrelo con el botón o con el archivo adjunto (se abre en tu navegador).",
+        [{"parrafos": [f"Recibimos tu pago de {precio_txt()} MXN. Folio de tu compra: {lead['folio']}.",
+                       "Ábrelo con el botón o con el archivo adjunto (se abre en tu navegador).",
                        "Empieza por las tres prioridades: son las que más puntos te suman."],
           "botones": [_boton("Ver mi reporte completo", liga(lead, "reporte"), True)]},
          _seccion_llamada(lead)],

@@ -109,6 +109,10 @@ def texto_plano(titulo: str, secciones: list[dict], pie: list[str] | None = None
             partes += [s["titulo"].upper(), ""]
         for p in s.get("parrafos", []):
             partes += [p, ""]
+        if s.get("carta"):
+            partes += [x for x in (s.get("firma"), s.get("cargo"), s.get("correo"),
+                                   f"WhatsApp: {s.get('telefono') or s.get('whatsapp')}" if s.get("whatsapp") else None)
+                       if x] + [""]
         if s.get("precio") and precio:
             partes += [(f"Antes {precio_antes}, ahora " if precio_antes else "") + f"{precio} MXN, IVA incluido"
                        + (f". Precio de lanzamiento hasta el {precio_hasta}" if precio_antes and precio_hasta else ""), ""]
