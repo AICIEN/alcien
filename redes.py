@@ -18,7 +18,7 @@ Un escaneo se le cuenta a la última publicación o anuncio por el que llegó es
 Variables:
   META_TOKEN        llave de un usuario del sistema (Configuración del negocio), sin caducidad. Sin ella no corre.
   META_IG_ID, META_PAGE_ID, META_AD_ACCOUNT   opcionales: si faltan se descubren con la llave.
-  META_VERSION      versión de la API (v25.0).   META_INTERVALO   segundos entre lecturas (600; mínimo 300).
+  META_VERSION      versión de la API (v27.0).   META_INTERVALO   segundos entre lecturas (600; mínimo 300).
 La llave nunca se escribe en los registros: los errores solo guardan el mensaje de Meta.
 """
 
@@ -43,7 +43,7 @@ log = logging.getLogger("alcien.redes")
 MEXICO = timezone(timedelta(hours=-6), "CDMX")  # el centro de México ya no cambia de horario
 API = "https://graph.facebook.com"
 TOKEN = os.environ.get("META_TOKEN", "").strip()
-VERSION = os.environ.get("META_VERSION", "").strip() or "v25.0"
+VERSION = os.environ.get("META_VERSION", "").strip() or "v27.0"
 IG_ID = os.environ.get("META_IG_ID", "").strip()
 PAGINA_ID = os.environ.get("META_PAGE_ID", "").strip()
 CUENTA_ADS = os.environ.get("META_AD_ACCOUNT", "").strip()
@@ -57,10 +57,11 @@ CAMPOS_IG = ("id,caption,media_type,media_product_type,permalink,timestamp,thumb
              "like_count,comments_count,shortcode")
 METRICAS_IG = ["reach", "views", "likes", "comments", "shares", "saved", "total_interactions"]
 EXTRAS_IG = ["profile_visits", "follows"]  # solo en el feed; cada 3 horas en las de los últimos 60 días
-METRICAS_CUENTA_IG = ["reach", "views", "profile_views", "website_clicks", "total_interactions"]
-METRICAS_FB = ["post_impressions_unique", "post_clicks"]
+METRICAS_CUENTA_IG = ["reach", "views", "profile_views", "website_clicks", "profile_links_taps", "total_interactions"]
+# post_impressions* ya no existen (nov 2025 y jun 2026): el alcance es post_total_media_view_unique.
+METRICAS_FB = ["post_total_media_view_unique", "post_media_view", "post_clicks"]
 CAMPOS_ANUNCIO = ("id,name,effective_status,created_time,campaign{id,name,objective},adset{id,name},"
-                  "creative{effective_instagram_media_id,effective_object_story_id,instagram_permalink_url}")
+                  "creative{source_instagram_media_id,effective_instagram_media_id,effective_object_story_id,instagram_permalink_url}")
 CAMPOS_RESULTADOS = "ad_id,date_start,spend,impressions,reach,frequency,clicks,inline_link_clicks,actions"
 # Columna de meta_anuncios_dia → tipos de acción de Meta (se toma el primero que venga).
 ACCIONES = {
@@ -71,7 +72,7 @@ ACCIONES = {
     "vistas_destino": ("landing_page_view", "omni_landing_page_view"),
     "conversaciones": ("onsite_conversion.messaging_conversation_started_7d",),
     "reproducciones": ("video_view",),
-    "seguidores": ("onsite_conversion.ig_follow", "follow", "like"),
+    "seguidores": ("instagram_profile_follow", "onsite_conversion.ig_follow", "like"),
 }
 REDES = {"Instagram", "Facebook"}
 OBJETIVOS = {"OUTCOME_TRAFFIC": "Tráfico", "OUTCOME_ENGAGEMENT": "Interacción", "OUTCOME_AWARENESS": "Reconocimiento",
@@ -144,6 +145,12 @@ def _permitidas(mensaje: str) -> set[str] | None:
     return {x.strip() for x in m.group(1).split(",") if x.strip()} if m else None
 
 
+def _rechazadas(mensaje: str) -> set[str]:
+    """«does not support the impressions, follows metric for this media product type»: las que sobran."""
+    m = re.search(r"does not support the ([\w ,]+?) metrics?\b", mensaje)
+    return {x.strip() for x in m.group(1).split(",") if x.strip()} if m else set()
+
+
 def metricas(objeto: str, pedidas: list[str], clave: str, token: str | None = None, **params) -> dict:
     """Insights de un objeto. Si Meta rechaza alguna métrica (cambian seguido), sigue con las que sí acepta."""
     lista = _aceptadas.get(clave, list(pedidas))
@@ -155,9 +162,12 @@ def metricas(objeto: str, pedidas: list[str], clave: str, token: str | None = No
         except ErrorMeta as e:
             if e.codigo in LIMITE:
                 raise
-            permitidas = _permitidas(str(e))
+            permitidas, sobran = _permitidas(str(e)), _rechazadas(str(e)) & set(lista)
             if permitidas and set(lista) - permitidas:
                 lista = [x for x in lista if x in permitidas]
+                continue
+            if sobran:
+                lista = [x for x in lista if x not in sobran]
                 continue
             break
         _aceptadas[clave] = lista
@@ -317,7 +327,8 @@ def sincronizar_cuenta_ig(bd: datos.Base, ig: str, ahora: datetime) -> int:
                        since=int(_inicio(dia).timestamp()), until=int(hasta.timestamp()))
         fila = dict(red="instagram", dia=dia.isoformat(), alcance=_entero(met.get("reach")),
                     vistas=_entero(met.get("views")), visitas_perfil=_entero(met.get("profile_views")),
-                    clics_sitio=_entero(met.get("website_clicks")), interacciones=_entero(met.get("total_interactions")),
+                    clics_sitio=_entero(met.get("website_clicks", met.get("profile_links_taps"))),
+                    interacciones=_entero(met.get("total_interactions")),
                     actualizado=_iso(ahora))
         if dia == hoy:
             fila["seguidores"] = _entero(perfil.get("followers_count"))
@@ -345,7 +356,8 @@ def sincronizar_facebook(bd: datos.Base, pagina: str, token: str | None, ahora: 
         compartidos = _entero((p.get("shares") or {}).get("count")) or 0
         fila = dict(id=p["id"], red="facebook", tipo="Publicación", fecha=fecha, texto=(p.get("message") or "")[:400],
                     liga=p.get("permalink_url"), miniatura=p.get("full_picture"), codigo=p["id"].split("_")[-1],
-                    alcance=_entero(met.get("post_impressions_unique")), me_gusta=reacciones, comentarios=total,
+                    alcance=_entero(met.get("post_total_media_view_unique")), vistas=_entero(met.get("post_media_view")),
+                    me_gusta=reacciones, comentarios=total,
                     compartidos=compartidos, interacciones=reacciones + total + compartidos + (_entero(met.get("post_clicks")) or 0))
         if not total:
             fila["comentarios_cien"] = 0
@@ -364,12 +376,15 @@ def sincronizar_anuncios(bd: datos.Base, cuenta: str, ahora: datetime) -> int:
             id=a["id"], nombre=a.get("name"), campana_id=campana.get("id"), campana=campana.get("name"),
             objetivo=campana.get("objective"), conjunto_id=conjunto.get("id"), conjunto=conjunto.get("name"),
             estado=a.get("effective_status"), creado=_iso(a.get("created_time")), actualizado=_iso(ahora),
-            publicacion=creativo.get("effective_instagram_media_id") or creativo.get("effective_object_story_id"),
+            publicacion=creativo.get("source_instagram_media_id") or creativo.get("effective_instagram_media_id") or
+            creativo.get("effective_object_story_id"),
             liga=creativo.get("instagram_permalink_url")), ("id",))
     hoy = ahora.astimezone(MEXICO).date()
     ya = bd.consultar("SELECT COUNT(*) AS n FROM meta_anuncios_dia")[0]["n"]
-    # Meta corrige los últimos días (atribución): se vuelven a pedir 3; la primera vez, 30.
-    desde = hoy - timedelta(days=3 if ya else 30)
+    # Meta corrige los últimos días (atribución): cada vez se vuelven a pedir 3; una vez al día, 28; la primera, 30.
+    largo = not ya or bd.ejecutar("INSERT OR IGNORE INTO meta_tareas (clave, fecha) VALUES (?, ?)",
+                                  (f"anuncios-28:{hoy.isoformat()}", _iso(ahora)))
+    desde = hoy - timedelta(days=(28 if ya else 30) if largo else 3)
     filas = _todos(f"{cuenta}/insights", maximo=10000, level="ad", time_increment=1, limit=500,
                    time_range={"since": desde.isoformat(), "until": hoy.isoformat()}, fields=CAMPOS_RESULTADOS)
     for f in filas:
@@ -381,7 +396,13 @@ def sincronizar_anuncios(bd: datos.Base, cuenta: str, ahora: datetime) -> int:
         for columna, tipos in ACCIONES.items():
             fila[columna] = next((_entero(acciones[t]) for t in tipos if t in acciones), 0)
         fila["clics_liga"] = fila["clics_liga"] or _entero(f.get("inline_link_clicks")) or 0
+        fila["acciones"] = json.dumps({k: v for k, v in acciones.items() if k}, sort_keys=True)[:4000]
         bd.guardar("meta_anuncios_dia", fila, ("anuncio", "dia"))
+    # La frecuencia de 7 días no se puede sumar de los días sueltos: se pide aparte.
+    for f in _todos(f"{cuenta}/insights", maximo=1000, level="ad", date_preset="last_7d", limit=500,
+                    fields="ad_id,reach,frequency"):
+        bd.ejecutar("UPDATE meta_anuncios SET frecuencia_7d = ?, alcance_7d = ? WHERE id = ?",
+                    (float(f.get("frequency") or 0), _entero(f.get("reach")), f["ad_id"]))
     return len(filas)
 
 
@@ -560,6 +581,8 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
             publicacion=a.get("publicacion"), gasto=g["gasto"], impresiones=int(g["impresiones"]),
             clics_liga=int(g["clics_liga"]), vistas_destino=int(g["vistas_destino"]), comentarios=int(g["comentarios"]),
             conversaciones=int(g["conversaciones"]), interacciones=int(g["interacciones"]), frecuencia=g["frec_max"],
+            frecuencia_7d=a.get("frecuencia_7d") or 0.0,
+            costo_vista_destino=_div(g["gasto"], g["vistas_destino"]),
             ctr=_pct(g["clics_liga"], g["impresiones"]), cpm=_div(g["gasto"] * 1000, g["impresiones"]),
             visitas=len(sitio_anuncio.get(id_, ())), escaneos=len(esc), pagos=pagos_,
             costo_visita=_div(g["gasto"], len(sitio_anuncio.get(id_, ()))), costo_escaneo=_div(g["gasto"], len(esc)),
@@ -742,12 +765,15 @@ def _alertas(anuncios: list[dict], pubs: list[dict], ultima: dict | None, ahora:
     for a in anuncios:
         if a["estado"] != "ACTIVE":
             continue
-        if a["frecuencia"] >= 3:
-            alertas.append(f"«{a['nombre']}»: la misma persona ya lo vio {a['frecuencia']:.1f} veces en un día. "
+        if a["frecuencia_7d"] > 3.5:
+            alertas.append(f"«{a['nombre']}»: en 7 días cada persona ya lo vio {a['frecuencia_7d']:.1f} veces. "
                            "Cambia el anuncio o amplía el público.")
-        if a["objetivo_meta"] == "OUTCOME_TRAFFIC" and a["impresiones"] >= 1500 and a["clics_liga"] / a["impresiones"] < 0.006:
+        if a["objetivo_meta"] == "OUTCOME_TRAFFIC" and a["impresiones"] >= 1500 and a["clics_liga"] / a["impresiones"] < 0.005:
             alertas.append(f"«{a['nombre']}»: CTR de {a['ctr']} con {a['impresiones']:,} impresiones. Está abajo de "
-                           "0.6%: prueba otro video o texto.")
+                           "0.5%: prueba otro video o texto.")
+        if a["gasto"] >= 50 and a["costo_vista_destino"] and a["costo_vista_destino"] > 18:
+            alertas.append(f"«{a['nombre']}»: cada visita a la página le cuesta {_pesos(a['costo_vista_destino'])}. "
+                           "La meta es menos de $12.")
         if a["gasto"] >= 150 and not a["visitas"] and a["objetivo_meta"] == "OUTCOME_TRAFFIC":
             alertas.append(f"«{a['nombre']}»: lleva {_pesos(a['gasto'])} y no ha traído visitas al sitio. Revisa la "
                            "liga y sus etiquetas.")

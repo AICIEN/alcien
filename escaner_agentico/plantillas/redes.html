@@ -181,7 +181,7 @@
     <p class="sub">Del periodo elegido. Las visitas, los escaneos y los pagos salen del sitio, por la etiqueta de cada anuncio.</p>
     {% if r.anuncios %}<div class="tabla"><table>
       <thead><tr><th>Anuncio</th><th>Objetivo</th><th class="num">Gasto</th><th class="num">Impres.</th><th class="num">CPM</th>
-        <th class="num">Clics liga</th><th class="num">CTR</th><th class="num">Coment.</th><th class="num">Conversac.</th><th class="num">Frec. máx.</th>
+        <th class="num">Clics liga</th><th class="num">CTR</th><th class="num">Coment.</th><th class="num">Conversac.</th><th class="num">Frec. 7 días</th>
         <th class="num">Visitas</th><th class="num">Escaneos</th><th class="num">Pagos</th><th class="num">Costo por visita</th><th class="num">Costo por escaneo</th></tr></thead>
       <tbody>{% for a in r.anuncios %}<tr>
         <td><b>{{ a.nombre }}</b>{% if a.estado %} <span class="chip {{ 'activo' if a.estado == 'ACTIVE' }}">{{ a.estado_txt }}</span>{% endif %}
@@ -189,7 +189,7 @@
         <td class="gris">{{ a.objetivo }}</td>
         <td class="num fuerte">{{ r.pesos(a.gasto) }}</td><td class="num">{{ '{:,}'.format(a.impresiones) }}</td>
         <td class="num">{{ r.pesos(a.cpm) if a.cpm else '—' }}</td><td class="num">{{ a.clics_liga }}</td><td class="num">{{ a.ctr }}</td>
-        <td class="num">{{ a.comentarios }}</td><td class="num">{{ a.conversaciones }}</td><td class="num">{{ '%.1f'|format(a.frecuencia) }}</td>
+        <td class="num">{{ a.comentarios }}</td><td class="num">{{ a.conversaciones }}</td><td class="num">{{ '%.1f'|format(a.frecuencia_7d) if a.frecuencia_7d else '—' }}</td>
         <td class="num">{{ a.visitas }}</td><td class="num fuerte">{{ a.escaneos }}</td><td class="num">{{ a.pagos }}</td>
         <td class="num">{{ r.pesos(a.costo_visita) if a.costo_visita else '—' }}</td><td class="num">{{ r.pesos(a.costo_escaneo) if a.costo_escaneo else '—' }}</td>
       </tr>{% endfor %}</tbody>

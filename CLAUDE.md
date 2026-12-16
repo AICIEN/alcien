@@ -78,7 +78,7 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
      Todos los precios dicen «IVA incluido».
    - Opcionales: `ESCANER_SIMULTANEOS` (escaneos a la vez por proceso, 4) y `ESCANER_CORREO_SEGURIDAD`.
    - Meta: `META_TOKEN` (la pone el dueño). Opcionales: `META_IG_ID`, `META_PAGE_ID`, `META_AD_ACCOUNT` (si faltan se
-     descubren con la llave), `META_VERSION` (v25.0), `META_INTERVALO` (600 s) y `ESCANER_HORA_REPORTE` (8).
+     descubren con la llave), `META_VERSION` (v27.0), `META_INTERVALO` (600 s) y `ESCANER_HORA_REPORTE` (8).
    - Correo: `ESCANER_SMTP_USUARIO` (david@aicien.com.mx), `ESCANER_SMTP_CLAVE` (contraseña de aplicación; la pone el dueño) y `ESCANER_SMTP_REMITENTE` (hola@aicien.com.mx, alias que ve el cliente; antes agrégalo en Gmail, Configuración, Cuentas, Enviar como). `ESCANER_CORREO_AVISOS` (avisos al dueño) va al Gmail personal: si fuera la misma cuenta que manda, Gmail los deja solo en Enviados.
    - Stripe: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` (las pone el dueño). Webhook en Stripe:
      `https://<dominio>/stripe/webhook`, eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`.

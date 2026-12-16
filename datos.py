@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS meta_sincronizaciones (
   id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, ok INTEGER NOT NULL, segundos REAL, detalle TEXT
 );
 CREATE TABLE IF NOT EXISTS reportes_diarios (dia TEXT PRIMARY KEY, mandado_en TEXT NOT NULL);
+-- Tareas de Meta que corren una vez al día (por ejemplo, volver a pedir 28 días de anuncios).
+CREATE TABLE IF NOT EXISTS meta_tareas (clave TEXT PRIMARY KEY, fecha TEXT NOT NULL);
 -- Escaneos que el dueño hizo por alguien que le escribió por mensaje: de qué red y publicación vinieron.
 CREATE TABLE IF NOT EXISTS meta_atribuciones (folio TEXT PRIMARY KEY, red TEXT NOT NULL, publicacion TEXT, fecha TEXT);
 """
@@ -128,6 +130,14 @@ class Base:
                         c.execute(f"ALTER TABLE leads ADD COLUMN {columna} TEXT")
                     except sqlite3.OperationalError:
                         pass  # otro proceso de gunicorn la agregó al mismo tiempo
+            # Columnas que llegaron después a las tablas de Meta.
+            for tabla, columna, tipo in (("meta_anuncios", "frecuencia_7d", "REAL"), ("meta_anuncios", "alcance_7d", "INTEGER"),
+                                         ("meta_anuncios_dia", "acciones", "TEXT")):
+                if columna not in {r["name"] for r in c.execute(f"PRAGMA table_info({tabla})")}:
+                    try:
+                        c.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
+                    except sqlite3.OperationalError:
+                        pass
 
     @contextmanager
     def _conexion(self):

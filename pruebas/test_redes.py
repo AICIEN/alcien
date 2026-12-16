@@ -43,9 +43,9 @@ def _meta_falsa(llamadas: list):
             return {"data": [{"text": "CIEN"}, {"text": "cien!"}, {"text": "qué buena info"}]}
         if ruta.endswith("/insights") and ruta.startswith("M2"):
             # Meta rechaza "follows" y dice cuáles acepta
-            if "follows" in params.get("metric", ""):
-                raise redes.ErrorMeta("(#100) metric[1] must be one of the following values: profile_visits, reach",
-                                      100)
+            if "follows" in params.get("metric", ""):  # así responde Meta a una métrica que no aplica
+                raise redes.ErrorMeta("(#100) The Media Insights API does not support the follows metric for this "
+                                      "media product type.", 100)
             return {"data": [{"name": "profile_visits", "values": [{"value": 7}]}]}
         if ruta == "IG1":
             return {"followers_count": 120, "media_count": 12, "username": "aicien.com.mx"}
@@ -59,7 +59,7 @@ def _meta_falsa(llamadas: list):
                               "permalink_url": "https://facebook.com/77", "comments": {"summary": {"total_count": 1}},
                               "reactions": {"summary": {"total_count": 4}}, "shares": {"count": 1}}]}
         if ruta == "PAG1_77/insights":
-            return {"data": [{"name": "post_impressions_unique", "values": [{"value": 210}]}]}
+            return {"data": [{"name": "post_total_media_view_unique", "values": [{"value": 210}]}]}
         if ruta == "PAG1_77/comments":
             return {"data": [{"message": "Cien"}]}
         if ruta == "act_99/ads":
@@ -68,6 +68,8 @@ def _meta_falsa(llamadas: list):
                               "campaign": {"id": "C1", "name": "Prueba diciembre", "objective": "OUTCOME_TRAFFIC"},
                               "adset": {"id": "S1", "name": "Dueños de tienda"},
                               "creative": {"effective_instagram_media_id": "M1"}}]}
+        if ruta == "act_99/insights" and params.get("date_preset") == "last_7d":
+            return {"data": [{"ad_id": "AD1", "reach": "9000", "frequency": "1.4"}]}
         if ruta == "act_99/insights":
             return {"data": [
                 {"ad_id": "AD1", "date_start": "2026-12-19", "spend": "120.50", "impressions": "8000", "reach": "6000",
@@ -110,6 +112,8 @@ def test_lee_meta_y_cruza_con_el_sitio(meta, buzon):  # noqa: F811
     assert pubs["M2"]["tipo"] == "Carrusel" and pubs["M2"]["comentarios_cien"] == 0
     assert pubs["M2"]["visitas_perfil"] == 7  # siguió con la métrica que Meta sí acepta
     assert pubs["PAG1_77"]["red"] == "facebook" and pubs["PAG1_77"]["comentarios_cien"] == 1
+    assert pubs["PAG1_77"]["alcance"] == 210
+    assert bd.consultar("SELECT frecuencia_7d FROM meta_anuncios WHERE id = 'AD1'")[0]["frecuencia_7d"] == 1.4
     dia = {(f["anuncio"], f["dia"]): f for f in bd.consultar("SELECT * FROM meta_anuncios_dia")}
     assert dia[("AD1", "2026-12-19")]["gasto"] == 120.5 and dia[("AD1", "2026-12-19")]["vistas_destino"] == 70
     assert bd.consultar("SELECT seguidores FROM meta_cuenta_dia WHERE red='instagram' AND dia='2026-12-20'")[0][
