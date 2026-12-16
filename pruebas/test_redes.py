@@ -179,3 +179,24 @@ def test_reporte_diario_sale_una_vez(meta, buzon):  # noqa: F811
     reporte = [c for c in buzon if "reporte del 20/12" in c["texto"]]
     assert len(reporte) == 1 and reporte[0]["para"] == correos.AVISOS
     assert "Últimos 7 días" in reporte[0]["texto"] and "/admin/redes" in reporte[0]["texto"]
+
+
+def test_marcar_escaneo_hecho_por_mensaje(meta, cliente):  # noqa: F811
+    bd = embudo.bd()
+    redes.sincronizar(bd, AHORA)
+    lead = bd.crear(dict(nombre="Caro", correo="caro@example.com", tienda="caro.mx", url="https://caro.mx", puntaje=48,
+                         visitante="dueno", origen="Directo"))
+    bd.ejecutar("UPDATE leads SET fecha = ? WHERE folio = ?", ("2026-12-20T16:00:00+00:00", lead["folio"]))
+    antes = redes.resumen(bd, 7, AHORA)
+    assert antes["escaneos"] == 0
+    assert cliente.post("/admin/redes/marcar", data={"folio": lead["folio"], "publicacion": "M1"}).status_code == 401
+    r = cliente.post("/admin/redes/marcar", data={"folio": lead["folio"], "publicacion": "M1"}, headers=ADMIN)
+    assert r.status_code == 302 and "msg=" in r.headers["Location"]
+    despues = redes.resumen(bd, 7, AHORA)
+    m1 = next(p for p in despues["publicaciones"] if p["id"] == "M1")
+    assert despues["escaneos"] == 1 and m1["escaneos"] == 1
+    assert despues["recientes"][0]["marcado"] and "por mensaje" in despues["recientes"][0]["origen"]
+    cliente.post("/admin/redes/marcar", data={"folio": lead["folio"], "publicacion": "quitar"}, headers=ADMIN)
+    assert redes.resumen(bd, 7, AHORA)["escaneos"] == 0
+    assert not redes.marcar(bd, "NOEXISTE", None)
+

@@ -58,6 +58,9 @@
   .desliza { overflow-x: auto; }
   svg { display: block; width: 100%; min-width: 620px; height: auto; margin-top: 8px; }
   .golpe { fill: transparent; } .golpe:hover + .barra, .barra:hover { fill: var(--grana2); }
+  .marcar { display: flex; gap: 6px; align-items: center; margin: 0; }
+  .marcar select { font: inherit; font-size: 12px; max-width: 280px; padding: 3px 4px; border: 1px solid var(--linea); border-radius: 6px; background: #fff; }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   code { background: var(--arena); border-radius: 6px; padding: 2px 6px; font-size: 12px; word-break: break-all; }
   @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rejilla { grid-template-columns: minmax(0, 1fr); } .paso { grid-template-columns: 130px 1fr 90px; } }
 </style>
@@ -191,6 +194,29 @@
         <td class="num">{{ r.pesos(a.costo_visita) if a.costo_visita else '—' }}</td><td class="num">{{ r.pesos(a.costo_escaneo) if a.costo_escaneo else '—' }}</td>
       </tr>{% endfor %}</tbody>
     </table></div>{% else %}<p class="vacio">Sin anuncios en el periodo.</p>{% endif %}
+  </section>
+
+  <section class="tarjeta" aria-labelledby="t-mensajes">
+    <h2 id="t-mensajes">Escaneos que llegaron por mensaje</h2>
+    <p class="sub">Si alguien te mandó sus datos por mensaje y tú escaneaste su tienda, el sistema lo ve como visita directa. Márcalo aquí para que cuente para Instagram y, si la sabes, para su publicación.</p>
+    {% if r.recientes %}<div class="tabla"><table>
+      <thead><tr><th>Escaneo</th><th>Tienda</th><th>De dónde vino</th><th>Marcar</th></tr></thead>
+      <tbody>{% for l in r.recientes %}<tr>
+        <td class="gris">{{ l.dia }}<br>{{ l.folio }}{% if l.pagado %} <span class="chip activo">Pagó</span>{% endif %}</td>
+        <td>{{ l.tienda }}</td>
+        <td>{{ l.origen }}</td>
+        <td>{% if l.automatico %}<span class="gris">Ya se sabe por su liga</span>{% else %}
+          <form method="post" action="/admin/redes/marcar" class="marcar">
+            <input type="hidden" name="folio" value="{{ l.folio }}"><input type="hidden" name="dias" value="{{ r.dias }}">
+            <label class="oculto" for="m-{{ l.folio }}">De qué publicación vino {{ l.folio }}</label>
+            <select id="m-{{ l.folio }}" name="publicacion">
+              {% for valor, texto in r.opciones %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
+              {% if l.marcado %}<option value="quitar">No vino por mensaje</option>{% endif %}
+            </select>
+            <button class="copiar" type="submit">{{ 'Cambiar' if l.marcado else 'Marcar' }}</button>
+          </form>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="vacio">Sin escaneos en el periodo.</p>{% endif %}
   </section>
 
   <section class="tarjeta" aria-labelledby="t-como">

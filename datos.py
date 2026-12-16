@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS meta_sincronizaciones (
   id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, ok INTEGER NOT NULL, segundos REAL, detalle TEXT
 );
 CREATE TABLE IF NOT EXISTS reportes_diarios (dia TEXT PRIMARY KEY, mandado_en TEXT NOT NULL);
+-- Escaneos que el dueño hizo por alguien que le escribió por mensaje: de qué red y publicación vinieron.
+CREATE TABLE IF NOT EXISTS meta_atribuciones (folio TEXT PRIMARY KEY, red TEXT NOT NULL, publicacion TEXT, fecha TEXT);
 """
 COLUMNAS_VISITA = ["fecha", "visitante", "sesion", "tipo", "ruta", "folio", "fuente", "medio", "referente",
                    "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",

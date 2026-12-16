@@ -498,7 +498,8 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
 
     visitas = bd.consultar("SELECT fecha, visitante, sesion, fuente, utm_campaign, utm_content FROM visitas "
                            "WHERE tipo = 'persona' AND fecha >= ? ORDER BY fecha", (desde,))
-    leads = bd.consultar("SELECT folio, fecha, visitante, origen, pagado_en FROM leads WHERE fecha >= ?", (desde,))
+    leads = bd.consultar("SELECT folio, fecha, visitante, origen, pagado_en, tienda FROM leads WHERE fecha >= ?",
+                         (desde,))
     # El escaneo se le cuenta a la última publicación o anuncio por el que llegó esa persona antes de escanear.
     quienes = sorted({l["visitante"] for l in leads if l["visitante"]})
     toques: dict = defaultdict(list)
@@ -507,8 +508,13 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
         for v in bd.consultar(f"SELECT fecha, visitante, fuente, utm_content FROM visitas WHERE tipo = 'persona' AND "
                               f"visitante IN ({','.join('?' * len(grupo))}) ORDER BY fecha", grupo):
             toques[v["visitante"]].append(v)
+    marcados = {m["folio"]: m for m in bd.consultar("SELECT * FROM meta_atribuciones")}
     atribuidos = []
     for l in leads:
+        if l["folio"] in marcados:  # lo escaneó el dueño por alguien que le escribió: manda lo que marcó
+            m = marcados[l["folio"]]
+            atribuidos.append(dict(l, anuncio=None, publicacion=m.get("publicacion"), red=m["red"], marcado=True))
+            continue
         antes = [v for v in toques.get(l["visitante"], []) if v["fecha"] <= l["fecha"]]
         marcadas = [v for v in antes if destino(v) != (None, None)]
         ultimo = (marcadas or [None])[-1]
@@ -516,7 +522,8 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
         red = (l.get("origen") or "").split(" · ")[0]
         if red not in REDES and ultimo:
             red = ultimo.get("fuente")
-        atribuidos.append(dict(l, anuncio=anuncio, publicacion=publicacion, red=red if red in REDES else None))
+        atribuidos.append(dict(l, anuncio=anuncio, publicacion=publicacion, red=red if red in REDES else None,
+                               marcado=False))
 
     # Por anuncio
     por_anuncio: dict = defaultdict(lambda: defaultdict(float))
@@ -632,13 +639,53 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
                             alcance=sum(f.get("alcance") or 0 for f in filas if f["dia"] >= desde_dia.isoformat()),
                             clics_sitio=sum(f.get("clics_sitio") or 0 for f in filas if f["dia"] >= desde_dia.isoformat()))
 
+    # Los últimos escaneos, para marcar los que llegaron por mensaje (el sistema los ve como visita directa).
+    nombres = {p["id"]: f"{'IG' if p['red'] == 'instagram' else 'FB'} {p['tipo']} {p['dia']}" for p in filas_pubs}
+    recientes = []
+    for l in sorted(atribuidos, key=lambda x: x["fecha"], reverse=True)[:12]:
+        if l["marcado"]:
+            texto = f"{l['red']} por mensaje" + (f", {nombres.get(l['publicacion'], 'publicación')}" if l["publicacion"]
+                                                 else "")
+        elif l["anuncio"]:
+            texto = f"Anuncio «{(anuncios.get(l['anuncio']) or {}).get('nombre') or l['anuncio']}»"
+        elif l["publicacion"]:
+            texto = nombres.get(l["publicacion"], "Publicación")
+        else:
+            texto = l["red"] or (l.get("origen") or "Sin dato")
+        recientes.append(dict(folio=l["folio"], tienda=l.get("tienda") or "", pagado=bool(l["pagado_en"]),
+                              dia=datos.a_fecha(l["fecha"]).astimezone(MEXICO).strftime("%d/%m %H:%M"),
+                              origen=texto, marcado=l["marcado"], automatico=bool(l["anuncio"] or l["publicacion"] or
+                                                                                 l["red"]) and not l["marcado"]))
+    opciones = [("", "Instagram por mensaje, sin saber de qué publicación")] + \
+        [(p["id"], f"{nombres[p['id']]}: {p['texto_corto'][:50]}") for p in filas_pubs]
+
     ultima = ultima_lectura(bd)
     alertas = _alertas(filas_anuncios, filas_pubs, ultima, ahora)
     return dict(dias=dias, desde=desde_dia.isoformat(), configurado=configurado(), ultima=ultima,
                 hace=_hace(ultima, ahora), kpis=kpis, embudo=embudo_, serie=serie, publicaciones=filas_pubs,
                 anuncios=filas_anuncios, cuentas=cuentas, alertas=alertas, gasto=gasto, escaneos=len(esc_redes),
                 pagos=pagos_redes, visitas=len(visitantes_redes), cien=cien, impresiones=impresiones,
-                conversaciones=conversaciones, clics=clics, interacciones=interacciones, pesos=_pesos, etiquetas_anuncio=ETIQUETAS_ANUNCIO)
+                conversaciones=conversaciones, clics=clics, interacciones=interacciones, recientes=recientes,
+                opciones=opciones, pesos=_pesos, etiquetas_anuncio=ETIQUETAS_ANUNCIO)
+
+
+def marcar(bd: datos.Base, folio: str, publicacion: str | None, quitar: bool = False) -> bool:
+    """El dueño escaneó por alguien que le escribió por mensaje: cuenta para la red (y la publicación, si la sabe)."""
+    folio = (folio or "").strip().upper()
+    if not bd.obtener(folio):
+        return False
+    if quitar:
+        bd.ejecutar("DELETE FROM meta_atribuciones WHERE folio = ?", (folio,))
+        return True
+    red = "Instagram"
+    if publicacion:
+        fila = bd.consultar("SELECT red FROM meta_publicaciones WHERE id = ?", (publicacion,))
+        if not fila:
+            return False
+        red = "Facebook" if fila[0]["red"] == "facebook" else "Instagram"
+    bd.guardar("meta_atribuciones", dict(folio=folio, red=red, publicacion=publicacion or None, fecha=_iso(_ahora())),
+               ("folio",))
+    return True
 
 
 def _redondo(n: float) -> float:

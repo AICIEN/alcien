@@ -843,6 +843,20 @@ def admin_redes_actualizar():
     return redirect("/admin/redes?msg=" + quote("Leyendo Meta: en un minuto se ven los números nuevos."))
 
 
+@app.post("/admin/redes/marcar")
+def admin_redes_marcar():
+    denegado = _admin_denegado()
+    if denegado:
+        return denegado
+    folio, publicacion = request.form.get("folio", ""), request.form.get("publicacion", "")
+    ok = redes.marcar(embudo.bd(), folio, None if publicacion in ("", "quitar") else publicacion,
+                      quitar=publicacion == "quitar")
+    dias = request.form.get("dias", "7")
+    texto = (f"Listo: el escaneo {folio.upper()} ya cuenta para redes." if publicacion != "quitar" else
+             f"Listo: el escaneo {folio.upper()} ya no cuenta como mensaje.") if ok else "No encontré ese escaneo."
+    return redirect(f"/admin/redes?dias={dias if dias in ('1', '7', '14', '30', '90') else '7'}&msg=" + quote(texto))
+
+
 @app.get("/admin/redes/publicaciones.csv")
 def admin_redes_csv():
     denegado = _admin_denegado()
