@@ -464,6 +464,15 @@ def procesar(ahora: datetime | None = None) -> int:
 _hilo: threading.Thread | None = None
 
 
+def _espera() -> float:
+    """Segundos hasta la siguiente revisión, sin pasarse de la hora del reporte diario: así sale en punto."""
+    try:
+        import redes
+        return max(1.0, min(float(cfg.intervalo), redes.segundos_para_reporte() + 0.5))
+    except Exception:  # noqa: BLE001
+        return float(cfg.intervalo)
+
+
 def iniciar_tareas() -> None:
     """Arranca el revisor de recordatorios (lo llama gunicorn en cada proceso; un candado evita que choquen)."""
     global _hilo
@@ -481,18 +490,18 @@ def iniciar_tareas() -> None:
                     except BlockingIOError:
                         pass  # otro proceso está revisando
                     else:
+                        try:  # primero el reporte de las 9:00, para que salga en punto; luego Meta cada 10 min
+                            import redes
+                            redes.tal_vez_reporte(bd())
+                            redes.tal_vez_sincronizar(bd())
+                        except Exception:
+                            log.exception("falló la lectura de redes o el reporte diario")
                         n = procesar()
                         if n:
                             log.info("recordatorios: %d correos", n)
-                        try:  # Meta (Instagram, Facebook, anuncios) cada 10 min y el reporte de la mañana
-                            import redes
-                            redes.tal_vez_sincronizar(bd())
-                            redes.tal_vez_reporte(bd())
-                        except Exception:
-                            log.exception("falló la lectura de redes o el reporte diario")
             except Exception:
                 log.exception("falló la revisión de recordatorios")
-            time.sleep(cfg.intervalo)
+            time.sleep(_espera())
 
     _hilo = threading.Thread(target=ciclo, daemon=True, name="recordatorios")
     _hilo.start()

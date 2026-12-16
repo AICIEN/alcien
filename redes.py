@@ -48,11 +48,16 @@ IG_ID = os.environ.get("META_IG_ID", "").strip()
 PAGINA_ID = os.environ.get("META_PAGE_ID", "").strip()
 CUENTA_ADS = os.environ.get("META_AD_ACCOUNT", "").strip()
 INTERVALO = max(300, int(os.environ.get("META_INTERVALO", "") or 600))
-HORA_REPORTE = int(os.environ.get("ESCANER_HORA_REPORTE", "") or 8)
+HORA_REPORTE = int(os.environ.get("ESCANER_HORA_REPORTE", "") or 9)
 
 CIEN = re.compile(r"\bcien\b", re.I)
 # Códigos con los que Meta pide esperar (límite de llamadas): se deja de pedir hasta la siguiente vuelta.
 LIMITE = {4, 17, 32, 613, 80000, 80001, 80002, 80003, 80004, 80005, 80006, 80008, 80014}
+# Meta dice en cada respuesta qué parte de su límite por hora ya se usó (en %). Arriba de FRENO_API la lectura se corta,
+# y arriba de 50% las lecturas se espacian (ver pausa()).
+FRENO_API = 90
+_CABECERAS_USO = ("x-app-usage", "x-ad-account-usage", "x-business-use-case-usage", "x-fb-ads-insights-throttle")
+_uso = {"pct": 0.0, "espera": 0}
 CAMPOS_IG = ("id,caption,media_type,media_product_type,permalink,timestamp,thumbnail_url,media_url,"
              "like_count,comments_count,shortcode")
 METRICAS_IG = ["reach", "views", "likes", "comments", "shares", "saved", "total_interactions"]
@@ -96,6 +101,29 @@ def configurado() -> bool:
 
 # ---------- la API de Meta ----------
 
+def _anotar_uso(cabeceras) -> None:
+    """Guarda el porcentaje más alto que reportan las cabeceras de uso de Meta y los minutos que pide esperar."""
+    if not cabeceras:
+        return
+    for nombre in _CABECERAS_USO:
+        try:
+            dato = json.loads(cabeceras.get(nombre) or "null")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(dato, dict) and nombre == "x-business-use-case-usage":  # {cuenta: [{tipo, call_count, ...}]}
+            filas = [f for lista in dato.values() if isinstance(lista, list) for f in lista]
+        else:
+            filas = [dato]
+        for f in filas:
+            if not isinstance(f, dict):
+                continue
+            for clave in ("call_count", "total_cputime", "total_time", "acc_id_util_pct", "app_id_util_pct"):
+                if isinstance(f.get(clave), (int, float)):
+                    _uso["pct"] = max(_uso["pct"], float(f[clave]))
+            if isinstance(f.get("estimated_time_to_regain_access"), (int, float)):
+                _uso["espera"] = max(_uso["espera"], int(f["estimated_time_to_regain_access"]))
+
+
 def _pedir(ruta: str, token: str | None = None, **params) -> dict:
     """GET a la API Graph. `ruta` puede ser la liga `next` de una página de resultados (ya trae la llave)."""
     if ruta.startswith("https://"):
@@ -104,10 +132,14 @@ def _pedir(ruta: str, token: str | None = None, **params) -> dict:
         params = {k: (json.dumps(v) if isinstance(v, (dict, list)) else v) for k, v in params.items() if v is not None}
         params["access_token"] = token or TOKEN
         url = f"{API}/{VERSION}/{ruta.lstrip('/')}?{urlencode(params)}"
+    if _uso["pct"] >= FRENO_API:  # cerca del límite: mejor esperar a la siguiente lectura que agotarlo
+        raise ErrorMeta(f"Meta va al {_uso['pct']:.0f}% de su límite de llamadas por hora: la lectura se detiene", 4)
     try:
         with urlopen(Request(url, headers={"User-Agent": "alcien-panel/1"}), timeout=40) as r:
+            _anotar_uso(r.headers)
             return json.loads(r.read() or b"{}")
     except HTTPError as e:
+        _anotar_uso(e.headers)
         try:
             error = json.loads(e.read() or b"{}").get("error") or {}
         except ValueError:
@@ -424,10 +456,13 @@ def sincronizar(bd: datos.Base, ahora: datetime | None = None) -> dict:
     with candado:
         ahora, inicio = ahora or _ahora(), time.monotonic()
         partes, errores = [], []
+        _uso.update(pct=0.0, espera=0)
         try:
             a = activos()
         except ErrorMeta as e:
             a, errores = {}, [f"llave: {e}"]
+            if e.codigo in LIMITE:
+                _uso["pct"] = max(_uso["pct"], 100.0)
         pasos = [("Instagram", a.get("ig") and (lambda: sincronizar_instagram(bd, a["ig"], ahora))),
                  ("cuenta de Instagram", a.get("ig") and (lambda: sincronizar_cuenta_ig(bd, a["ig"], ahora))),
                  ("Facebook", a.get("pagina") and (lambda: sincronizar_facebook(bd, a["pagina"], a.get("token_pagina"),
@@ -442,17 +477,19 @@ def sincronizar(bd: datos.Base, ahora: datetime | None = None) -> dict:
             except ErrorMeta as e:
                 errores.append(f"{nombre}: {e}")
                 if e.codigo in LIMITE:
+                    _uso["pct"] = max(_uso["pct"], 100.0)
                     break
             except Exception as e:  # un dato raro no debe tumbar las demás partes
                 log.exception("redes: falló %s", nombre)
                 errores.append(f"{nombre}: {e.__class__.__name__}")
         detalle = "; ".join(errores + partes)[:900]
-        bd.ejecutar("INSERT INTO meta_sincronizaciones (fecha, ok, segundos, detalle) VALUES (?, ?, ?, ?)",
-                    (_iso(ahora), 0 if errores else 1, round(time.monotonic() - inicio, 1), detalle))
+        bd.ejecutar("INSERT INTO meta_sincronizaciones (fecha, ok, segundos, detalle, uso_api, espera_api) "
+                    "VALUES (?, ?, ?, ?, ?, ?)", (_iso(ahora), 0 if errores else 1, round(time.monotonic() - inicio, 1),
+                                                  detalle, round(_uso["pct"], 1), _uso["espera"]))
         bd.ejecutar("DELETE FROM meta_sincronizaciones WHERE id <= (SELECT MAX(id) - 3000 FROM meta_sincronizaciones)")
         if errores:
             log.warning("redes: lectura con errores: %s", "; ".join(errores)[:500])
-        return dict(ok=not errores, detalle=detalle)
+        return dict(ok=not errores, detalle=detalle, uso_api=round(_uso["pct"], 1))
 
 
 def ultima_lectura(bd: datos.Base) -> dict | None:
@@ -465,10 +502,33 @@ def tal_vez_sincronizar(bd: datos.Base, ahora: datetime | None = None, cada: int
         return False
     ahora = ahora or _ahora()
     ultima = ultima_lectura(bd)
-    if ultima and (ahora - datos.a_fecha(ultima["fecha"])).total_seconds() < (cada or INTERVALO):
+    if ultima and (ahora - datos.a_fecha(ultima["fecha"])).total_seconds() < pausa(ultima, cada or INTERVALO):
         return False
     sincronizar(bd, ahora)
     return True
+
+
+def pausa(ultima: dict | None, base: int = INTERVALO) -> int:
+    """Segundos entre lecturas: más si Meta se acerca a su límite por hora o pidió esperar."""
+    if not ultima:
+        return base
+    uso = ultima.get("uso_api") or 0
+    if uso >= FRENO_API:
+        base = max(base, 3600)
+    elif uso >= 75:
+        base = max(base, 3 * INTERVALO)
+    elif uso >= 50:
+        base = max(base, 2 * INTERVALO)
+    return max(base, 60 * (ultima.get("espera_api") or 0))
+
+
+def segundos_para_reporte(ahora: datetime | None = None) -> float:
+    """Cuánto falta para la siguiente hora del reporte diario (en punto, hora del centro de México)."""
+    local = (ahora or _ahora()).astimezone(MEXICO)
+    cita = local.replace(hour=HORA_REPORTE, minute=0, second=0, microsecond=0)
+    if cita <= local:
+        cita += timedelta(days=1)
+    return (cita - local).total_seconds()
 
 
 # ---------- el cruce: publicaciones, anuncios, visitas, escaneos y pagos ----------
@@ -501,10 +561,12 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
     ahora = ahora or _ahora()
     hoy = ahora.astimezone(MEXICO).date()
     desde_dia = hoy - timedelta(days=dias - 1)
-    desde = _iso(_inicio(desde_dia))
-    pubs = bd.consultar("SELECT * FROM meta_publicaciones ORDER BY fecha DESC")
+    desde, hasta = _iso(_inicio(desde_dia)), _iso(ahora)
+    pubs = [p for p in bd.consultar("SELECT * FROM meta_publicaciones ORDER BY fecha DESC")
+            if (p.get("fecha") or "") <= hasta]
     anuncios = {a["id"]: a for a in bd.consultar("SELECT * FROM meta_anuncios")}
-    resultados = bd.consultar("SELECT * FROM meta_anuncios_dia WHERE dia >= ?", (desde_dia.isoformat(),))
+    resultados = bd.consultar("SELECT * FROM meta_anuncios_dia WHERE dia >= ? AND dia <= ?",
+                              (desde_dia.isoformat(), hoy.isoformat()))
     por_clave = {}
     for p in pubs:
         por_clave[p["id"]] = p["id"]
@@ -518,9 +580,9 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
         return None, por_clave.get(c)
 
     visitas = bd.consultar("SELECT fecha, visitante, sesion, fuente, utm_campaign, utm_content FROM visitas "
-                           "WHERE tipo = 'persona' AND fecha >= ? ORDER BY fecha", (desde,))
-    leads = bd.consultar("SELECT folio, fecha, visitante, origen, pagado_en, tienda FROM leads WHERE fecha >= ?",
-                         (desde,))
+                           "WHERE tipo = 'persona' AND fecha >= ? AND fecha <= ? ORDER BY fecha", (desde, hasta))
+    leads = bd.consultar("SELECT folio, fecha, visitante, origen, pagado_en, tienda FROM leads WHERE fecha >= ? AND "
+                         "fecha <= ?", (desde, hasta))
     # El escaneo se le cuenta a la última publicación o anuncio por el que llegó esa persona antes de escanear.
     quienes = sorted({l["visitante"] for l in leads if l["visitante"]})
     toques: dict = defaultdict(list)
@@ -601,8 +663,14 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
         pagos_ = sum(1 for l in esc if l["pagado_en"])
         serie = fotos.get(p["id"], [])
         base = next((f["comentarios_cien"] for f in reversed(serie) if f["dia"] < desde_dia.isoformat()), None)
+        # Si hay fotos de días posteriores, el periodo ya cerró: cuenta lo que había al final de su último día.
+        if any(f["dia"] > hoy.isoformat() for f in serie):
+            total = next((f["comentarios_cien"] for f in reversed(serie) if f["dia"] <= hoy.isoformat()
+                          and f["comentarios_cien"] is not None), 0)
+        else:
+            total = p.get("comentarios_cien") or 0
         nueva = (p.get("fecha") or "") >= (desde or "")
-        cien_periodo = (p.get("comentarios_cien") or 0) - (0 if nueva or base is None else base or 0)
+        cien_periodo = (total or 0) - (0 if nueva or base is None else base or 0)
         filas_pubs.append(dict(
             p, dia=(datos.a_fecha(p["fecha"]).astimezone(MEXICO).strftime("%d/%m") if p.get("fecha") else ""),
             texto_corto=re.sub(r"\s+", " ", (p.get("texto") or "")).strip()[:90], gasto=gasto,
@@ -654,12 +722,13 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
 
     cuentas = {}
     for red in ("instagram", "facebook"):
-        filas = bd.consultar("SELECT * FROM meta_cuenta_dia WHERE red = ? AND dia >= ? ORDER BY dia",
-                             (red, (desde_dia - timedelta(days=1)).isoformat()))
+        filas = bd.consultar("SELECT * FROM meta_cuenta_dia WHERE red = ? AND dia >= ? AND dia <= ? ORDER BY dia",
+                             (red, (desde_dia - timedelta(days=1)).isoformat(), hoy.isoformat()))
         con = [f for f in filas if f.get("seguidores") is not None]
         cuentas[red] = dict(seguidores=con[-1]["seguidores"] if con else None,
                             cambio=(con[-1]["seguidores"] - con[0]["seguidores"]) if len(con) > 1 else None,
                             alcance=sum(f.get("alcance") or 0 for f in filas if f["dia"] >= desde_dia.isoformat()),
+                            vistas=sum(f.get("vistas") or 0 for f in filas if f["dia"] >= desde_dia.isoformat()),
                             clics_sitio=sum(f.get("clics_sitio") or 0 for f in filas if f["dia"] >= desde_dia.isoformat()))
 
     # Los últimos escaneos, para marcar los que llegaron por mensaje (el sistema los ve como visita directa).
@@ -795,10 +864,24 @@ def _alertas(anuncios: list[dict], pubs: list[dict], ultima: dict | None, ahora:
 
 # ---------- reporte diario por correo ----------
 
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre")
+DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
+def _fecha_larga(d: date, semana: bool = False) -> str:
+    texto = f"{d.day} de {MESES[d.month - 1]}"
+    return f"{DIAS_SEMANA[d.weekday()]} {texto}" if semana else texto
+
+
+def _plural(n: int, uno: str, varios: str) -> str:
+    return f"{n:,} {uno if n == 1 else varios}"
+
+
 def tal_vez_reporte(bd: datos.Base, ahora: datetime | None = None) -> bool:
-    """Una vez al día, después de HORA_REPORTE (hora del centro de México): el resumen de ayer al dueño."""
+    """Una vez al día, a HORA_REPORTE en punto (hora del centro de México): el reporte de una página al dueño."""
     import correos
-    if not correos.configurado() or not correos.AVISOS:
+    if not correos.configurado() or not correos.destinatarios_reporte():
         return False
     ahora = ahora or _ahora()
     local = ahora.astimezone(MEXICO)
@@ -809,7 +892,7 @@ def tal_vez_reporte(bd: datos.Base, ahora: datetime | None = None) -> bool:
         return False
     try:
         if configurado():
-            tal_vez_sincronizar(bd, ahora, cada=300)
+            tal_vez_sincronizar(bd, ahora, cada=300)  # datos de hace menos de 5 minutos; una lectura tarda segundos
         mandar_reporte(bd, ahora)
     except Exception:
         bd.ejecutar("DELETE FROM reportes_diarios WHERE dia = ?", (dia,))
@@ -817,41 +900,188 @@ def tal_vez_reporte(bd: datos.Base, ahora: datetime | None = None) -> bool:
     return True
 
 
-def mandar_reporte(bd: datos.Base, ahora: datetime | None = None) -> None:
-    import embudo
-    ahora = ahora or _ahora()
-    ayer_fin = _inicio(ahora.astimezone(MEXICO).date())  # medianoche de hoy: el reporte cubre hasta ayer
-    r1 = resumen(bd, 1, ayer_fin - timedelta(seconds=1), precio=embudo.cfg.precio)
-    r7 = resumen(bd, 7, ayer_fin - timedelta(seconds=1), precio=embudo.cfg.precio)
-    fecha = (ayer_fin - timedelta(days=1)).strftime("%d/%m")
+def _resultado(a: dict, cien_de: dict) -> tuple[int, tuple[str, str], str]:
+    """Lo que busca cada anuncio según su campaña: cuántos, cómo se dice (uno, varios) y si es «cada uno» o «cada una»."""
+    if a["objetivo_meta"] == "OUTCOME_ENGAGEMENT":
+        if cien_de.get(a["publicacion"]):
+            return cien_de[a["publicacion"]], ("comentario CIEN", "comentarios CIEN"), "cada uno"
+        return a["interacciones"], ("interacción", "interacciones"), "cada una"
+    if a["visitas"]:
+        return a["visitas"], ("visita al sitio", "visitas al sitio"), "cada una"
+    return a["clics_liga"], ("clic a la liga", "clics a la liga"), "cada uno"
 
-    def linea(r):
-        return (f"gasto {_pesos(r['gasto'])}, {r['impresiones']:,} impresiones, {r['cien']} comentarios CIEN, "
-                f"{r['visitas']} visitas desde redes, {r['escaneos']} escaneos, {r['pagos']} reportes pagados y "
-                f"costo por escaneo de {_pesos(_div(r['gasto'], r['escaneos']))}")
-    parrafos = [f"Ayer ({fecha}): {linea(r1)}.", f"Últimos 7 días: {linea(r7)}."]
-    activos_ = [a for a in r7["anuncios"] if a["gasto"]]
-    if activos_:
-        mejor = min(activos_, key=lambda a: (a["costo_escaneo"] or 1e9, a["costo_visita"] or 1e9))
-        parrafos.append(f"Mejor anuncio de la semana: «{mejor['nombre']}», {_pesos(mejor['gasto'])} de gasto, "
-                        f"{mejor['visitas']} visitas y {mejor['escaneos']} escaneos.")
-    if r7["publicaciones"]:
-        top = max(r7["publicaciones"], key=lambda p: (p["escaneos"], p["cien_periodo"], p["visitas"]))
-        if top["escaneos"] or top["cien_periodo"] or top["visitas"]:
-            parrafos.append(f"Publicación que más jaló en 7 días: la del {top['dia']} ({top['tipo']}), "
-                            f"{top['cien_periodo']} CIEN, {top['visitas']} visitas, {top['escaneos']} escaneos.")
-    if r1["alertas"]:
-        parrafos.append("Para revisar: " + " ".join(r1["alertas"][:5]))
-    seg = r7["cuentas"].get("instagram") or {}
-    if seg.get("seguidores") is not None:
-        cambio = f" ({'+' if (seg.get('cambio') or 0) >= 0 else ''}{seg.get('cambio') or 0} en 7 días)"
-        parrafos.append(f"Seguidores en Instagram: {seg['seguidores']:,}{cambio}.")
+
+def datos_reporte(bd: datos.Base, ahora: datetime | None = None, precio: int = 199) -> dict:
+    """El reporte de una página: lo acumulado desde que arrancaron los anuncios, ayer, el ranking y el uso de la API."""
+    import campanas
+    ahora = ahora or _ahora()
+    hoy = ahora.astimezone(MEXICO).date()
+    ayer = hoy - timedelta(days=1)
+    primero = bd.consultar("SELECT MIN(dia) AS dia FROM meta_anuncios_dia WHERE gasto > 0")[0]["dia"]
+    inicio = min(date.fromisoformat(primero), hoy) if primero else hoy
+    r_ayer = resumen(bd, 1, _inicio(hoy) - timedelta(seconds=1), precio=precio)
+    r_acum = resumen(bd, (hoy - inicio).days + 1, ahora, precio=precio)
+
+    def sitio(desde: datetime, hasta: datetime) -> dict:  # todo el sitio, venga de donde venga la gente
+        rango = (_iso(desde), _iso(hasta))
+
+        def cuenta(sql: str) -> int:
+            return bd.consultar(sql, rango)[0]["n"]
+        pagos_ = cuenta("SELECT COUNT(*) AS n FROM leads WHERE pagado_en >= ? AND pagado_en <= ?")
+        return dict(escaneos=cuenta("SELECT COUNT(*) AS n FROM leads WHERE fecha >= ? AND fecha <= ?"), pagos=pagos_,
+                    ingresos=pagos_ * precio,
+                    visitantes=cuenta("SELECT COUNT(DISTINCT visitante) AS n FROM visitas WHERE tipo = 'persona' "
+                                      "AND fecha >= ? AND fecha <= ?"))
+    s_ayer, s_acum = sitio(_inicio(ayer), _inicio(hoy) - timedelta(seconds=1)), sitio(_inicio(inicio), ahora)
+
+    def ig(r: dict) -> dict:
+        return r["cuentas"].get("instagram") or {}
+
+    def con_redes(total: int, de_redes: int) -> str:
+        return f"{total:,}" + (f" ({de_redes:,} de redes)" if de_redes else "")
+
+    def seguidores(r: dict) -> str:
+        cambio = ig(r).get("cambio")
+        return "—" if cambio is None else f"{'+' if cambio >= 0 else ''}{cambio:,}"
+
+    filas = (
+        ("Gasto en anuncios", lambda r, s: _pesos(r["gasto"])),
+        ("Impresiones de los anuncios", lambda r, s: f"{r['impresiones']:,}"),
+        ("Vistas en Instagram (toda la cuenta)", lambda r, s: f"{ig(r).get('vistas') or 0:,}"),
+        ("Clics a la liga", lambda r, s: f"{r['clics']:,}" + (f" ({_pct(r['clics'], r['impresiones'])})"
+                                                              if r["impresiones"] else "")),
+        ("Costo por clic", lambda r, s: _pesos(_div(r["gasto"], r["clics"]))),
+        ("Comentarios CIEN (cada uno recibe su mensaje)", lambda r, s: f"{r['cien']:,}"),
+        ("Conversaciones por mensaje desde anuncios", lambda r, s: f"{r['conversaciones']:,}"),
+        ("Visitas al sitio (personas)", lambda r, s: con_redes(s["visitantes"], r["visitas"])),
+        ("Escaneos completados", lambda r, s: con_redes(s["escaneos"], r["escaneos"])),
+        ("Órdenes (reportes pagados)", lambda r, s: con_redes(s["pagos"], r["pagos"])),
+        ("Ingresos", lambda r, s: _pesos(s["ingresos"])),
+        ("Costo por escaneo que llegó de redes", lambda r, s: _pesos(_div(r["gasto"], r["escaneos"]))),
+        ("Seguidores nuevos en Instagram", lambda r, s: seguidores(r)),
+    )
+    kpis = [dict(etiqueta=e, ayer=f(r_ayer, s_ayer), acum=f(r_acum, s_acum)) for e, f in filas]
+
+    # Cómo va la campaña contra el plan (campanas.py) y el límite de gasto de la cuenta
+    plan_ini, plan_fin = (campanas._fecha(x).astimezone(MEXICO).date() for x in (campanas.INICIO, campanas.FIN))
+    total_dias, dia_n = (plan_fin - plan_ini).days + 1, (hoy - plan_ini).days + 1
+    tope, gasto = campanas.TOPE_PESOS, r_acum["gasto"]
+    activos_ = sum(1 for a in r_acum["anuncios"] if a["estado"] == "ACTIVE")
+    if dia_n < 1:
+        estado = f"Los anuncios arrancan el {_fecha_larga(plan_ini)}."
+    elif dia_n > total_dias:
+        estado = f"Los anuncios terminaron el {_fecha_larga(plan_fin)}: gastaron {_pesos(gasto)} de {_pesos(tope)}."
+    else:
+        estado = (f"Día {dia_n} de {total_dias} de anuncios: van {_pesos(gasto)} de {_pesos(tope)} ({_pct(gasto, tope)}) "
+                  f"y {_plural(activos_, 'anuncio activo', 'anuncios activos')}.")
+    ritmo = None
+    horas = (ahora - campanas._fecha(campanas.INICIO)).total_seconds() / 3600
+    if gasto and horas >= 24 and 1 <= dia_n <= total_dias:
+        por_dia = gasto * 24 / horas
+        llega = hoy + timedelta(days=int(max(tope - gasto, 0) / por_dia))
+        ritmo = (f"Promedio de {_pesos(por_dia)} al día: a este ritmo el límite de {_pesos(tope)} se alcanza alrededor del "
+                 f"{_fecha_larga(llega)}." if llega < plan_fin else
+                 f"Promedio de {_pesos(por_dia)} al día: a este ritmo el dinero alcanza hasta el cierre, el "
+                 f"{_fecha_larga(plan_fin)}.")
+
+    # Ranking: dentro de cada campaña, primero lo que trae escaneos y pagos; luego lo que menos cuesta su resultado
+    cien_de = {p["id"]: p["cien_periodo"] for p in r_acum["publicaciones"]}
+    grupos: dict = defaultdict(list)
+    for a in r_acum["anuncios"]:
+        n, nombres, cada = _resultado(a, cien_de)
+        costo = _div(a["gasto"], n)
+        detalle = [f"{_pesos(a['gasto'])} de gasto", f"{a['impresiones']:,} impresiones"]
+        if a["impresiones"]:
+            detalle.append(f"{a['ctr']} de clics")
+        if a["escaneos"]:
+            detalle.append(_plural(a["escaneos"], "escaneo", "escaneos"))
+        if a["pagos"]:
+            detalle.append(_plural(a["pagos"], "pago", "pagos"))
+        grupos[a["campana"] or "Sin campaña"].append(dict(
+            a, corto=re.sub(r"^AC\d+\s+", "", a["nombre"]), costo_resultado=costo,
+            resultado_txt=_plural(n, *nombres), costo_txt=f"{_pesos(costo)} {cada}" if costo is not None else "sin gasto aún",
+            detalle=", ".join(detalle)))
+    ranking = [dict(campana=c, anuncios=sorted(g, key=lambda f: (-f["escaneos"], -f["pagos"],
+                                                                 f["costo_resultado"] or 1e9, -f["gasto"])))
+               for c, g in sorted(grupos.items())]
+    con_escaneos = [f for g in ranking for f in g["anuncios"] if f["escaneos"]]
+    if con_escaneos:
+        mejor = min(con_escaneos, key=lambda f: (f["costo_escaneo"] or 1e9, -f["escaneos"]))
+        veredicto = (f"El mejor anuncio hasta hoy es «{mejor['nombre']}»: "
+                     f"{_plural(mejor['escaneos'], 'escaneo', 'escaneos')} a {_pesos(mejor['costo_escaneo'])} cada uno.")
+    elif ranking:
+        veredicto = ("Todavía ningún anuncio trae escaneos. Mientras tanto, cada campaña va ordenada por lo que le cuesta "
+                     "lo que busca: visitas al sitio o comentarios CIEN.")
+    else:
+        veredicto = "No hubo anuncios activos ni con gasto en este periodo."
+
+    # Publicaciones que más jalaron (lo orgánico y lo pagado juntos)
+    top = sorted((p for p in r_acum["publicaciones"] if p["escaneos"] or p["cien_periodo"] or p["visitas"]),
+                 key=lambda p: (-p["escaneos"], -p["cien_periodo"], -p["visitas"], -(p.get("vistas") or 0)))[:3]
+    publicaciones = []
+    for p in top:
+        partes = [f"{p['cien_periodo']:,} CIEN" if p["cien_periodo"] else "",
+                  _plural(p["visitas"], "visita", "visitas") if p["visitas"] else "",
+                  _plural(p["escaneos"], "escaneo", "escaneos") if p["escaneos"] else "",
+                  f"{p['vistas']:,} vistas en total" if p.get("vistas") else ""]
+        nombre = (f"{p.get('tipo') or 'Publicación'} del {p['dia']}" if p["red"] == "instagram"
+                  else f"Publicación de Facebook del {p['dia']}")
+        publicaciones.append(dict(nombre=nombre, liga=p.get("liga"), detalle=", ".join(x for x in partes if x)))
+
+    uso = bd.consultar("SELECT MAX(uso_api) AS pct, COUNT(*) AS n FROM meta_sincronizaciones WHERE fecha >= ?",
+                       (_iso(ahora - timedelta(days=1)),))[0]
+    pie = []
+    if r_acum["ultima"]:
+        leido = datos.a_fecha(r_acum["ultima"]["fecha"]).astimezone(MEXICO)
+        pie.append(f"Datos de Meta leídos a las {leido:%H:%M} (hora del centro de México). Meta puede ajustar un poco las "
+                   "cifras de los últimos días.")
+    if uso["n"]:
+        pie.append(f"Uso de la API de Meta en las últimas 24 horas: máximo {uso['pct'] or 0:.0f}% de su límite por hora, en "
+                   f"{uso['n']} lecturas. Arriba de 50% el panel espacía sus lecturas y arriba de 90% las detiene.")
+    pie.append(f"Reporte automático de todos los días a las {HORA_REPORTE}:00.")
+    return dict(titulo=f"Reporte del {_fecha_larga(hoy, semana=True)}", fecha_corta=_fecha_larga(hoy),
+                inicio=_fecha_larga(inicio), estado=estado, ritmo=ritmo, kpis=kpis,
+                embudo=[dict(e, n_txt=f"{e['n']:,}") for e in r_acum["embudo"]], ranking=ranking, veredicto=veredicto,
+                publicaciones=publicaciones, alertas=r_acum["alertas"][:5], pie=pie, gasto=gasto,
+                escaneos=s_acum["escaneos"], ordenes=s_acum["pagos"], uso_api=uso["pct"] or 0, tablero=None)
+
+
+def texto_reporte(d: dict) -> str:
+    """La versión en texto del reporte (para los lectores de correo que no muestran HTML)."""
+    lineas = [d["titulo"], "", d["estado"] + (f" {d['ritmo']}" if d["ritmo"] else ""), ""]
+    lineas += [f"{k['etiqueta']}: {k['acum']} desde el {d['inicio']}, {k['ayer']} ayer." for k in d["kpis"]]
+    lineas += ["", f"Del anuncio a la venta, desde el {d['inicio']}"]
+    lineas += [f"{e['etiqueta']}: {e['n_txt']}" + (f" ({e['pct']} del paso anterior)" if e["pct"] else "")
+               for e in d["embudo"]]
+    lineas += ["", "Ranking de anuncios", d["veredicto"]]
+    for g in d["ranking"]:
+        lineas += ["", g["campana"]]
+        lineas += [f"{i}. {a['corto']}: {a['resultado_txt']}, {a['costo_txt']}. {a['detalle']}."
+                   for i, a in enumerate(g["anuncios"], 1)]
+    if d["publicaciones"]:
+        lineas += ["", "Publicaciones que más jalaron"] + [f"{p['nombre']}: {p['detalle']}." for p in d["publicaciones"]]
+    if d["alertas"]:
+        lineas += ["", "Para revisar"] + [f"- {a}" for a in d["alertas"]]
+    lineas += [""] + d["pie"]
+    if d.get("tablero"):
+        lineas += ["", f"Tablero: {d['tablero']}"]
+    return "\n".join(lineas)
+
+
+def mandar_reporte(bd: datos.Base, ahora: datetime | None = None, asunto_previo: str = "") -> list[str]:
+    """Arma el reporte y lo manda a correos.destinatarios_reporte(). Regresa a quién le llegó."""
+    import correos
+    import embudo
+    d = datos_reporte(bd, ahora, precio=embudo.cfg.precio)
     base = embudo.url_base()
-    botones = [{"etiqueta": "Ver el tablero", "liga": f"{base}/admin/redes", "principal": True}] \
-        if base.startswith("https://") else []
-    embudo._al_dueno(f"{embudo.cfg.marca}: {r1['escaneos']} escaneos y {_pesos(r1['gasto'])} de gasto ayer ({fecha})",
-                     f"Redes y anuncios: reporte del {fecha}", parrafos, botones, None)
-    log.info("reporte diario de redes mandado (%s)", fecha)
+    d["tablero"] = f"{base}/admin/redes" if base.startswith("https://") else None
+    asunto = (f"{asunto_previo}{embudo.cfg.marca}, {d['fecha_corta']}: {_pesos(d['gasto'])} en anuncios, "
+              f"{_plural(d['escaneos'], 'escaneo', 'escaneos')} y {_plural(d['ordenes'], 'orden', 'órdenes')} "
+              f"desde el {d['inicio']}")
+    html = correos.html_reporte(marca=embudo.cfg.marca, d=d, **embudo._identidad())
+    hechos = correos.repartir(correos.destinatarios_reporte(), asunto, texto_reporte(d), html, marca=embudo.cfg.marca)
+    log.info("reporte diario mandado a %d direcciones", len(hechos))
+    return hechos
 
 
 def csv_publicaciones(r: dict) -> str:

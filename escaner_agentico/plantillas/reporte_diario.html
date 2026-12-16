@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>{{ d.titulo }}</title></head>
+<body style="margin:0;padding:0;background:{{ P.fondo }};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:{{ P.tinta }}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{{ P.fondo }}">{{ d.estado }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{{ P.fondo }}">
+<tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-radius:16px;border:1px solid {{ P.linea }};border-top:5px solid {{ P.grana }}">
+
+  <tr><td style="padding:20px 24px 0">
+    {% if logo_url %}<a href="{{ sitio or '#' }}" style="text-decoration:none"><img src="{{ logo_url }}" width="150" height="24" alt="{{ marca }}" style="display:block;border:0;width:150px;height:24px;font-weight:800;font-size:18px;color:{{ P.tinta }}"></a>
+    {% else %}<div style="font-weight:800;font-size:18px">{{ marca }}</div>{% endif %}
+  </td></tr>
+
+  <tr><td style="padding:16px 24px 0">
+    <h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;letter-spacing:-0.01em">{{ d.titulo }}</h1>
+    <p style="margin:0;font-size:15px;line-height:1.55">{{ d.estado }}{% if d.ritmo %} {{ d.ritmo }}{% endif %}</p>
+  </td></tr>
+
+  <tr><td style="padding:18px 24px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;line-height:1.35">
+      <tr>
+        <td style="padding:0 0 6px"></td>
+        <td align="right" valign="bottom" style="padding:0 0 6px 8px;font-size:12px;color:{{ P.suave }}">Ayer</td>
+        <td align="right" valign="bottom" style="padding:0 0 6px 12px;font-size:12px;color:{{ P.suave }}">Desde el {{ d.inicio }}</td>
+      </tr>
+      {% for k in d.kpis %}
+      <tr>
+        <td style="padding:8px 0;border-top:1px solid {{ P.arena }}">{{ k.etiqueta }}</td>
+        <td align="right" style="padding:8px 0 8px 8px;border-top:1px solid {{ P.arena }};color:{{ P.suave }};white-space:nowrap">{{ k.ayer }}</td>
+        <td align="right" style="padding:8px 0 8px 12px;border-top:1px solid {{ P.arena }};font-weight:700;white-space:nowrap">{{ k.acum }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </td></tr>
+
+  <tr><td style="padding:26px 24px 0">
+    <h2 style="margin:0 0 8px;font-size:17px;line-height:1.3">Del anuncio a la venta</h2>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;line-height:1.35">
+      {% for e in d.embudo %}
+      <tr>
+        <td style="padding:7px 0;border-top:1px solid {{ P.arena }}">{{ e.etiqueta }}</td>
+        <td align="right" style="padding:7px 0 7px 8px;border-top:1px solid {{ P.arena }};font-weight:700;white-space:nowrap">{{ e.n_txt }}</td>
+        <td align="right" style="padding:7px 0 7px 12px;border-top:1px solid {{ P.arena }};font-size:12px;color:{{ P.suave }};white-space:nowrap">{% if e.pct %}{{ e.pct }} del paso anterior{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </td></tr>
+
+  <tr><td style="padding:26px 24px 0">
+    <h2 style="margin:0 0 6px;font-size:17px;line-height:1.3">Ranking de anuncios</h2>
+    <p style="margin:0;font-size:14px;line-height:1.5">{{ d.veredicto }}</p>
+    {% for g in d.ranking %}
+    <div style="margin:16px 0 2px;font-size:13px;font-weight:700;color:{{ P.suave }}">{{ g.campana }}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;line-height:1.4">
+      {% for a in g.anuncios %}
+      <tr>
+        <td valign="top" style="padding:8px 8px 8px 0;border-top:1px solid {{ P.arena }};width:18px;font-weight:800;color:{{ P.grana if loop.first else P.suave }}">{{ loop.index }}</td>
+        <td valign="top" style="padding:8px 0;border-top:1px solid {{ P.arena }}"><div style="font-weight:600">{{ a.corto }}</div><div style="font-size:12px;color:{{ P.suave }}">{{ a.detalle }}</div></td>
+        <td valign="top" align="right" style="padding:8px 0 8px 10px;border-top:1px solid {{ P.arena }};white-space:nowrap"><div style="font-weight:700">{{ a.resultado_txt }}</div><div style="font-size:12px;color:{{ P.suave }}">{{ a.costo_txt }}</div></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endfor %}
+  </td></tr>
+
+  {% if d.publicaciones %}
+  <tr><td style="padding:26px 24px 0">
+    <h2 style="margin:0 0 8px;font-size:17px;line-height:1.3">Publicaciones que más jalaron</h2>
+    {% for p in d.publicaciones %}
+    <p style="margin:0 0 6px;font-size:14px;line-height:1.5">{% if p.liga %}<a href="{{ p.liga }}" style="color:{{ P.grana }};font-weight:600">{{ p.nombre }}</a>{% else %}<b>{{ p.nombre }}</b>{% endif %}: {{ p.detalle }}</p>
+    {% endfor %}
+  </td></tr>
+  {% endif %}
+
+  {% if d.alertas %}
+  <tr><td style="padding:26px 24px 0">
+    <h2 style="margin:0 0 8px;font-size:17px;line-height:1.3">Para revisar</h2>
+    {% for a in d.alertas %}
+    <p style="margin:0 0 8px;padding-left:10px;border-left:3px solid {{ P.cempa }};font-size:14px;line-height:1.5">{{ a }}</p>
+    {% endfor %}
+  </td></tr>
+  {% endif %}
+
+  <tr><td style="padding:24px 24px 22px">
+    {% if d.tablero %}<p style="margin:0 0 16px"><a href="{{ d.tablero }}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:{{ P.grana }};color:#ffffff;font-weight:700;font-size:15px;text-decoration:none">Ver el tablero</a></p>{% endif %}
+    {% for linea in d.pie %}<p style="margin:0 0 4px;font-size:12px;line-height:1.55;color:#7a756b">{{ linea }}</p>{% endfor %}
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

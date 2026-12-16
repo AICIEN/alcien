@@ -89,7 +89,8 @@ CREATE TABLE IF NOT EXISTS meta_cuenta_dia (
   visitas_perfil INTEGER, clics_sitio INTEGER, interacciones INTEGER, actualizado TEXT, PRIMARY KEY (red, dia)
 );
 CREATE TABLE IF NOT EXISTS meta_sincronizaciones (
-  id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, ok INTEGER NOT NULL, segundos REAL, detalle TEXT
+  id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, ok INTEGER NOT NULL, segundos REAL, detalle TEXT, uso_api REAL,
+  espera_api INTEGER
 );
 CREATE TABLE IF NOT EXISTS reportes_diarios (dia TEXT PRIMARY KEY, mandado_en TEXT NOT NULL);
 -- Tareas de Meta que corren una vez al día (por ejemplo, volver a pedir 28 días de anuncios).
@@ -132,7 +133,9 @@ class Base:
                         pass  # otro proceso de gunicorn la agregó al mismo tiempo
             # Columnas que llegaron después a las tablas de Meta.
             for tabla, columna, tipo in (("meta_anuncios", "frecuencia_7d", "REAL"), ("meta_anuncios", "alcance_7d", "INTEGER"),
-                                         ("meta_anuncios_dia", "acciones", "TEXT")):
+                                         ("meta_anuncios_dia", "acciones", "TEXT"),
+                                         ("meta_sincronizaciones", "uso_api", "REAL"),
+                                         ("meta_sincronizaciones", "espera_api", "INTEGER")):
                 if columna not in {r["name"] for r in c.execute(f"PRAGMA table_info({tabla})")}:
                     try:
                         c.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")

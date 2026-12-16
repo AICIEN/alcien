@@ -72,7 +72,7 @@
       <h1>Redes y anuncios</h1>
       <p class="estado">
         {% if not r.configurado %}<b class="mal">Meta sin conectar</b>
-        {% elif r.ultima %}Meta leído {{ r.hace }}: <b class="{{ 'ok' if r.ultima.ok else 'mal' }}">{{ 'sin errores' if r.ultima.ok else 'con errores' }}</b>{% else %}Esperando la primera lectura de Meta{% endif %}.
+        {% elif r.ultima %}Meta leído {{ r.hace }}: <b class="{{ 'ok' if r.ultima.ok else 'mal' }}">{{ 'sin errores' if r.ultima.ok else 'con errores' }}</b>{% if r.ultima.uso_api is not none %}, con {{ '%.0f' % r.ultima.uso_api }}% del límite de la API por hora{% endif %}{% else %}Esperando la primera lectura de Meta{% endif %}.
         El sitio (visitas, escaneos y pagos) se ve al momento. La página se recarga sola cada minuto.
       </p>
     </div>

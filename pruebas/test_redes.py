@@ -173,16 +173,112 @@ def test_un_error_de_meta_queda_anotado_sin_la_llave(buzon, monkeypatch):  # noq
     assert redes.tal_vez_sincronizar(embudo.bd(), AHORA + timedelta(minutes=5)) is False  # espera su turno
 
 
-def test_reporte_diario_sale_una_vez(meta, buzon):  # noqa: F811
+def test_reporte_diario_sale_una_vez_a_las_nueve_en_punto(meta, buzon):  # noqa: F811
     bd = embudo.bd()
-    temprano = datetime(2026, 12, 21, 13, 0, tzinfo=timezone.utc)  # 7:00 en CDMX: todavía no
+    temprano = datetime(2026, 12, 21, 14, 59, tzinfo=timezone.utc)  # 8:59 en CDMX: todavía no
     assert redes.tal_vez_reporte(bd, temprano) is False
-    ocho = datetime(2026, 12, 21, 14, 5, tzinfo=timezone.utc)
-    assert redes.tal_vez_reporte(bd, ocho) is True
-    assert redes.tal_vez_reporte(bd, ocho + timedelta(hours=2)) is False
-    reporte = [c for c in buzon if "reporte del 20/12" in c["texto"]]
+    assert redes.segundos_para_reporte(temprano) == 60  # el ciclo de tareas despierta justo a las 9:00
+    nueve = datetime(2026, 12, 21, 15, 0, 2, tzinfo=timezone.utc)
+    assert redes.tal_vez_reporte(bd, nueve) is True
+    assert redes.segundos_para_reporte(nueve) == 24 * 3600 - 2
+    assert redes.tal_vez_reporte(bd, nueve + timedelta(hours=2)) is False
+    reporte = [c for c in buzon if c["asunto"].startswith("Al Cien, 21 de diciembre:")]
     assert len(reporte) == 1 and reporte[0]["para"] == correos.AVISOS
-    assert "Últimos 7 días" in reporte[0]["texto"] and "/admin/redes" in reporte[0]["texto"]
+    texto, html = reporte[0]["texto"], reporte[0]["html"]
+    assert "desde el 19 de diciembre" in reporte[0]["asunto"]  # el primer día con gasto en anuncios
+    assert "Ranking de anuncios" in texto and "Reel CIEN tráfico" in texto and "/admin/redes" in texto
+    assert "Escaneos completados" in texto and "Órdenes (reportes pagados)" in texto and "Uso de la API de Meta" in texto
+    assert "Ranking de anuncios" in html and "·" not in html and "Ver el tablero" in html
+
+
+def test_reporte_llega_a_las_dos_cuentas(meta, buzon, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(correos, "USUARIO", "david@aicien.test")
+    monkeypatch.setattr(correos, "REMITENTE", "david@aicien.test")
+    bd = embudo.bd()
+    redes.sincronizar(bd, AHORA)
+    assert redes.mandar_reporte(bd, AHORA + timedelta(hours=21)) == ["dueno@gmail.com", "david@aicien.test"]
+    llegaron = {c["para"]: c for c in buzon if " en anuncios, " in c["asunto"]}
+    assert llegaron["david@aicien.test"].get("bandeja")  # a la cuenta que manda, directo a su bandeja (IMAP)
+    assert not llegaron["dueno@gmail.com"].get("bandeja")  # al Gmail personal, por SMTP
+    monkeypatch.setenv("ESCANER_CORREO_REPORTE", "otra@example.com, otra@example.com")
+    assert correos.destinatarios_reporte() == ["otra@example.com"]
+
+
+def test_a_mi_bandeja_deja_el_correo_por_imap(monkeypatch):
+    monkeypatch.setattr(correos, "USUARIO", "david@aicien.test")
+    monkeypatch.setattr(correos, "REMITENTE", "david@aicien.test")
+    monkeypatch.setattr(correos, "CLAVE", "clavedeaplicacion")
+    pasos = []
+
+    class ImapFalso:
+        def __init__(self, host, puerto, ssl_context=None, timeout=None):
+            pasos.append(("abre", host, puerto))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *error):
+            return False
+
+        def login(self, usuario, clave):
+            pasos.append(("entra", usuario))
+
+        def append(self, buzon, banderas, fecha, mensaje):
+            pasos.append(("deja", buzon, banderas, mensaje))
+            return "OK", [b"[APPENDUID 1 2]"]
+    monkeypatch.setattr(correos.imaplib, "IMAP4_SSL", ImapFalso)
+    correos.a_mi_bandeja("Reporte del día", "texto", "<p>hola</p>")
+    assert pasos[0] == ("abre", "imap.gmail.com", 993) and pasos[1] == ("entra", "david@aicien.test")
+    assert pasos[2][1] == "INBOX" and pasos[2][2] is None  # sin marca de leído
+    assert b"Subject: Reporte del" in pasos[2][3] and b"Date: " in pasos[2][3]
+    assert correos.es_mi_buzon(" David@aicien.test") and not correos.es_mi_buzon("dueno@gmail.com")
+
+
+def test_uso_de_la_api_espacia_y_detiene_las_lecturas(meta, monkeypatch):
+    monkeypatch.setitem(redes._uso, "pct", 0.0)
+    redes._anotar_uso({
+        "x-app-usage": '{"call_count": 12, "total_cputime": 3, "total_time": 5}',
+        "x-business-use-case-usage": '{"1527": [{"type": "ads_insights", "call_count": 61, "total_cputime": 4, '
+                                     '"total_time": 9, "estimated_time_to_regain_access": 0}]}',
+        "x-fb-ads-insights-throttle": '{"app_id_util_pct": 0.5, "acc_id_util_pct": 2}'})
+    assert redes._uso["pct"] == 61
+    bd = embudo.bd()
+    redes.sincronizar(bd, AHORA)  # cada lectura empieza de cero
+    assert redes.ultima_lectura(bd)["uso_api"] == 0
+    assert redes.pausa({"uso_api": 30}) == redes.INTERVALO
+    assert redes.pausa({"uso_api": 60}) == 2 * redes.INTERVALO
+    assert redes.pausa({"uso_api": 80}) == 3 * redes.INTERVALO
+    assert redes.pausa({"uso_api": 100}) == 3600
+    assert redes.pausa({"uso_api": 10, "espera_api": 45}) == 45 * 60
+    falsa = redes._pedir
+
+    def con_limite(ruta, token=None, **params):
+        if ruta == "act_99/ads":
+            raise redes.ErrorMeta("(#80004) There have been too many calls to this ad-account", 80004)
+        return falsa(ruta, token=token, **params)
+    monkeypatch.setattr(redes, "_pedir", con_limite)
+    redes.sincronizar(bd, AHORA + timedelta(hours=2))
+    assert redes.ultima_lectura(bd)["uso_api"] == 100  # Meta dijo «límite»: la siguiente espera una hora
+    assert redes.tal_vez_sincronizar(bd, AHORA + timedelta(hours=2, minutes=30)) is False
+    assert redes.tal_vez_sincronizar(bd, AHORA + timedelta(hours=3, minutes=1)) is True
+
+
+def test_freno_antes_de_llamar_a_meta(monkeypatch):
+    monkeypatch.setitem(redes._uso, "pct", 95.0)
+    with pytest.raises(redes.ErrorMeta) as error:
+        redes._pedir("me", token="x")  # ni siquiera sale a la red
+    assert error.value.codigo in redes.LIMITE
+
+
+def test_un_dia_cerrado_no_cuenta_lo_que_paso_despues(meta):
+    bd = embudo.bd()
+    redes.sincronizar(bd, AHORA)
+    lead = bd.crear(dict(nombre="Ana", correo="ana@example.com", tienda="ana.mx", url="https://ana.mx", puntaje=50,
+                         visitante="v9", origen="Instagram"))
+    bd.ejecutar("UPDATE leads SET fecha = ? WHERE folio = ?", ("2026-12-21T16:00:00+00:00", lead["folio"]))
+    ayer = redes.resumen(bd, 1, datetime(2026, 12, 21, 5, 59, 59, tzinfo=timezone.utc))  # 20 dic, 23:59:59 en CDMX
+    hoy = redes.resumen(bd, 1, datetime(2026, 12, 21, 18, 0, tzinfo=timezone.utc))
+    assert ayer["escaneos"] == 0 and hoy["escaneos"] == 1
 
 
 def test_marcar_escaneo_hecho_por_mensaje(meta, cliente):  # noqa: F811

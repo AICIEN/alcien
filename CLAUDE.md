@@ -31,8 +31,13 @@ la encuentren, la entiendan y le compren. Este repo es la app web: landing, esc�
   recordatorios lee la API de Meta con `META_TOKEN` (usuario del sistema, sin caducidad); sin la variable no corre. Solo
   cuenta los comentarios que dicen CIEN: no guarda textos ni usuarios. `/admin/redes` cruza cada publicación y cada
   anuncio con las visitas, los escaneos y los pagos del sitio por `utm_content` (anuncios: `{{ad.id}}`; mensaje de
-  «Comenta CIEN» de cada publicación: su código). A las 8 (`ESCANER_HORA_REPORTE`) manda el reporte del día anterior a
-  `ESCANER_CORREO_AVISOS`. Si Meta cambia el nombre de una métrica, `metricas()` sigue con las que sí acepta.
+  «Comenta CIEN» de cada publicación: su código). A las 9:00 en punto (`ESCANER_HORA_REPORTE`; el ciclo de tareas despierta justo a esa hora) manda el
+  reporte de una página: lo acumulado desde el primer día con gasto, ayer, el embudo, el ranking de anuncios por campaña
+  y el uso de la API. Va a `ESCANER_CORREO_REPORTE` (por defecto, `ESCANER_CORREO_AVISOS` y la cuenta que manda); a la
+  cuenta que manda se le deja directo en su bandeja por IMAP, porque Gmail esconde en Enviados lo que se manda a sí
+  misma. Cada lectura guarda cuánto del límite por hora de la API usó Meta (`uso_api`): arriba de 50% las lecturas se
+  espacian, arriba de 90% se cortan, y el botón «Actualizar» del tablero respeta lo mismo. Si Meta cambia el nombre de
+  una métrica, `metricas()` sigue con las que sí acepta.
 - `campanas.py`: las campañas de Meta escritas como datos (`PLAN`: campañas, conjuntos, públicos con los
   identificadores de la API, presupuesto diario y las publicaciones de Instagram que se promueven). Se corre en local con
   `railway run -s web -- python campanas.py plan|crear|estado|pausar|presupuesto|activar --pagar`. Todo nace en pausa
@@ -86,7 +91,7 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
    - Opcionales: `ESCANER_SIMULTANEOS` (escaneos a la vez por proceso, 4) y `ESCANER_CORREO_SEGURIDAD`.
    - Meta: `META_TOKEN` (la pone el dueño) y `META_AD_ACCOUNT=act_1527115569270906` (la cuenta «Al Cien anuncios» del
      portafolio; la cuenta personal 588952673671577 no se usa). Opcionales: `META_IG_ID`, `META_PAGE_ID` (si faltan se
-     descubren con la llave), `META_VERSION` (v27.0), `META_INTERVALO` (600 s) y `ESCANER_HORA_REPORTE` (8).
+     descubren con la llave), `META_VERSION` (v27.0), `META_INTERVALO` (600 s), `ESCANER_HORA_REPORTE` (9) y `ESCANER_CORREO_REPORTE` (a quién va el reporte diario).
    - Correo: `ESCANER_SMTP_USUARIO` (david@aicien.com.mx), `ESCANER_SMTP_CLAVE` (contraseña de aplicación; la pone el dueño) y `ESCANER_SMTP_REMITENTE` (hola@aicien.com.mx, alias que ve el cliente; antes agrégalo en Gmail, Configuración, Cuentas, Enviar como). `ESCANER_CORREO_AVISOS` (avisos al dueño) va al Gmail personal: si fuera la misma cuenta que manda, Gmail los deja solo en Enviados.
    - Stripe: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` (las pone el dueño). Webhook en Stripe:
      `https://<dominio>/stripe/webhook`, eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`.

@@ -837,8 +837,13 @@ def admin_redes_actualizar():
     if not redes.configurado():
         return redirect("/admin/redes?msg=" + quote("Falta META_TOKEN en Railway: sin la llave no se puede leer Meta."))
     ultima = redes.ultima_lectura(embudo.bd())
-    if ultima and (datetime.now(timezone.utc) - a_fecha(ultima["fecha"])).total_seconds() < 60:
+    hace = (datetime.now(timezone.utc) - a_fecha(ultima["fecha"])).total_seconds() if ultima else None
+    if hace is not None and hace < 60:
         return redirect("/admin/redes?msg=" + quote("Se leyó hace menos de un minuto."))
+    if hace is not None and (ultima.get("uso_api") or 0) >= 50 and hace < redes.pausa(ultima):
+        faltan = max(1, round((redes.pausa(ultima) - hace) / 60))  # cerca del límite de Meta: no se fuerza otra lectura
+        return redirect("/admin/redes?msg=" + quote(f"Meta va al {ultima['uso_api']:.0f}% de su límite de llamadas por "
+                                                    f"hora: la siguiente lectura sale sola en {faltan} min."))
     threading.Thread(target=redes.sincronizar, args=(embudo.bd(),), daemon=True).start()
     return redirect("/admin/redes?msg=" + quote("Leyendo Meta: en un minuto se ven los números nuevos."))
 

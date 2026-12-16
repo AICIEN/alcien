@@ -58,6 +58,12 @@ def buzon(tmp_path, monkeypatch):
         enviados.append(dict(para=para, asunto=asunto, texto=texto, html=html or "", responder_a=responder_a,
                              adjuntos=adjuntos or []))
     monkeypatch.setattr(correos, "enviar", falso)
+
+    def bandeja(asunto, texto, html=None, marca=""):  # la copia que va directo a la bandeja de la cuenta que manda
+        enviados.append(dict(para=correos.USUARIO, asunto=asunto, texto=texto, html=html or "", responder_a=None,
+                             adjuntos=[], bandeja=True))
+    monkeypatch.setattr(correos, "a_mi_bandeja", bandeja)
+    monkeypatch.delenv("ESCANER_CORREO_REPORTE", raising=False)
     return enviados
 
 
