@@ -762,6 +762,7 @@ def _alertas(anuncios: list[dict], pubs: list[dict], ultima: dict | None, ahora:
         alertas.append(f"La última lectura de Meta tuvo errores: {ultima['detalle'][:300]}")
     elif (ahora - datos.a_fecha(ultima["fecha"])).total_seconds() > 3 * INTERVALO:
         alertas.append("Los datos de Meta llevan más de una hora sin actualizarse.")
+    cien_de = {p["id"]: p["cien_periodo"] for p in pubs}
     for a in anuncios:
         if a["estado"] != "ACTIVE":
             continue
@@ -771,9 +772,15 @@ def _alertas(anuncios: list[dict], pubs: list[dict], ultima: dict | None, ahora:
         if a["objetivo_meta"] == "OUTCOME_TRAFFIC" and a["impresiones"] >= 1500 and a["clics_liga"] / a["impresiones"] < 0.005:
             alertas.append(f"«{a['nombre']}»: CTR de {a['ctr']} con {a['impresiones']:,} impresiones. Está abajo de "
                            "0.5%: prueba otro video o texto.")
-        if a["gasto"] >= 50 and a["costo_vista_destino"] and a["costo_vista_destino"] > 18:
-            alertas.append(f"«{a['nombre']}»: cada visita a la página le cuesta {_pesos(a['costo_vista_destino'])}. "
+        # Sin el píxel, Meta no reporta visitas a la página: entonces cuentan las que midió el sitio.
+        costo_visita = a["costo_vista_destino"] or a["costo_visita"]
+        if a["gasto"] >= 50 and costo_visita and costo_visita > 18:
+            alertas.append(f"«{a['nombre']}»: cada visita a la página le cuesta {_pesos(costo_visita)}. "
                            "La meta es menos de $12.")
+        cien = cien_de.get(a["publicacion"], 0)
+        if a["objetivo_meta"] == "OUTCOME_ENGAGEMENT" and a["gasto"] >= 100 and cien * 100 / a["gasto"] < 3:
+            alertas.append(f"«{a['nombre']}»: {cien} comentarios CIEN con {_pesos(a['gasto'])}. La meta es al menos 3 "
+                           "por cada $100: cambia la publicación o el público.")
         if a["gasto"] >= 150 and not a["visitas"] and a["objetivo_meta"] == "OUTCOME_TRAFFIC":
             alertas.append(f"«{a['nombre']}»: lleva {_pesos(a['gasto'])} y no ha traído visitas al sitio. Revisa la "
                            "liga y sus etiquetas.")

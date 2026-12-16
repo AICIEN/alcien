@@ -204,3 +204,19 @@ def test_marcar_escaneo_hecho_por_mensaje(meta, cliente):  # noqa: F811
     assert redes.resumen(bd, 7, AHORA)["escaneos"] == 0
     assert not redes.marcar(bd, "NOEXISTE", None)
 
+
+
+def test_alertas_sin_pixel_y_comentarios_cien(monkeypatch):
+    monkeypatch.setattr(redes, "TOKEN", "llave-de-prueba")
+    base = dict(estado="ACTIVE", frecuencia_7d=1.0, impresiones=1000, clics_liga=20, ctr="2.0%", visitas=3, escaneos=1,
+                costo_vista_destino=None)
+    trafico = dict(base, nombre="Tráfico", objetivo_meta="OUTCOME_TRAFFIC", gasto=90.0, costo_visita=30.0,
+                   publicacion="M1")
+    comentarios = dict(base, nombre="Comentarios", objetivo_meta="OUTCOME_ENGAGEMENT", gasto=200.0, costo_visita=None,
+                       publicacion="M2")
+    pubs = [dict(id="M2", red="instagram", cien_periodo=4, visitas=1, dia="17/12")]
+    alertas = redes._alertas([trafico, comentarios], pubs, None, AHORA)
+    assert any(a.startswith("«Tráfico»: cada visita a la página") for a in alertas)  # sin píxel cuenta el sitio
+    assert any(a.startswith("«Comentarios»: 4 comentarios CIEN") for a in alertas)  # 2 por cada $100: abajo de 3
+    pubs[0]["cien_periodo"] = 6
+    assert not any("comentarios CIEN con" in a for a in redes._alertas([comentarios], pubs, None, AHORA))
