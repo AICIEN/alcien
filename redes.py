@@ -878,6 +878,15 @@ def _plural(n: int, uno: str, varios: str) -> str:
     return f"{n:,} {uno if n == 1 else varios}"
 
 
+def _costo(gasto: float, n) -> float | None:
+    """Lo que costó cada uno. Sin gasto reportado todavía, no hay costo que mostrar."""
+    return _div(gasto, n) if gasto else None
+
+
+def _con_extra(valor: str, extra: str) -> str:
+    return f"{valor} ({extra})" if extra else valor
+
+
 def tal_vez_reporte(bd: datos.Base, ahora: datetime | None = None) -> bool:
     """Una vez al día, a HORA_REPORTE en punto (hora del centro de México): el reporte de una página al dueño."""
     import correos
@@ -937,8 +946,8 @@ def datos_reporte(bd: datos.Base, ahora: datetime | None = None, precio: int = 1
     def ig(r: dict) -> dict:
         return r["cuentas"].get("instagram") or {}
 
-    def con_redes(total: int, de_redes: int) -> str:
-        return f"{total:,}" + (f" ({de_redes:,} de redes)" if de_redes else "")
+    def con_redes(total: int, de_redes: int) -> tuple[str, str]:
+        return f"{total:,}", f"{de_redes:,} de redes" if de_redes else ""
 
     def seguidores(r: dict) -> str:
         cambio = ig(r).get("cambio")
@@ -946,21 +955,25 @@ def datos_reporte(bd: datos.Base, ahora: datetime | None = None, precio: int = 1
 
     filas = (
         ("Gasto en anuncios", lambda r, s: _pesos(r["gasto"])),
-        ("Impresiones de los anuncios", lambda r, s: f"{r['impresiones']:,}"),
-        ("Vistas en Instagram (toda la cuenta)", lambda r, s: f"{ig(r).get('vistas') or 0:,}"),
-        ("Clics a la liga", lambda r, s: f"{r['clics']:,}" + (f" ({_pct(r['clics'], r['impresiones'])})"
-                                                              if r["impresiones"] else "")),
-        ("Costo por clic", lambda r, s: _pesos(_div(r["gasto"], r["clics"]))),
-        ("Comentarios CIEN (cada uno recibe su mensaje)", lambda r, s: f"{r['cien']:,}"),
-        ("Conversaciones por mensaje desde anuncios", lambda r, s: f"{r['conversaciones']:,}"),
-        ("Visitas al sitio (personas)", lambda r, s: con_redes(s["visitantes"], r["visitas"])),
+        ("Impresiones de anuncios", lambda r, s: f"{r['impresiones']:,}"),
+        ("Vistas en Instagram", lambda r, s: f"{ig(r).get('vistas') or 0:,}"),
+        ("Clics a la liga", lambda r, s: (f"{r['clics']:,}", f"{_pct(r['clics'], r['impresiones'])} de impresiones"
+                                          if r["impresiones"] else "")),
+        ("Costo por clic", lambda r, s: _pesos(_costo(r["gasto"], r["clics"]))),
+        ("Comentarios CIEN", lambda r, s: f"{r['cien']:,}"),
+        ("Conversaciones desde anuncios", lambda r, s: f"{r['conversaciones']:,}"),
+        ("Visitas al sitio", lambda r, s: con_redes(s["visitantes"], r["visitas"])),
         ("Escaneos completados", lambda r, s: con_redes(s["escaneos"], r["escaneos"])),
-        ("Órdenes (reportes pagados)", lambda r, s: con_redes(s["pagos"], r["pagos"])),
+        ("Órdenes pagadas", lambda r, s: con_redes(s["pagos"], r["pagos"])),
         ("Ingresos", lambda r, s: _pesos(s["ingresos"])),
-        ("Costo por escaneo que llegó de redes", lambda r, s: _pesos(_div(r["gasto"], r["escaneos"]))),
+        ("Costo por escaneo de redes", lambda r, s: _pesos(_costo(r["gasto"], r["escaneos"]))),
         ("Seguidores nuevos en Instagram", lambda r, s: seguidores(r)),
     )
-    kpis = [dict(etiqueta=e, ayer=f(r_ayer, s_ayer), acum=f(r_acum, s_acum)) for e, f in filas]
+    kpis = []
+    for etiqueta, f in filas:  # cada celda: el número y, si hay, una nota corta debajo
+        (ayer, ayer_extra), (acum, acum_extra) = ((v, "") if isinstance(v, str) else v
+                                                  for v in (f(r_ayer, s_ayer), f(r_acum, s_acum)))
+        kpis.append(dict(etiqueta=etiqueta, ayer=ayer, ayer_extra=ayer_extra, acum=acum, acum_extra=acum_extra))
 
     # Cómo va la campaña contra el plan (campanas.py) y el límite de gasto de la cuenta
     plan_ini, plan_fin = (campanas._fecha(x).astimezone(MEXICO).date() for x in (campanas.INICIO, campanas.FIN))
@@ -989,7 +1002,7 @@ def datos_reporte(bd: datos.Base, ahora: datetime | None = None, precio: int = 1
     grupos: dict = defaultdict(list)
     for a in r_acum["anuncios"]:
         n, nombres, cada = _resultado(a, cien_de)
-        costo = _div(a["gasto"], n)
+        costo = _costo(a["gasto"], n)
         detalle = [f"{_pesos(a['gasto'])} de gasto", f"{a['impresiones']:,} impresiones"]
         if a["impresiones"]:
             detalle.append(f"{a['ctr']} de clics")
@@ -1006,9 +1019,11 @@ def datos_reporte(bd: datos.Base, ahora: datetime | None = None, precio: int = 1
                for c, g in sorted(grupos.items())]
     con_escaneos = [f for g in ranking for f in g["anuncios"] if f["escaneos"]]
     if con_escaneos:
-        mejor = min(con_escaneos, key=lambda f: (f["costo_escaneo"] or 1e9, -f["escaneos"]))
+        mejor = min(con_escaneos, key=lambda f: (_costo(f["gasto"], f["escaneos"]) or 1e9, -f["escaneos"]))
+        costo = _costo(mejor["gasto"], mejor["escaneos"])
         veredicto = (f"El mejor anuncio hasta hoy es «{mejor['nombre']}»: "
-                     f"{_plural(mejor['escaneos'], 'escaneo', 'escaneos')} a {_pesos(mejor['costo_escaneo'])} cada uno.")
+                     f"{_plural(mejor['escaneos'], 'escaneo', 'escaneos')}"
+                     + (f" a {_pesos(costo)} cada uno." if costo else ", y Meta todavía no reporta su gasto."))
     elif ranking:
         veredicto = ("Todavía ningún anuncio trae escaneos. Mientras tanto, cada campaña va ordenada por lo que le cuesta "
                      "lo que busca: visitas al sitio o comentarios CIEN.")
@@ -1028,7 +1043,7 @@ def datos_reporte(bd: datos.Base, ahora: datetime | None = None, precio: int = 1
                   else f"Publicación de Facebook del {p['dia']}")
         publicaciones.append(dict(nombre=nombre, liga=p.get("liga"), detalle=", ".join(x for x in partes if x)))
 
-    uso = bd.consultar("SELECT MAX(uso_api) AS pct, COUNT(*) AS n FROM meta_sincronizaciones WHERE fecha >= ?",
+    uso = bd.consultar("SELECT MAX(uso_api) AS pct, COUNT(uso_api) AS n FROM meta_sincronizaciones WHERE fecha >= ?",
                        (_iso(ahora - timedelta(days=1)),))[0]
     pie = []
     if r_acum["ultima"]:
@@ -1049,7 +1064,8 @@ def datos_reporte(bd: datos.Base, ahora: datetime | None = None, precio: int = 1
 def texto_reporte(d: dict) -> str:
     """La versión en texto del reporte (para los lectores de correo que no muestran HTML)."""
     lineas = [d["titulo"], "", d["estado"] + (f" {d['ritmo']}" if d["ritmo"] else ""), ""]
-    lineas += [f"{k['etiqueta']}: {k['acum']} desde el {d['inicio']}, {k['ayer']} ayer." for k in d["kpis"]]
+    lineas += [f"{k['etiqueta']}: {_con_extra(k['acum'], k['acum_extra'])} desde el {d['inicio']}, "
+               f"{_con_extra(k['ayer'], k['ayer_extra'])} ayer." for k in d["kpis"]]
     lineas += ["", f"Del anuncio a la venta, desde el {d['inicio']}"]
     lineas += [f"{e['etiqueta']}: {e['n_txt']}" + (f" ({e['pct']} del paso anterior)" if e["pct"] else "")
                for e in d["embudo"]]

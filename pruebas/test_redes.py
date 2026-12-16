@@ -187,7 +187,7 @@ def test_reporte_diario_sale_una_vez_a_las_nueve_en_punto(meta, buzon):  # noqa:
     texto, html = reporte[0]["texto"], reporte[0]["html"]
     assert "desde el 19 de diciembre" in reporte[0]["asunto"]  # el primer día con gasto en anuncios
     assert "Ranking de anuncios" in texto and "Reel CIEN tráfico" in texto and "/admin/redes" in texto
-    assert "Escaneos completados" in texto and "Órdenes (reportes pagados)" in texto and "Uso de la API de Meta" in texto
+    assert "Escaneos completados" in texto and "Órdenes pagadas" in texto and "Uso de la API de Meta" in texto
     assert "Ranking de anuncios" in html and "·" not in html and "Ver el tablero" in html
 
 

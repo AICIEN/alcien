@@ -26,9 +26,9 @@
       </tr>
       {% for k in d.kpis %}
       <tr>
-        <td style="padding:8px 0;border-top:1px solid {{ P.arena }}">{{ k.etiqueta }}</td>
-        <td align="right" style="padding:8px 0 8px 8px;border-top:1px solid {{ P.arena }};color:{{ P.suave }};white-space:nowrap">{{ k.ayer }}</td>
-        <td align="right" style="padding:8px 0 8px 12px;border-top:1px solid {{ P.arena }};font-weight:700;white-space:nowrap">{{ k.acum }}</td>
+        <td valign="top" style="padding:8px 0;border-top:1px solid {{ P.arena }}">{{ k.etiqueta }}</td>
+        <td align="right" valign="top" style="padding:8px 0 8px 8px;border-top:1px solid {{ P.arena }};color:{{ P.suave }};white-space:nowrap">{{ k.ayer }}{% if k.ayer_extra %}<div style="font-size:11px">{{ k.ayer_extra }}</div>{% endif %}</td>
+        <td align="right" valign="top" style="padding:8px 0 8px 12px;border-top:1px solid {{ P.arena }};white-space:nowrap"><b>{{ k.acum }}</b>{% if k.acum_extra %}<div style="font-size:11px;color:{{ P.suave }}">{{ k.acum_extra }}</div>{% endif %}</td>
       </tr>
       {% endfor %}
     </table>
