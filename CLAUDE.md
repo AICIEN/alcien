@@ -85,7 +85,10 @@ El código vive en GitHub, en el repositorio privado `AICIEN/alcien` (cuenta de 
 publica solo cada vez que llega algo a la rama `main`.
 
 1. `python -m pytest -q pruebas`
-2. `git commit` y `git push` (el remoto usa el alias SSH `github-aicien`, con la llave `~/.ssh/id_ed25519_aicien`)
+2. `git commit` y `git push`. El push sale con la llave personal (`git@github.com:AICIEN/alcien.git`, cuenta
+   davidrazo4040-cell, colaboradora del repo): Railway solo publica sin pedir aprobación lo que sube una cuenta
+   ligada a Railway. Los commits van a nombre de david@aicien.com.mx. El alias `github-aicien` (llave
+   `~/.ssh/id_ed25519_aicien`) entra como la cuenta AICIEN, para ajustes del repo.
 3. `railway service status --service web` hasta `SUCCESS`, luego `curl https://aicien.com.mx/salud`
 
 `railway up --detach` todavía funciona para una prueba rápida, pero lo que no esté en `main` se pierde en el siguiente push.
