@@ -173,7 +173,8 @@ _NOMBRES_UTM = {
     "linkedin": "LinkedIn", "tiktok": "TikTok", "twitter": "X", "x": "X", "youtube": "YouTube", "bing": "Bing",
     "correo": "Correo", "email": "Correo", "mail": "Correo", "newsletter": "Correo", "chatgpt": "ChatGPT",
     "chatgpt.com": "ChatGPT", "openai": "ChatGPT", "perplexity": "Perplexity", "claude": "Claude",
-    "gemini": "Gemini", "copilot": "Copilot",
+    "gemini": "Gemini", "copilot": "Copilot", "msg": "Messenger", "messenger": "Messenger",
+    "an": "Audience Network", "threads": "Threads",
 }
 _MEDIO_DE = {f: m for _, f, m in _REFERENTES} | {"Correo": "correo"}
 

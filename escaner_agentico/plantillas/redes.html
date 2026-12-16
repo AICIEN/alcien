@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Redes y anuncios de {{ marca }}</title>
+<style>
+  :root { --tinta: #16191d; --suave: #5b6470; --linea: #e6e1d7; --fondo: #f5f2ec; --grana: #9E1B1B; --grana2: #7F1515;
+          --verde: #1a7f4b; --arena: #ECE7DB; --cempa: #F2A007; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 28px 16px 64px; }
+  a { color: var(--grana); }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 2px; }
+  .sub, .nota { color: var(--suave); margin: 0 0 12px; }
+  .nota { font-size: 12px; margin: 8px 0 0; }
+  .barra-sup { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .rango, .acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .rango a, .boton { font: inherit; font-weight: 600; border: 1px solid var(--tinta); background: #fff; color: var(--tinta);
+                     border-radius: 8px; padding: 5px 11px; text-decoration: none; cursor: pointer; }
+  .rango a.activo, .boton.principal { background: var(--tinta); color: #fff; }
+  .estado { font-size: 13px; color: var(--suave); }
+  .estado b.ok { color: var(--verde); } .estado b.mal { color: var(--grana); }
+  .aviso { background: #fff7e6; border: 1px solid #f1d39a; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; }
+  .aviso ul { margin: 6px 0 0; padding-left: 18px; }
+  .mensaje { background: #eaf6ef; border: 1px solid #b9e0c8; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 26px; line-height: 1.1; letter-spacing: -.02em; }
+  .kpi span { color: var(--suave); font-size: 13px; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .rejilla .tarjeta { margin-bottom: 0; }
+  .tabla { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { font-size: 12px; color: var(--suave); font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .gris { color: var(--suave); font-size: 12px; }
+  .vacio { color: var(--suave); padding: 10px 0 2px; }
+  .mini { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--arena); display: block; }
+  .pub { display: flex; gap: 10px; min-width: 260px; }
+  .pub p { margin: 0; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: var(--arena); }
+  .chip.activo { background: var(--verde); color: #fff; }
+  .chip.ig { background: #fbe3ef; } .chip.fb { background: #e3ecfb; }
+  .fuerte { font-weight: 700; }
+  .copiar { font: inherit; font-size: 12px; border: 1px solid var(--linea); background: #fff; border-radius: 6px; padding: 1px 7px; cursor: pointer; }
+  .paso { display: grid; grid-template-columns: 200px 1fr 120px; gap: 10px; align-items: center; padding: 5px 0; }
+  .riel { background: var(--arena); border-radius: 0 4px 4px 0; height: 18px; }
+  .riel i { display: block; height: 100%; background: var(--grana); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .paso .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .paso .v b { font-size: 16px; }
+  .desliza { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 620px; height: auto; margin-top: 8px; }
+  .golpe { fill: transparent; } .golpe:hover + .barra, .barra:hover { fill: var(--grana2); }
+  code { background: var(--arena); border-radius: 6px; padding: 2px 6px; font-size: 12px; word-break: break-all; }
+  @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rejilla { grid-template-columns: minmax(0, 1fr); } .paso { grid-template-columns: 130px 1fr 90px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="barra-sup">
+    <div>
+      <h1>Redes y anuncios</h1>
+      <p class="estado">
+        {% if not r.configurado %}<b class="mal">Meta sin conectar</b>
+        {% elif r.ultima %}Meta leído {{ r.hace }}: <b class="{{ 'ok' if r.ultima.ok else 'mal' }}">{{ 'sin errores' if r.ultima.ok else 'con errores' }}</b>{% else %}Esperando la primera lectura de Meta{% endif %}.
+        El sitio (visitas, escaneos y pagos) se ve al momento. La página se recarga sola cada minuto.
+      </p>
+    </div>
+    <div class="acciones">
+      <div class="rango">
+        {% for n, t in ((1, "Hoy"), (7, "7 días"), (14, "14 días"), (30, "30 días"), (90, "90 días")) %}
+        <a href="?dias={{ n }}" class="{{ 'activo' if r.dias == n }}">{{ t }}</a>
+        {% endfor %}
+      </div>
+      <form method="post" action="/admin/redes/actualizar" style="margin:0"><button class="boton principal" type="submit">Actualizar ahora</button></form>
+      <a class="boton" href="/admin/analitica">Analítica del sitio</a>
+      <a class="boton" href="/admin">Contactos</a>
+    </div>
+  </div>
+
+  {% if mensaje %}<div class="mensaje" role="status">{{ mensaje }}</div>{% endif %}
+  {% if r.alertas %}
+  <div class="aviso" role="status"><b>Para revisar</b>
+    <ul>{% for a in r.alertas %}<li>{{ a }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="kpis">
+    {% for etiqueta, valor in r.kpis %}<div class="kpi"><b>{{ valor }}</b><span>{{ etiqueta }}</span></div>{% endfor %}
+  </div>
+
+  <div class="rejilla">
+    <section class="tarjeta" aria-labelledby="t-embudo">
+      <h2 id="t-embudo">De la pantalla a la venta</h2>
+      <p class="sub">Del periodo elegido. El porcentaje es contra el paso anterior. Las visitas incluyen las que llegan sin anuncio.</p>
+      {% for p in r.embudo %}
+      <div class="paso"><span>{{ p.etiqueta }}</span><span class="riel"><i style="width: {{ p.ancho }}%"></i></span>
+        <span class="v"><b>{{ '{:,}'.format(p.n) }}</b>{% if p.pct %} <span class="gris">{{ p.pct }}</span>{% endif %}</span></div>
+      {% endfor %}
+    </section>
+    <section class="tarjeta" aria-labelledby="t-cuentas">
+      <h2 id="t-cuentas">Cuentas</h2>
+      <p class="sub">Seguidores hoy y cuánto cambiaron en el periodo.</p>
+      <div class="tabla"><table>
+        <thead><tr><th>Cuenta</th><th class="num">Seguidores</th><th class="num">Cambio</th><th class="num">Alcance</th><th class="num">Clics al sitio</th></tr></thead>
+        <tbody>
+          {% for red, nombre in (("instagram", "Instagram"), ("facebook", "Facebook")) %}{% set c = r.cuentas[red] %}
+          <tr><td>{{ nombre }}</td><td class="num">{{ '{:,}'.format(c.seguidores) if c.seguidores is not none else '—' }}</td>
+            <td class="num">{% if c.cambio is not none %}{{ '+' if c.cambio >= 0 }}{{ c.cambio }}{% else %}—{% endif %}</td>
+            <td class="num">{{ '{:,}'.format(c.alcance) if c.alcance else '—' }}</td><td class="num">{{ c.clics_sitio or '—' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <section class="tarjeta" aria-labelledby="t-dias">
+    <h2 id="t-dias">Gasto por día</h2>
+    <p class="sub">Las barras son el gasto en anuncios; el punto encima marca los días con escaneos desde redes. Pasa el cursor para ver el detalle.</p>
+    <div class="desliza">
+    <svg viewBox="0 0 {{ g.ancho }} {{ g.alto }}" role="img" aria-label="Gasto en anuncios por día">
+      {% for y in g.rayas %}<line x1="{{ g.izq }}" x2="{{ g.ancho }}" y1="{{ y.y }}" y2="{{ y.y }}" stroke="#e6e1d7"/>
+      <text x="{{ g.izq - 6 }}" y="{{ y.y + 4 }}" text-anchor="end" font-size="11" fill="#5b6470">{{ y.valor }}</text>{% endfor %}
+      {% for b in g.barras %}
+      <g><title>{{ b.titulo }}</title>
+        <rect class="golpe" x="{{ b.ranura_x }}" y="0" width="{{ b.ranura }}" height="{{ g.base }}"/>
+        <rect class="barra" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.ancho }}" height="{{ b.h }}" rx="3" fill="#9E1B1B"/>
+        {% if b.escaneos %}<circle cx="{{ b.centro }}" cy="{{ b.y - 9 }}" r="5" fill="#F2A007"/>{% endif %}
+        {% if b.etiqueta_x %}<text x="{{ b.centro }}" y="{{ g.base + 17 }}" text-anchor="middle" font-size="11" fill="#5b6470">{{ b.etiqueta_x }}</text>{% endif %}
+      </g>
+      {% endfor %}
+    </svg>
+    </div>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="t-pubs">
+    <h2 id="t-pubs">Cada publicación, de punta a punta</h2>
+    <p class="sub">Lo orgánico (alcance, vistas, comentarios) es desde que se publicó. El gasto, las visitas, los escaneos y los pagos son del periodo elegido.</p>
+    {% if r.publicaciones %}<div class="tabla"><table>
+      <thead><tr><th>Publicación</th><th class="num">Alcance</th><th class="num">Vistas</th><th class="num">Interacc.</th>
+        <th class="num">Coment.</th><th class="num">CIEN</th><th class="num">Guard.</th><th class="num">Compart.</th>
+        <th class="num">Gasto</th><th class="num">Visitas</th><th class="num">Escaneos</th><th class="num">Pagos</th><th class="num">Costo por escaneo</th></tr></thead>
+      <tbody>{% for p in r.publicaciones %}<tr>
+        <td><div class="pub">
+          {% if p.miniatura %}<img class="mini" src="{{ p.miniatura }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="mini"></span>{% endif %}
+          <div><p><span class="chip {{ 'ig' if p.red == 'instagram' else 'fb' }}">{{ 'IG' if p.red == 'instagram' else 'FB' }}</span>
+            <b>{{ p.tipo }}</b> <span class="gris">{{ p.dia }}</span>{% if p.anuncios %} <span class="chip activo">{{ p.anuncios }} anuncio{{ 's' if p.anuncios != 1 }}</span>{% endif %}</p>
+            <p class="gris">{{ p.texto_corto }}</p>
+            <p class="gris">{% if p.liga %}<a href="{{ p.liga }}" target="_blank" rel="noopener">Abrir</a>{% endif %}
+              {% if p.red == 'instagram' and p.codigo %} <button class="copiar" type="button" data-copiar="{{ liga_dm(p.codigo, base) }}">Copiar liga de su CIEN</button>{% endif %}
+              {% if p.cien_periodo %} {{ p.cien_periodo }} CIEN en el periodo{% endif %}</p></div>
+        </div></td>
+        <td class="num">{{ '{:,}'.format(p.alcance) if p.alcance is not none else '—' }}</td>
+        <td class="num">{{ '{:,}'.format(p.vistas) if p.vistas is not none else '—' }}</td>
+        <td class="num">{{ '{:,}'.format(p.interacciones) if p.interacciones is not none else '—' }}</td>
+        <td class="num">{{ p.comentarios if p.comentarios is not none else '—' }}</td>
+        <td class="num fuerte">{{ p.comentarios_cien if p.comentarios_cien is not none else '—' }}</td>
+        <td class="num">{{ p.guardados if p.guardados is not none else '—' }}</td>
+        <td class="num">{{ p.compartidos if p.compartidos is not none else '—' }}</td>
+        <td class="num">{{ r.pesos(p.gasto) if p.gasto else '—' }}</td>
+        <td class="num">{{ p.visitas or '—' }}</td><td class="num fuerte">{{ p.escaneos or '—' }}</td><td class="num">{{ p.pagos or '—' }}</td>
+        <td class="num">{{ r.pesos(p.costo_escaneo) if p.costo_escaneo else '—' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="nota"><a href="/admin/redes/publicaciones.csv?dias={{ r.dias }}">Descargar esta tabla (CSV)</a></p>
+    {% else %}<p class="vacio">{{ 'Sin publicaciones leídas todavía.' if r.configurado else 'Conecta Meta para ver tus publicaciones aquí.' }}</p>{% endif %}
+  </section>
+
+  <section class="tarjeta" aria-labelledby="t-anuncios">
+    <h2 id="t-anuncios">Anuncios</h2>
+    <p class="sub">Del periodo elegido. Las visitas, los escaneos y los pagos salen del sitio, por la etiqueta de cada anuncio.</p>
+    {% if r.anuncios %}<div class="tabla"><table>
+      <thead><tr><th>Anuncio</th><th>Objetivo</th><th class="num">Gasto</th><th class="num">Impres.</th><th class="num">CPM</th>
+        <th class="num">Clics liga</th><th class="num">CTR</th><th class="num">Coment.</th><th class="num">Conversac.</th><th class="num">Frec. máx.</th>
+        <th class="num">Visitas</th><th class="num">Escaneos</th><th class="num">Pagos</th><th class="num">Costo por visita</th><th class="num">Costo por escaneo</th></tr></thead>
+      <tbody>{% for a in r.anuncios %}<tr>
+        <td><b>{{ a.nombre }}</b>{% if a.estado %} <span class="chip {{ 'activo' if a.estado == 'ACTIVE' }}">{{ a.estado_txt }}</span>{% endif %}
+          <div class="gris">{{ a.campana or '' }}{% if a.conjunto %} / {{ a.conjunto }}{% endif %}</div></td>
+        <td class="gris">{{ a.objetivo }}</td>
+        <td class="num fuerte">{{ r.pesos(a.gasto) }}</td><td class="num">{{ '{:,}'.format(a.impresiones) }}</td>
+        <td class="num">{{ r.pesos(a.cpm) if a.cpm else '—' }}</td><td class="num">{{ a.clics_liga }}</td><td class="num">{{ a.ctr }}</td>
+        <td class="num">{{ a.comentarios }}</td><td class="num">{{ a.conversaciones }}</td><td class="num">{{ '%.1f'|format(a.frecuencia) }}</td>
+        <td class="num">{{ a.visitas }}</td><td class="num fuerte">{{ a.escaneos }}</td><td class="num">{{ a.pagos }}</td>
+        <td class="num">{{ r.pesos(a.costo_visita) if a.costo_visita else '—' }}</td><td class="num">{{ r.pesos(a.costo_escaneo) if a.costo_escaneo else '—' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="vacio">Sin anuncios en el periodo.</p>{% endif %}
+  </section>
+
+  <section class="tarjeta" aria-labelledby="t-como">
+    <h2 id="t-como">Cómo se cruza la información</h2>
+    <p class="sub">Una visita se liga a una publicación o a un anuncio por la etiqueta <code>utm_content</code> de su liga. Un escaneo cuenta para la última publicación o anuncio por el que llegó esa persona.</p>
+    <p><b>Etiquetas de URL para cada anuncio con liga</b> (Meta las llena solas):<br><code>{{ r.etiquetas_anuncio }}</code> <button class="copiar" type="button" data-copiar="{{ r.etiquetas_anuncio }}">Copiar</button></p>
+    <p><b>Mensaje de «Comenta CIEN»</b>: cada publicación tiene su liga con su código (botón «Copiar liga de su CIEN» en la tabla). Si todas usan la misma liga, las visitas cuentan para Instagram pero no para una publicación.</p>
+  </section>
+</main>
+<script>
+  document.addEventListener('error', function (ev) {  // miniatura que ya no carga: queda el cuadro vacío
+    if (ev.target.tagName !== 'IMG') return;
+    var vacio = document.createElement('span'); vacio.className = 'mini'; ev.target.replaceWith(vacio);
+  }, true);
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-copiar]');
+    if (!b) return;
+    navigator.clipboard.writeText(b.getAttribute('data-copiar')).then(function () {
+      var antes = b.textContent; b.textContent = 'Copiada'; setTimeout(function () { b.textContent = antes; }, 1500);
+    });
+  });
+  (function () {
+    var y = sessionStorage.getItem('redes-y');
+    if (y) { window.scrollTo(0, +y); sessionStorage.removeItem('redes-y'); }
+    setInterval(function () {
+      if (document.hidden || document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      sessionStorage.setItem('redes-y', String(window.scrollY));
+      location.replace(location.pathname + location.search.replace(/([?&])msg=[^&]*&?/, '$1').replace(/[?&]$/, ''));
+    }, 60000);
+  })();
+</script>
+</body>
+</html>

@@ -61,6 +61,37 @@ CREATE TABLE IF NOT EXISTS trabajos (
   id TEXT PRIMARY KEY, fecha TEXT NOT NULL, actualizado TEXT NOT NULL, estado TEXT NOT NULL,
   etapa TEXT, paso TEXT, avance REAL, liga TEXT, error TEXT
 );
+
+-- Redes y anuncios de Meta (los llena redes.py). Métricas orgánicas de cada publicación, su foto del día,
+-- los anuncios con su publicación y sus resultados por día, y la cuenta por día.
+CREATE TABLE IF NOT EXISTS meta_publicaciones (
+  id TEXT PRIMARY KEY, red TEXT NOT NULL, tipo TEXT, fecha TEXT, texto TEXT, liga TEXT, miniatura TEXT,
+  codigo TEXT, alcance INTEGER, vistas INTEGER, me_gusta INTEGER, comentarios INTEGER, comentarios_cien INTEGER,
+  compartidos INTEGER, guardados INTEGER, interacciones INTEGER, visitas_perfil INTEGER, seguidores INTEGER,
+  extras_en TEXT, comentarios_en TEXT, actualizado TEXT
+);
+CREATE TABLE IF NOT EXISTS meta_publicaciones_dia (
+  publicacion TEXT NOT NULL, dia TEXT NOT NULL, alcance INTEGER, vistas INTEGER, interacciones INTEGER,
+  comentarios INTEGER, comentarios_cien INTEGER, actualizado TEXT, PRIMARY KEY (publicacion, dia)
+);
+CREATE TABLE IF NOT EXISTS meta_anuncios (
+  id TEXT PRIMARY KEY, nombre TEXT, campana_id TEXT, campana TEXT, objetivo TEXT, conjunto_id TEXT,
+  conjunto TEXT, estado TEXT, publicacion TEXT, liga TEXT, creado TEXT, actualizado TEXT
+);
+CREATE TABLE IF NOT EXISTS meta_anuncios_dia (
+  anuncio TEXT NOT NULL, dia TEXT NOT NULL, gasto REAL, impresiones INTEGER, alcance INTEGER, frecuencia REAL,
+  clics INTEGER, clics_liga INTEGER, vistas_destino INTEGER, interacciones INTEGER, comentarios INTEGER,
+  reacciones INTEGER, conversaciones INTEGER, reproducciones INTEGER, seguidores INTEGER, actualizado TEXT,
+  PRIMARY KEY (anuncio, dia)
+);
+CREATE TABLE IF NOT EXISTS meta_cuenta_dia (
+  red TEXT NOT NULL, dia TEXT NOT NULL, seguidores INTEGER, alcance INTEGER, vistas INTEGER,
+  visitas_perfil INTEGER, clics_sitio INTEGER, interacciones INTEGER, actualizado TEXT, PRIMARY KEY (red, dia)
+);
+CREATE TABLE IF NOT EXISTS meta_sincronizaciones (
+  id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, ok INTEGER NOT NULL, segundos REAL, detalle TEXT
+);
+CREATE TABLE IF NOT EXISTS reportes_diarios (dia TEXT PRIMARY KEY, mandado_en TEXT NOT NULL);
 """
 COLUMNAS_VISITA = ["fecha", "visitante", "sesion", "tipo", "ruta", "folio", "fuente", "medio", "referente",
                    "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
@@ -200,6 +231,19 @@ class Base:
     def consultar(self, sql: str, parametros=()) -> list[dict]:
         with self._conexion() as c:
             return [dict(r) for r in c.execute(sql, parametros)]
+
+    def ejecutar(self, sql: str, parametros=()) -> int:
+        """Una orden de escritura; devuelve cuántas filas tocó."""
+        with self._conexion() as c:
+            return c.execute(sql, parametros).rowcount
+
+    def guardar(self, tabla: str, fila: dict, llaves: tuple[str, ...]) -> None:
+        """Inserta o actualiza por llave (solo las columnas que trae la fila)."""
+        columnas = list(fila)
+        cambios = ", ".join(f"{k}=excluded.{k}" for k in columnas if k not in llaves) or f"{llaves[0]}={llaves[0]}"
+        with self._conexion() as c:
+            c.execute(f"INSERT INTO {tabla} ({','.join(columnas)}) VALUES ({','.join('?' * len(columnas))}) "
+                      f"ON CONFLICT ({','.join(llaves)}) DO UPDATE SET {cambios}", [fila[k] for k in columnas])
 
     def csv_tabla(self, tabla: str) -> str:
         columnas = _TABLAS[tabla]

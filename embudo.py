@@ -484,6 +484,12 @@ def iniciar_tareas() -> None:
                         n = procesar()
                         if n:
                             log.info("recordatorios: %d correos", n)
+                        try:  # Meta (Instagram, Facebook, anuncios) cada 10 min y el reporte de la mañana
+                            import redes
+                            redes.tal_vez_sincronizar(bd())
+                            redes.tal_vez_reporte(bd())
+                        except Exception:
+                            log.exception("falló la lectura de redes o el reporte diario")
             except Exception:
                 log.exception("falló la revisión de recordatorios")
             time.sleep(cfg.intervalo)

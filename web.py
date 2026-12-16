@@ -43,7 +43,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from flask import (Flask, Response, abort, copy_current_request_context, jsonify, redirect, render_template,
                    render_template_string, request, send_file)
@@ -53,6 +53,7 @@ import correos
 import embudo
 import medicion
 import pagos
+import redes
 from datos import a_fecha
 from embudo import cfg
 from escaner_agentico.escaner import EscaneoFallido, escanear
@@ -814,6 +815,44 @@ def analitica():
     dias = int(dias) if dias in ("7", "30", "90", "365") else 30
     datos_ = medicion.resumen(embudo.bd(), dias)
     return render_template("analitica.html", marca=cfg.marca, d=datos_, g=medicion.grafica(datos_["serie"]))
+
+
+@app.get("/admin/redes")
+def admin_redes():
+    denegado = _admin_denegado()
+    if denegado:
+        return denegado
+    dias = request.args.get("dias", "7")
+    dias = int(dias) if dias in ("1", "7", "14", "30", "90") else 7
+    r = redes.resumen(embudo.bd(), dias, precio=cfg.precio)
+    return render_template("redes.html", marca=cfg.marca, r=r, g=redes.grafica(r["serie"]), base=embudo.url_base(),
+                           liga_dm=redes.liga_dm, mensaje=request.args.get("msg"))
+
+
+@app.post("/admin/redes/actualizar")
+def admin_redes_actualizar():
+    denegado = _admin_denegado()
+    if denegado:
+        return denegado
+    if not redes.configurado():
+        return redirect("/admin/redes?msg=" + quote("Falta META_TOKEN en Railway: sin la llave no se puede leer Meta."))
+    ultima = redes.ultima_lectura(embudo.bd())
+    if ultima and (datetime.now(timezone.utc) - a_fecha(ultima["fecha"])).total_seconds() < 60:
+        return redirect("/admin/redes?msg=" + quote("Se leyó hace menos de un minuto."))
+    threading.Thread(target=redes.sincronizar, args=(embudo.bd(),), daemon=True).start()
+    return redirect("/admin/redes?msg=" + quote("Leyendo Meta: en un minuto se ven los números nuevos."))
+
+
+@app.get("/admin/redes/publicaciones.csv")
+def admin_redes_csv():
+    denegado = _admin_denegado()
+    if denegado:
+        return denegado
+    dias = request.args.get("dias", "30")
+    dias = int(dias) if dias in ("1", "7", "14", "30", "90") else 30
+    r = redes.resumen(embudo.bd(), dias, precio=cfg.precio)
+    return Response(redes.csv_publicaciones(r), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename=publicaciones-{dias}-dias.csv"})
 
 
 @app.get("/admin/<tabla>.csv")

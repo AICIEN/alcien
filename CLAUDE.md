@@ -27,6 +27,12 @@ la encuentren, la entiendan y le compren. Este repo es la app web: landing, esc�
 - `medicion.py`: estadísticas propias (sin terceros). `static/medir.js` manda vistas, clics y secciones a `POST /m`;
   el servidor anota bots/agentes de IA y los pasos del embudo. Tablas `visitas` y `eventos`; cookie `ac_v`, sin IP.
   Panel `/admin/analitica`; crudos en `/admin/visitas.csv` y `/admin/eventos.csv`. Si cambias qué se mide, actualiza `privacidad.html`.
+- `redes.py`: Instagram, Facebook y los anuncios de Meta en la misma base (tablas `meta_*`). Cada 10 min el hilo de
+  recordatorios lee la API de Meta con `META_TOKEN` (usuario del sistema, sin caducidad); sin la variable no corre. Solo
+  cuenta los comentarios que dicen CIEN: no guarda textos ni usuarios. `/admin/redes` cruza cada publicación y cada
+  anuncio con las visitas, los escaneos y los pagos del sitio por `utm_content` (anuncios: `{{ad.id}}`; mensaje de
+  «Comenta CIEN» de cada publicación: su código). A las 8 (`ESCANER_HORA_REPORTE`) manda el reporte del día anterior a
+  `ESCANER_CORREO_AVISOS`. Si Meta cambia el nombre de una métrica, `metricas()` sigue con las que sí acepta.
 - `correos.py`: SMTP (Gmail con contraseña de aplicación). `pagos.py`: Stripe Checkout por API directa + webhook firmado.
 - `escaner_agentico/`: el escáner (18 revisiones en 4 pilares, puntaje de 0 a 100, más 2 informativas que no suman).
   En modo seguro (`red.py`) solo visita http(s) en los puertos 80 y 443 hacia IPs públicas, revisa la IP otra vez al
@@ -71,6 +77,8 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
    - Precio tachado: solo sale con `ESCANER_PRECIO_HASTA` (fecha en que termina el precio de lanzamiento).
      Todos los precios dicen «IVA incluido».
    - Opcionales: `ESCANER_SIMULTANEOS` (escaneos a la vez por proceso, 4) y `ESCANER_CORREO_SEGURIDAD`.
+   - Meta: `META_TOKEN` (la pone el dueño). Opcionales: `META_IG_ID`, `META_PAGE_ID`, `META_AD_ACCOUNT` (si faltan se
+     descubren con la llave), `META_VERSION` (v25.0), `META_INTERVALO` (600 s) y `ESCANER_HORA_REPORTE` (8).
    - Correo: `ESCANER_SMTP_USUARIO` (david@aicien.com.mx), `ESCANER_SMTP_CLAVE` (contraseña de aplicación; la pone el dueño) y `ESCANER_SMTP_REMITENTE` (hola@aicien.com.mx, alias que ve el cliente; antes agrégalo en Gmail, Configuración, Cuentas, Enviar como). `ESCANER_CORREO_AVISOS` (avisos al dueño) va al Gmail personal: si fuera la misma cuenta que manda, Gmail los deja solo en Enviados.
    - Stripe: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` (las pone el dueño). Webhook en Stripe:
      `https://<dominio>/stripe/webhook`, eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`.
