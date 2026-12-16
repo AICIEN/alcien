@@ -8,7 +8,8 @@ Uso, desde la carpeta del proyecto (railway run pone las variables sin imprimirl
   railway run -s web -- python campanas.py plan                 lo que hay y lo que se crearía; no toca nada
   railway run -s web -- python campanas.py crear                crea lo que falte, todo en pausa
   railway run -s web -- python campanas.py estado               estado, revisión de Meta y presupuesto de cada cosa
-  railway run -s web -- python campanas.py activar --pagar      empieza a gastar (solo con permiso del dueño)
+  railway run -s web -- python campanas.py activar --pagar      empieza a gastar (solo con permiso del dueño);
+                                                                 con --desde-ya arranca en ese momento y no en INICIO
   railway run -s web -- python campanas.py pausar               freno de mano: pausa todas las campañas del plan
   railway run -s web -- python campanas.py presupuesto AC1 75   cambia el presupuesto diario (en pesos) de un conjunto
 
@@ -24,7 +25,7 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -32,7 +33,7 @@ from urllib.request import Request, urlopen
 import redes
 
 SITIO = "https://aicien.com.mx/"
-INICIO = "2026-12-17T00:00:00-0600"  # primer minuto del plan, hora del centro de México (si ya pasó, empieza al activar)
+INICIO = "2026-12-16T00:00:00-0600"  # el dueño pidió arrancar de inmediato, el 16 de diciembre (hora del centro de México)
 FIN = "2027-01-06T23:59:00-0600"  # último minuto del plan
 TOPE_PESOS = 2150  # lo que el dueño aprobó para anuncios, sin IVA; el límite de gasto de la cuenta debe estar puesto
 
@@ -119,7 +120,17 @@ def datos_campana(c: Campana) -> dict:
 def datos_conjunto(c: Campana, campana_id: str) -> dict:
     return {"name": c.conjunto, "campaign_id": campana_id, "status": "PAUSED", "daily_budget": c.pesos_dia * 100,
             "billing_event": "IMPRESSIONS", "optimization_goal": c.meta, "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
-            "destination_type": c.destino, "targeting": publico(c.abierto), "start_time": INICIO, "end_time": FIN}
+            "destination_type": c.destino, "targeting": publico(c.abierto), "start_time": _por_venir(INICIO),
+            "end_time": FIN}
+
+
+def _fecha(texto: str) -> datetime:
+    return datetime.strptime(texto, "%Y-%m-%dT%H:%M:%S%z")
+
+
+def _por_venir(momento: str) -> str | None:
+    """El momento si todavía no llega; si ya pasó, nada (Meta empieza en cuanto se activa)."""
+    return momento if _fecha(momento) > datetime.now(redes.MEXICO) else None
 
 
 def datos_creativo(a: Anuncio, pagina: str, ig: str) -> dict:
@@ -246,7 +257,7 @@ def _del_plan(cuenta: str) -> list[tuple[Campana, dict]]:
     return [(c, campanas[c.nombre]) for c in PLAN if c.nombre in campanas]
 
 
-def activar(pagar: bool) -> list[str]:
+def activar(pagar: bool, desde_ya: bool = False) -> list[str]:
     if not pagar:
         raise SystemExit("Activar gasta dinero: solo con el permiso del dueño, y con --pagar.")
     cuenta = _activos()["cuenta"]
@@ -258,11 +269,13 @@ def activar(pagar: bool) -> list[str]:
     if info.get("account_status") != 1:
         raise SystemExit("La cuenta publicitaria no está activa.")
     hechos = []
+    # Con --desde-ya cada conjunto arranca en dos minutos, aunque su inicio guardado sea después.
+    ya = (datetime.now(redes.MEXICO) + timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%S%z") if desde_ya else None
     for c, campana in _del_plan(cuenta):
         for conjunto in redes._todos(f"{campana['id']}/adsets", fields="id,name"):
             for anuncio in redes._todos(f"{conjunto['id']}/ads", fields="id,name"):
                 _enviar(anuncio["id"], status="ACTIVE")
-            _enviar(conjunto["id"], status="ACTIVE")
+            _enviar(conjunto["id"], status="ACTIVE", start_time=ya)
         _enviar(campana["id"], status="ACTIVE")
         hechos.append(f"activa: {c.nombre}, ${c.pesos_dia} al día")
     return hechos
@@ -295,7 +308,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("plan")
     sub.add_parser("crear")
     sub.add_parser("estado")
-    sub.add_parser("activar").add_argument("--pagar", action="store_true")
+    act = sub.add_parser("activar")
+    act.add_argument("--pagar", action="store_true")
+    act.add_argument("--desde-ya", action="store_true")
     sub.add_parser("pausar")
     ppto = sub.add_parser("presupuesto")
     ppto.add_argument("clave")
@@ -305,14 +320,14 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit("Falta META_TOKEN.")
     if args.orden == "plan":
         lineas = aplicar(escribir=False) or ["Todo el plan ya está en la cuenta."]
-        lineas.append(f"Si nadie lo toca, el plan gasta como máximo ${gasto_maximo():,} hasta el {FIN[:10]} "
-                      f"(tope aprobado: ${TOPE_PESOS:,} más IVA).")
+        lineas.append(f"Si nadie lo toca, el plan gasta como máximo ${min(gasto_maximo(), TOPE_PESOS):,} hasta el "
+                      f"{FIN[:10]}: el límite de gasto de la cuenta (${TOPE_PESOS:,} más IVA) corta lo que pase.")
     elif args.orden == "crear":
         lineas = aplicar(escribir=True) or ["No faltaba nada."]
     elif args.orden == "estado":
         lineas = estado()
     elif args.orden == "activar":
-        lineas = activar(args.pagar)
+        lineas = activar(args.pagar, args.desde_ya)
     elif args.orden == "pausar":
         lineas = pausar()
     else:

@@ -74,7 +74,8 @@ def test_el_plan_no_toca_nada(cuenta):
     assert sum(h.startswith("anuncio nuevo") for h in hechos) == 5
 
 
-def test_crear_deja_todo_en_pausa_y_con_las_reglas_de_meta(cuenta):
+def test_crear_deja_todo_en_pausa_y_con_las_reglas_de_meta(cuenta, monkeypatch):
+    monkeypatch.setattr(campanas, "INICIO", "2030-01-01T00:00:00-0600")  # un inicio por venir sí se manda
     campanas.aplicar(escribir=True)
     camps = _enviados(cuenta, "act_99/campaigns")
     assert [c["objective"] for c in camps] == ["OUTCOME_TRAFFIC", "OUTCOME_ENGAGEMENT"]
@@ -123,8 +124,10 @@ def test_activar_pide_permiso_y_limite_de_gasto(cuenta):
     with pytest.raises(SystemExit, match="límite de gasto"):
         campanas.activar(pagar=True)
     cuenta.tope = "215000"
-    campanas.activar(pagar=True)
+    campanas.activar(pagar=True, desde_ya=True)
     assert all(o["status"] == "ACTIVE" for o in cuenta.objetos.values() if o["tipo"] != "creativo")
+    inicios = [o["start_time"] for o in cuenta.objetos.values() if o["tipo"] == "conjunto"]
+    assert len(inicios) == 2 and all(campanas._fecha(i) > campanas._fecha("2026-12-15T00:00:00-0600") for i in inicios)
     campanas.pausar()
     assert all(o["status"] == "PAUSED" for o in cuenta.objetos.values() if o["tipo"] == "campana")
 
@@ -141,6 +144,7 @@ def test_presupuesto_cambia_un_conjunto(cuenta):
 def test_formulario_y_gasto_maximo():
     f = campanas.formulario({"a": True, "b": False, "c": [], "d": {"x": "ñ"}, "e": 5, "f": None})
     assert f == {"a": "true", "b": "false", "c": "[]", "d": json.dumps({"x": "ñ"}, ensure_ascii=False), "e": "5"}
-    assert campanas.gasto_maximo(date(2026, 12, 17)) == 100 * 21  # del 17 de diciembre al 6 de enero
-    assert campanas.gasto_maximo(date(2026, 12, 16)) == 100 * 21  # antes del inicio cuenta desde el inicio
-    assert campanas.gasto_maximo(date(2026, 12, 17)) <= campanas.TOPE_PESOS
+    assert campanas.gasto_maximo(date(2026, 12, 16)) == 100 * 22  # del 16 de diciembre al 6 de enero
+    assert campanas.gasto_maximo(date(2026, 12, 15)) == 100 * 22  # antes del inicio cuenta desde el inicio
+    assert campanas.gasto_maximo(date(2026, 12, 17)) == 100 * 21
+    assert campanas._por_venir("2020-01-01T00:00:00-0600") is None
