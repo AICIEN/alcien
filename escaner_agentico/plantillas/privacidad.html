@@ -32,7 +32,7 @@ a{color:var(--grana)}
 <p class="fecha">Última actualización: diciembre de 2026.</p>
 
 <h2>Quién es responsable de tus datos</h2>
-<p>{% if responsable %}{{ responsable }}{% else %}<span class="falta">[Nombre o razón social del responsable]</span>{% endif %}, que opera Al Cien{% if domicilio %}, con domicilio en {{ domicilio }}, México{% endif %}, es responsable del uso y la protección de los datos personales que nos compartes en este sitio.{% if correo %} Atiende las solicitudes sobre datos personales en <a href="mailto:{{ correo }}">{{ correo }}</a>.{% endif %}</p>
+<p>{% if responsable %}{{ responsable }}{% else %}<span class="falta">[Nombre o razón social del responsable]</span>{% endif %}, que opera Al Cien{% if domicilio %}, con domicilio en {{ domicilio }}, México{% endif %}, es responsable del uso y la protección de los datos personales que nos compartes en este sitio o por mensaje de Instagram a @aicien.com.mx.{% if correo %} Atiende las solicitudes sobre datos personales en <a href="mailto:{{ correo }}">{{ correo }}</a>.{% endif %}</p>
 
 <h2>Qué datos recabamos</h2>
 <ul>
@@ -40,22 +40,23 @@ a{color:var(--grana)}
 <li>Tu número de WhatsApp, si decides compartirlo.</li>
 <li>La dirección de tu tienda en línea y, si la compartes, la de un competidor.</li>
 <li>El resultado del escaneo de esas direcciones.</li>
+<li>Si nos escribes por Instagram: tu usuario, la conversación y los datos que nos mandes ahí, como tu nombre, tu correo y la dirección de tu tienda.</li>
 <li>Cómo usas este sitio: qué páginas ves, en qué botones haces clic, de qué sitio llegaste (por ejemplo, Google o Instagram), tu tipo de dispositivo y navegador, el idioma, la zona horaria y el ancho de tu pantalla.</li>
 </ul>
 <p>El escáner solo lee páginas públicas de las tiendas. No te pedimos contraseñas. Si compras el reporte completo, el pago lo procesa Stripe: los datos de tu tarjeta no pasan por nosotros.</p>
 
 <h2>Para qué los usamos</h2>
-<p><b>Usos necesarios para darte el servicio:</b> hacer el escaneo, mostrarte y enviarte el resultado, contactarte para explicártelo y, si compras el reporte completo, cobrarlo, entregártelo y hacerte tu factura.</p>
+<p><b>Usos necesarios para darte el servicio:</b> contestar tus mensajes, hacer el escaneo, mostrarte y enviarte el resultado, contactarte para explicártelo y, si compras el reporte completo, cobrarlo, entregártelo y hacerte tu factura.</p>
 <p><b>Usos que puedes rechazar:</b> ofrecerte nuestros servicios de auditoría, implementación y monitoreo, y medir cómo se usa el sitio para mejorarlo. Si no quieres alguno, usa la liga para darte de baja que viene en cada correo, bloquea la cookie desde tu navegador o escríbenos al correo de abajo. Negarte no afecta tu escaneo ni tu reporte.</p>
 
 <h2>Cookies y estadísticas del sitio</h2>
 <p>Usamos una cookie propia, llamada <code>ac_v</code>, que guarda un identificador al azar para contar cuántas personas nos visitan y cómo usan el sitio. Esos datos se guardan en nuestros propios servidores; no usamos herramientas de publicidad ni de analítica de terceros y no guardamos tu dirección IP. Si escaneas tu tienda, relacionamos tus visitas con tu folio para saber cómo nos conociste. Puedes borrar o bloquear esta cookie desde la configuración de tu navegador y el sitio sigue funcionando.</p>
 
 <h2>Con quién los compartimos</h2>
-<p>No vendemos tus datos. Solo los manejan los proveedores que nos ayudan a operar el sitio, como el servicio de hospedaje, y las autoridades cuando la ley lo exija.</p>
+<p>No vendemos tus datos. Solo los manejan los proveedores que nos ayudan a operar el sitio, como el servicio de hospedaje, y las autoridades cuando la ley lo exija. Los mensajes de Instagram pasan también por Meta, la empresa dueña de Instagram, que los maneja con sus propias reglas.</p>
 
 <h2>Tus derechos</h2>
-<p>Puedes pedirnos acceder a tus datos, corregirlos, borrarlos u oponerte a que los usemos (derechos ARCO), y también retirar tu consentimiento. Escribe a {% if correo %}<a href="mailto:{{ correo }}">{{ correo }}</a>{% else %}<span class="falta">[correo de contacto]</span>{% endif %} desde el correo que usaste en el sitio y dinos qué derecho quieres ejercer y sobre qué datos; si hace falta confirmar que eres tú, te lo pedimos por el mismo correo. Te respondemos en un máximo de 20 días hábiles y, si procede, lo aplicamos en los 15 días hábiles siguientes. Si no quedas conforme, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.</p>
+<p>Puedes pedirnos acceder a tus datos, corregirlos, borrarlos u oponerte a que los usemos (derechos ARCO), y también retirar tu consentimiento. Escribe a {% if correo %}<a href="mailto:{{ correo }}">{{ correo }}</a>{% else %}<span class="falta">[correo de contacto]</span>{% endif %} desde el correo que nos diste (si no nos diste uno, incluye tu usuario de Instagram) y dinos qué derecho quieres ejercer y sobre qué datos; si hace falta confirmar que eres tú, te lo pedimos por el mismo correo o por Instagram. Te respondemos en un máximo de 20 días hábiles y, si procede, lo aplicamos en los 15 días hábiles siguientes. Si no quedas conforme, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.</p>
 
 <h2>Cambios a este aviso</h2>
 <p>Si cambiamos este aviso, lo publicamos en esta misma página con su nueva fecha.</p>
