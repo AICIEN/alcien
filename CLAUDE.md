@@ -81,9 +81,14 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
 
 ### Cada cambio
 
+El código vive en GitHub, en el repositorio privado `AICIEN/alcien` (cuenta de david@aicien.com.mx), y Railway
+publica solo cada vez que llega algo a la rama `main`.
+
 1. `python -m pytest -q pruebas`
-2. `railway up --detach`
-3. `railway logs` y luego `curl https://<dominio>/salud`
+2. `git commit` y `git push` (el remoto usa el alias SSH `github-aicien`, con la llave `~/.ssh/id_ed25519_aicien`)
+3. `railway service status --service web` hasta `SUCCESS`, luego `curl https://aicien.com.mx/salud`
+
+`railway up --detach` todavía funciona para una prueba rápida, pero lo que no esté en `main` se pierde en el siguiente push.
 
 ## Reglas
 
