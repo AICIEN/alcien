@@ -1,0 +1,93 @@
+"""Pruebas de las mejoras al escáner (dic 2026). Cada una lleva el número de la mejora (M01, M02…) que protege.
+
+`tienda_falsa` arma una tienda a partir de un diccionario de rutas: no sale a internet."""
+
+from __future__ import annotations
+
+import json
+import time
+
+import pytest
+
+from escaner_agentico import paginas as pg
+from escaner_agentico.escaner import escanear
+from escaner_agentico.red import Cliente, Respuesta
+
+BASE = "https://tienda.mx"
+RELLENO = "Hecho a mano en México con materiales de primera y pensado para durar muchos años en tu casa. " * 8
+
+
+class ClienteFalso(Cliente):
+    """Contesta desde un diccionario {ruta: cuerpo | (estado, cuerpo) | función(ua, vez)}. Lo demás da 404."""
+
+    def __init__(self, rutas: dict, base: str = BASE, **kw):
+        super().__init__(pausa=0, **kw)
+        self.rutas, self.base_falsa, self.pedidas = rutas, base, []
+
+    def _obtener(self, url: str, ua: str) -> Respuesta:
+        self.pedidas.append(url)
+        self.peticiones += 1
+        ruta = url[len(self.base_falsa):] if url.startswith(self.base_falsa) else url
+        dato = self.rutas.get(ruta or "/", (404, "<html><title>404</title></html>"))
+        if callable(dato):
+            dato = dato(ua, self.pedidas.count(url))
+        if isinstance(dato, Respuesta):
+            return dato
+        estado, cuerpo, *resto = dato if isinstance(dato, tuple) else (200, dato)
+        extra = resto[0] if resto else {}
+        return Respuesta(url, extra.get("final", url), estado, extra.get("encabezados", {}), cuerpo.encode(), cuerpo,
+                         extra.get("segundos", 0.1), error=extra.get("error"))
+
+
+def ld(*datos) -> str:
+    return "".join(f'<script type="application/ld+json">{d if isinstance(d, str) else json.dumps(d)}</script>'
+                   for d in datos)
+
+
+def html(cuerpo: str, cabeza: str = "", titulo: str = "Tienda") -> str:
+    return f"<!DOCTYPE html><html><head><title>{titulo}</title>{cabeza}</head><body>{cuerpo}</body></html>"
+
+
+def producto(nombre: str = "Playera Azul", precio="499.00", **extra) -> dict:
+    return {"@context": "https://schema.org", "@type": "Product", "name": nombre, "sku": "PA-1",
+            "brand": {"@type": "Brand", "name": "Nopal"},
+            "offers": {"@type": "Offer", "price": precio, "priceCurrency": "MXN",
+                       "availability": "https://schema.org/InStock"}, **extra}
+
+
+BOTON = '<form action="/cart/add" method="post"><button type="submit">Agregar al carrito</button></form>'
+
+
+def ficha(nombre: str = "Playera Azul", precio: str = "499.00", datos=None, boton: str = BOTON, visible: str | None = None,
+          cabeza: str = "") -> str:
+    datos = producto(nombre, precio) if datos is None else datos
+    return html(f"<h1>{nombre}</h1><p>{visible if visible is not None else '$' + precio}</p>{boton}<p>{RELLENO}</p>",
+                cabeza + (ld(datos) if datos else ""), nombre)
+
+
+def tienda(fichas: dict | None = None, inicio: str = "", **rutas) -> dict:
+    """Una tienda sana de una ficha; lo que se pase en `rutas` (o en `fichas`) la cambia."""
+    fichas = {"/products/playera-azul": ficha()} if fichas is None else fichas
+    urls = "".join(f"<url><loc>{BASE}{r}</loc><lastmod>2026-12-01</lastmod></url>" for r in fichas)
+    ligas = "".join(f'<a href="{r}">Ver</a>' for r in fichas)
+    base = {"/": html(f"<h1>Tienda</h1>{ligas}<p>{RELLENO}</p>{inicio}"),
+            "/robots.txt": "User-agent: *\nDisallow: /checkout\n",
+            "/sitemap.xml": f"<?xml version='1.0'?><urlset>{urls}</urlset>",
+            "/cart": html("<main><h1>Tu carrito</h1><p>Tu carrito está vacío. Subtotal: $0.00</p></main>")}
+    return {**base, **fichas, **rutas.pop("mas", {}), **rutas}
+
+
+def correr(rutas: dict, url: str = BASE + "/", **kw):
+    r = escanear(url, cliente=ClienteFalso(rutas), **kw)
+    return r, {x.id: x for x in r.revisiones}
+
+
+# ------------------------------------------------------------------ tanda 1: caídas
+
+@pytest.mark.parametrize("precio", ["NaN", '"NaN"', '"Infinity"', '"-inf"', '"1e400"', "1e400"])
+def test_m01_precio_imposible_no_tumba_el_escaneo(precio):
+    datos = json.dumps(producto()).replace('"499.00"', precio)
+    r, rev = correr(tienda({"/products/playera-azul": ficha(datos=datos, visible="")}))
+    assert rev["B4"].estado == "falla" and "precio en 1" in rev["B4"].hallazgo
+    assert "el precio en 0 de 1" in rev["B6"].hallazgo
+    assert not pg.precio_en_texto("1e400", "1 2 3")

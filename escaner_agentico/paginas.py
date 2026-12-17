@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from urllib.parse import urljoin, urlsplit
 
@@ -95,12 +96,20 @@ def ofertas(producto: dict) -> list[dict]:
     return res
 
 
+def _finito(valor) -> bool:
+    """False si el dato es NaN, infinito o un número imposible (1e400): como precio no dice nada."""
+    try:
+        return math.isfinite(float(str(valor).replace(",", "").strip()))
+    except ValueError:
+        return True  # no es un número suelto («$ 1,299 MXN»); eso se revisa aparte
+
+
 def precio_de(oferta: dict):
     for clave in ("price", "lowPrice"):
-        if oferta.get(clave) not in (None, ""):
+        if oferta.get(clave) not in (None, "") and _finito(oferta[clave]):
             return oferta[clave]
     for spec in lista(oferta.get("priceSpecification")):
-        if isinstance(spec, dict) and spec.get("price") not in (None, ""):
+        if isinstance(spec, dict) and spec.get("price") not in (None, "") and _finito(spec["price"]):
             return spec["price"]
     return None
 
@@ -160,6 +169,8 @@ def precio_en_texto(precio, texto: str) -> bool:
     try:
         valor = float(str(precio).replace(",", "").strip())
     except ValueError:
+        return False
+    if not math.isfinite(valor):
         return False
     digitos = str(int(valor))
     grupos: list[str] = []
