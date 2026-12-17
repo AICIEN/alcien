@@ -77,7 +77,7 @@ def analizar(texto: str) -> Robots:
     robots = Robots()
     actual: Grupo | None = None
     ultimo_fue_agente = False
-    for linea in texto.splitlines():
+    for linea in texto.lstrip("﻿").splitlines():  # la marca de inicio (BOM) escondía el primer User-agent
         linea = linea.split("#", 1)[0].strip()
         if ":" not in linea:
             continue

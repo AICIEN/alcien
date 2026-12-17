@@ -314,3 +314,184 @@ def test_m10_fichas_sin_ninguna_senal_se_califican_vacias():
     """Una tienda que pinta todo con JavaScript: sus fichas sí se revisan, y salen mal."""
     _, rev = correr(tienda({f"/products/p{i}": html('<div id="root">Cargando…</div>') for i in range(3)}))
     assert rev["B3"].estado == "falla" and "0 de 3" in rev["B3"].hallazgo
+
+
+# ------------------------------------------------------------------ tanda 2: red, sitemap, políticas y carrito
+
+UCP = json.dumps({"ucp": {"version": "2026-01-11", "capabilities": [{"name": "dev.ucp.shopping.checkout"}]}})
+POLITICA = html("<h1>Política</h1><p>" + RELLENO * 2 + "</p>")
+
+
+def test_m11_lo_que_no_se_alcanzo_a_pedir_no_se_cobra():
+    rutas = tienda({f"/products/p{i}": ficha(f"Playera {i}") for i in range(6)}, inicio='<a href="/envios">Envíos</a>',
+                   mas={"/.well-known/ucp": UCP, "/envios": POLITICA})
+    r = escanear(BASE + "/", cliente=ClienteConTope(rutas, max_peticiones=12))
+    rev = {x.id: x for x in r.revisiones}
+    assert rev["D1"].estado == rev["D2"].estado == "no_evaluado"
+    assert "No alcancé a revisar tu carrito" in rev["D2"].hallazgo
+    r, rev = correr(rutas)
+    assert rev["D1"].estado == rev["D2"].estado == "ok"
+
+
+class ClienteConTope(ClienteFalso):
+    def _obtener(self, url, ua):
+        if self.peticiones >= self.max_peticiones:
+            return Respuesta(url, url, None, {}, b"", "", 0, error="se alcanzó el límite de peticiones del escaneo")
+        return super()._obtener(url, ua)
+
+
+def test_m11_las_redirecciones_no_gastan_el_tope():
+    ida = [(301, {"location": f"https://tienda.mx/{i}"}, "") for i in range(4)]
+    cli = cliente_real(*ida, (200, {}, "<html>hola</html>"))
+    assert cli.obtener("https://tienda.mx/").ok and cli.peticiones == 1
+
+
+def test_m11_un_bloqueo_pasajero_se_comprueba_dos_veces():
+    def envios(ua, vez):
+        return (503, "ocupado") if vez == 1 else POLITICA
+    r, rev = correr(tienda(inicio='<a href="/envios">Envíos</a><a href="/devoluciones">Devoluciones</a>',
+                           mas={"/envios": envios, "/devoluciones": (403, "no")}))
+    assert "tu política de envíos (/envios) se lee sin problema" in rev["C1"].hallazgo.lower()
+    assert "respuesta 403 de tu firewall" in rev["C1"].hallazgo and rev["C1"].puntos == 3.5
+
+
+def test_m12_una_frase_comun_no_es_un_reto():
+    boletin = "<form><label>Verifica que eres humano</label></form>"
+    r, rev = correr(tienda(inicio=boletin))
+    assert rev["A3"].estado == "ok" and r.puntaje == correr(tienda())[0].puntaje
+    imperva = '<script src="/_Incapsula_Resource?SWJIYLWA=1"></script>'
+    _, rev = correr(tienda(mas={"/cart": html(imperva + "<h1>Tu carrito</h1><p>Está vacío</p>")}))
+    assert rev["D2"].estado == "ok"
+
+    def resp(estado, cuerpo):
+        return Respuesta(BASE, BASE, estado, {}, cuerpo.encode(), cuerpo, 0.1)
+    largo = html("<p>Are you a robot? " + RELLENO * 2 + "</p>")
+    assert not resp(200, largo).es_reto and resp(403, largo).es_reto
+    assert resp(200, html("<p>Verify you are human</p>")).es_reto
+    assert resp(200, html("<p>Access to this page has been denied</p><div id='px-captcha'></div>" + RELLENO * 3)).es_reto
+
+
+def test_m12_ucp_que_responde_con_una_pagina():
+    _, rev = correr(tienda(mas={"/.well-known/ucp": html("<h1>Inicio</h1>" + RELLENO)}))
+    assert rev["D1"].estado == "falla" and "devuelve una página web, no un perfil UCP" in rev["D1"].hallazgo
+
+
+def test_m13_robots_con_error_pasajero():
+    reglas = "User-agent: *\nDisallow: /checkout\n"
+    _, rev = correr(tienda(mas={"/robots.txt": lambda ua, vez: (502, "x") if vez == 1 else reglas}))
+    assert rev["A1"].estado == rev["A2"].estado == "ok"
+    _, rev = correr(tienda(mas={"/robots.txt": (502, "x")}))
+    assert rev["A1"].estado == rev["A2"].estado == "falla" and rev["A2"].puntos == 0
+    assert "error 502 las dos veces" in rev["A2"].hallazgo and "GPTBot" not in rev["A2"].hallazgo
+
+
+def test_m14_marca_de_inicio_bom():
+    _, rev = correr(tienda(mas={"/robots.txt": "﻿User-agent: *\nDisallow: /\n", "/.well-known/ucp": "﻿" + UCP}))
+    assert rev["A2"].estado == "falla" and rev["D1"].estado == "ok"
+    from escaner_agentico.red import _decodificar
+    for datos in ("hola ñ".encode("utf-8-sig"), "hola ñ".encode("utf-16")):
+        assert _decodificar(datos, "text/plain; charset=iso-8859-1") == "hola ñ"
+
+
+@pytest.mark.parametrize("estado,plataforma,dice", [
+    (402, "Shopify", "pausada o con el plan sin pagar (código 402)"), (402, "", "puede estar pausada"),
+    (404, "", "no hay una tienda publicada (código 404)"), (500, "", "respondió con error (código 500)"),
+    (403, "", "Si tu firewall frena")])
+def test_m15_por_que_no_abrio_el_inicio(estado, plataforma, dice):
+    encabezados = {"x-shopid": "1", "powered-by": "Shopify"} if plataforma else {}
+    cuerpo = html('<script src="https://cdn.shopify.com/x.js"></script>' if plataforma else "nada")
+    r, rev = correr({"/": (estado, cuerpo, {"encabezados": encabezados})})
+    assert dice in rev["A3"].hallazgo and rev["A3"].estado == "falla"
+    assert ("firewall" in rev["A3"].hallazgo + rev["A3"].recomendacion) == (estado == 403)
+    assert ("bloqueó" in r.errores[-1]) == (estado == 403)
+
+
+def test_m16_las_esperas_del_escaner_no_son_lentitud():
+    cli = cliente_real((429, {"retry-after": "1"}, ""), (301, {"location": "https://tienda.mx/es"}, ""), (200, {}, "hola"))
+    cli.pausa = 0.3
+    antes = time.perf_counter()
+    r = cli.obtener("https://tienda.mx/")
+    assert time.perf_counter() - antes > 1.2 and r.segundos < 0.2
+    for segundos, estado, texto in ((2.54, "parcial", "2.54 s en llegar; la meta es 2.5 s o menos."), (2.5, "ok", "2.50 s")):
+        _, rev = correr(tienda(mas={"/": (200, tienda()["/"], {"segundos": segundos})}))
+        assert rev["A5"].estado == estado and texto in rev["A5"].hallazgo
+
+
+def indice(*hijos: str) -> str:
+    return "<sitemapindex>" + "".join(f"<sitemap><loc>{BASE}{h}</loc></sitemap>" for h in hijos) + "</sitemapindex>"
+
+
+def test_m17_sitemap_vacio_o_con_hijos_rotos():
+    bueno = tienda()["/sitemap.xml"]
+    # el que declara robots.txt no sirve: se usa el siguiente
+    _, rev = correr(tienda(mas={"/robots.txt": f"User-agent: *\nDisallow:\nSitemap: {BASE}/viejo.xml\n",
+                                "/viejo.xml": indice("/roto-1.xml", "/roto-2.xml"), "/sitemap.xml": bueno}))
+    assert rev["B1"].estado == "ok" and "(1 URLs leídas)" in rev["B1"].hallazgo
+    # ninguno sirve
+    _, rev = correr(tienda(mas={"/sitemap.xml": indice("/roto-1.xml", "/roto-2.xml")}))
+    assert rev["B1"].estado == "parcial" and rev["B1"].fraccion == 0.4 and "(404)" in rev["B1"].hallazgo
+    _, rev = correr(tienda(mas={"/sitemap.xml": "<urlset></urlset>"}))
+    assert "está vacío" in rev["B1"].hallazgo and rev["B2"].estado == "no_evaluado"
+    # índice dentro de un índice
+    _, rev = correr(tienda(mas={"/sitemap.xml": indice("/nivel-2.xml"), "/nivel-2.xml": indice("/productos.xml"),
+                                "/productos.xml": bueno}))
+    assert rev["B1"].estado == "ok" and "(1 URLs leídas)" in rev["B1"].hallazgo
+
+
+def test_m17_junta_los_sitemaps_y_usa_la_fecha_de_los_productos():
+    productos = tienda()["/sitemap.xml"].replace("2026-12-01", "2026-01-05")
+    blog = f"<urlset><url><loc>{BASE}/blog/nota</loc><lastmod>2026-12-15</lastmod></url></urlset>"
+    _, rev = correr(tienda(mas={"/robots.txt": f"User-agent: *\nDisallow:\nSitemap: {BASE}/a.xml\nSitemap: {BASE}/b.xml\n",
+                                "/a.xml": blog, "/b.xml": productos}))
+    assert "(2 URLs leídas)" in rev["B1"].hallazgo and "05/01/2026" in rev["B2"].hallazgo
+
+
+def test_m23_politica_de_shopify_sin_enlace():
+    shopify = '<script src="https://cdn.shopify.com/s/files/x.js"></script>'
+    rutas = tienda(inicio=shopify, mas={"/policies/shipping-policy": POLITICA})
+    _, rev = correr(rutas)
+    assert "existe (/policies/shipping-policy," in rev["C1"].hallazgo and rev["C1"].puntos == 0
+    assert "no encontré enlace a tu política de devoluciones" in rev["C1"].hallazgo
+    _, rev = correr(tienda(inicio=shopify))
+    assert "existe" not in rev["C1"].hallazgo
+
+
+@pytest.mark.parametrize("enlace", [
+    '<a href="/categoria/entrega-inmediata">Entrega inmediata</a>', '<a href="/products/kit-envio-gratis">Kit</a>',
+    '<a href="/blogs/notas/cambios-en-el-envio">Nota</a>', '<a href="/shop">Return to shop</a>',
+    '<a href="/intercambios">Intercambios</a>', '<a href="/rastrear-envio">Rastrea tu envío</a>',
+    '<a href="/">Envíos a todo México</a>', '<a href="/envios-caidos">Envíos</a>'])
+def test_m24_paginas_que_no_son_politica(enlace):
+    mas = {r: html(RELLENO * 2) for r in ("/categoria/entrega-inmediata", "/products/kit-envio-gratis", "/shop", "/intercambios",
+                                          "/blogs/notas/cambios-en-el-envio", "/rastrear-envio")}
+    mas["/envios-caidos"] = (200, html(RELLENO * 2), {"final": BASE + "/"})  # te regresa al inicio
+    _, rev = correr(tienda(inicio=enlace, mas=mas))
+    assert rev["C1"].estado == "falla" and "se lee" not in rev["C1"].hallazgo
+
+
+@pytest.mark.parametrize("ruta", ["/politica-de-envios", "/blog/politica-de-envios", "/tienda/catalog/shipping.php", "/envios"])
+def test_m24_las_politicas_de_verdad_si(ruta):
+    _, rev = correr(tienda(inicio=f'<a href="/shop/envio-gratis">Envío gratis</a><a href="{ruta}">Ver</a>', mas={ruta: POLITICA}))
+    assert f"({ruta}) se lee sin problema" in rev["C1"].hallazgo
+
+
+@pytest.mark.parametrize("enlace", [
+    '<a href="/?add-to-cart=12">Añadir al carrito</a>', '<a href="/producto/bolsa-de-hielo">bolsa de hielo</a>',
+    '<a href="/empleo">Bolsa de trabajo</a>', '<a href="/">Carrito</a>'])
+def test_m26_enlaces_que_no_son_el_carrito(enlace):
+    rutas = tienda(inicio=enlace, mas={"/empleo": html(RELLENO), "/producto/bolsa-de-hielo": html(RELLENO)})
+    del rutas["/cart"]
+    cli = ClienteFalso(rutas)
+    rev = {x.id: x for x in escanear(BASE + "/", cliente=cli).revisiones}
+    assert rev["D2"].estado == "falla" and rev["D2"].hallazgo == "No encontré tu carrito; probé /cart y /carrito."
+    assert not any("add-to-cart" in u for u in cli.pedidas)
+
+
+def test_m26_sigue_buscando_si_la_primera_ruta_no_es():
+    for malo in ((410, ""), (405, ""), (500, "x"), (200, html("<h1>Página no encontrada</h1>" + RELLENO))):
+        rutas = tienda(inicio='<a href="/mi-bolsa">Mi carrito (2)</a>')
+        rutas["/mi-bolsa"] = rutas["/cart"]
+        rutas["/cart"] = malo
+        rutas["/"] = rutas["/"].replace("<h1>", '<a href="/cart">Bolsa</a><h1>')
+        _, rev = correr(rutas)
+        assert rev["D2"].hallazgo == "Tu carrito (/mi-bolsa) se puede leer sin ejecutar JavaScript."

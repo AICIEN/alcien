@@ -11,6 +11,7 @@ Así un dominio no puede contestar una IP pública en la revisión y una interna
 
 from __future__ import annotations
 
+import codecs
 import ipaddress
 import math
 import re
@@ -27,6 +28,8 @@ from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
 from urllib3.util import connection as _conexion
+
+from .paginas import texto_visible
 
 UA_NAVEGADOR = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -54,11 +57,13 @@ CABECERAS_BASE = {
 # Señales de páginas de desafío (captcha / "verifica que eres humano") de los
 # proveedores de seguridad más comunes.
 MARCAS_RETO = (
-    "cf-chl", "cf_chl_opt", "<title>just a moment", "attention required! | cloudflare",
-    "captcha-delivery.com", "px-captcha", "_incapsula_resource",
-    "request unsuccessful. incapsula", "verify you are human", "verifica que eres humano",
-    "are you a robot",
+    "cf_chl_opt", "<title>just a moment", "attention required! | cloudflare",
+    "captcha-delivery.com", "px-captcha", "request unsuccessful. incapsula",
 )
+# Estas también salen en páginas normales (junto a un formulario de boletín o contacto): solo cuentan si la respuesta
+# trae un código de bloqueo o la página casi no dice nada más.
+FRASES_RETO = ("cf-chl", "verify you are human", "verifica que eres humano", "are you a robot")
+PALABRAS_DE_RETO = 120
 
 ESTADOS_BLOQUEO = {401, 403, 406, 429, 451, 503}
 
@@ -68,6 +73,8 @@ NOMBRES_INTERNOS = ("localhost", ".localhost", ".internal", ".local", ".lan", ".
 NAT64 = ipaddress.ip_network("64:ff9b::/96")
 NO_PERMITIDO = "destino no permitido"
 TARDO = "la respuesta tardó demasiado"
+SIN_PETICIONES = "se alcanzó el límite de peticiones del escaneo"
+SIN_TIEMPO = "se acabó el tiempo del escaneo"
 
 # Sockets que abrió cada hilo en modo seguro, para que el vigía pueda cortarlos.
 _hilo = threading.local()
@@ -130,7 +137,10 @@ class Respuesta:
     @property
     def es_reto(self) -> bool:
         muestra = self.texto[:30000].lower()
-        return any(marca in muestra for marca in MARCAS_RETO)
+        if any(marca in muestra for marca in MARCAS_RETO):
+            return True
+        return any(frase in muestra for frase in FRASES_RETO) and (
+            self.estado in (403, 429, 503) or len(texto_visible(self.texto).split()) < PALABRAS_DE_RETO)
 
     @property
     def bloqueada(self) -> bool:
@@ -174,28 +184,29 @@ class Cliente:
 
     def _obtener(self, url: str, ua: str) -> Respuesta:
         inicio = time.perf_counter()
+        dormido = 0.0  # pausas y esperas que pone el escáner: no son lentitud de la tienda
         actual = url
         redirecciones: list[str] = []
         cabeceras = dict(CABECERAS_BASE)
         cabeceras["User-Agent"] = ua
 
         def fallo(mensaje: str, estado: int | None = None) -> Respuesta:
-            return Respuesta(url, actual, estado, {}, b"", "", time.perf_counter() - inicio,
+            return Respuesta(url, actual, estado, {}, b"", "", max(0.0, time.perf_counter() - inicio - dormido),
                              error=mensaje, redirecciones=redirecciones)
 
         reintentos = 1
         if self._arranque is None:
             self._arranque = inicio
-        for _ in range(8):
+        for intento in range(8):
             if self.modo_seguro and not destino_permitido(actual):
                 return fallo(NO_PERMITIDO)
-            if self.peticiones >= self.max_peticiones:
-                return fallo("se alcanzó el límite de peticiones del escaneo")
+            if not intento and self.peticiones >= self.max_peticiones:
+                return fallo(SIN_PETICIONES)
             if time.perf_counter() - self._arranque > self.limite_total:
-                return fallo("se acabó el tiempo del escaneo")
+                return fallo(SIN_TIEMPO)
             if self.peticiones and self.pausa:
-                time.sleep(self.pausa)
-            self.peticiones += 1
+                dormido += _dormir(self.pausa)
+            self.peticiones += not intento  # una dirección que redirige cuenta como una sola petición
             espera = 0.0
             vigia = _Vigia(self.limite_respuesta)  # tope de tiempo para esta petición, aunque llegue gota a gota
             try:
@@ -237,7 +248,7 @@ class Cliente:
             finally:
                 vigia.parar()
             if espera:
-                time.sleep(espera)
+                dormido += _dormir(espera)
         else:
             return fallo("demasiadas redirecciones")
 
@@ -250,7 +261,17 @@ class Cliente:
         encabezados = {k.lower(): v for k, v in r.headers.items()}
         return Respuesta(url, actual, r.status_code, encabezados, datos,
                          _decodificar(datos, encabezados.get("content-type", "")),
-                         time.perf_counter() - inicio, redirecciones=redirecciones)
+                         max(0.0, time.perf_counter() - inicio - dormido), redirecciones=redirecciones)
+
+
+def _dormir(segundos: float) -> float:
+    """Espera y devuelve cuánto esperó de verdad."""
+    antes = time.perf_counter()
+    time.sleep(segundos)
+    return time.perf_counter() - antes
+
+
+
 
 
 def _segundos_de_espera(pedido: str | None) -> float:
@@ -359,6 +380,11 @@ class _AdaptadorSeguro(HTTPAdapter):
 
 
 def _decodificar(datos: bytes, content_type: str) -> str:
+    # Marca invisible de inicio (BOM), de archivos guardados en Windows: dice la codificación y no es parte del texto.
+    for marca, codificacion in ((codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"),
+                                (codecs.BOM_UTF16_BE, "utf-16-be")):
+        if datos.startswith(marca):
+            return datos[len(marca):].decode(codificacion, errors="replace")
     m = re.search(r"charset=['\"]?([\w-]+)", content_type or "", re.I)
     if m:
         try:
