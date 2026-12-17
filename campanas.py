@@ -114,8 +114,8 @@ class Campana:
 #   ningún escaneo. Pasa a público cerrado (las dos señales, de 25 a 54 años) y a optimizar por visitas que sí cargan
 #   la página (LANDING_PAGE_VIEWS) en vez de clics, que en el feed incluyen muchos toques sin querer.
 # - AC2 gastó $37 en 195 impresiones (siete veces lo que cuesta AC1 por impresión): 37 me gusta y ningún comentario.
-#   Queda en pausa hasta probar que comentar CIEN en un anuncio sí dispara el mensaje (el anuncio es una copia de la
-#   publicación, con sus propios comentarios).
+#   Se pausó ese día y el dueño la volvió a prender esa misma noche. Ojo: el anuncio es una copia de la publicación,
+#   con sus propios comentarios, y el tablero solo cuenta los CIEN de la publicación.
 PLAN = (
     # El conjunto conserva su nombre («público abierto»): así se encuentra en la cuenta; su público ya es cerrado.
     Campana("AC1", "AC1 Visitas al sitio", "OUTCOME_TRAFFIC", "AC1 Dueños de tienda, público abierto",
@@ -128,7 +128,7 @@ PLAN = (
             "POST_ENGAGEMENT", "ON_POST", 40, False, (
                 Anuncio("AC2 Carrusel: 5 cosas que le impiden a la IA leer tu tienda", "17932481409434275", liga=False),
                 Anuncio("AC2 Reel: ¿ChatGPT puede leer tu tienda?", "18085863377718183", liga=False),
-            ), redes=("instagram",), historias=False, activa=False),
+            ), redes=("instagram",), historias=False),
 )
 
 
@@ -280,7 +280,7 @@ def _del_plan(cuenta: str) -> list[tuple[Campana, dict]]:
     return [(c, campanas[c.nombre]) for c in PLAN if c.nombre in campanas]
 
 
-def activar(pagar: bool, desde_ya: bool = False) -> list[str]:
+def activar(pagar: bool, desde_ya: bool = False, clave: str | None = None) -> list[str]:
     if not pagar:
         raise SystemExit("Activar gasta dinero: solo con el permiso del dueño, y con --pagar.")
     cuenta = _activos()["cuenta"]
@@ -295,6 +295,8 @@ def activar(pagar: bool, desde_ya: bool = False) -> list[str]:
     # Con --desde-ya cada conjunto arranca en dos minutos, aunque su inicio guardado sea después.
     ya = (datetime.now(redes.MEXICO) + timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%S%z") if desde_ya else None
     for c, campana in _del_plan(cuenta):
+        if clave and c.clave != clave.upper():
+            continue
         if not c.activa:
             hechos.append(f"sigue en pausa: {c.nombre} (PLAN la marca inactiva)")
             continue
@@ -304,6 +306,8 @@ def activar(pagar: bool, desde_ya: bool = False) -> list[str]:
             _enviar(conjunto["id"], status="ACTIVE", start_time=ya)
         _enviar(campana["id"], status="ACTIVE")
         hechos.append(f"activa: {c.nombre}, ${c.pesos_dia} al día")
+    if clave and not hechos:
+        raise SystemExit(f"No hay campaña {clave} en la cuenta.")
     return hechos
 
 
@@ -389,6 +393,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("crear")
     sub.add_parser("estado")
     act = sub.add_parser("activar")
+    act.add_argument("clave", nargs="?")
     act.add_argument("--pagar", action="store_true")
     act.add_argument("--desde-ya", action="store_true")
     aj = sub.add_parser("ajustar")
@@ -410,7 +415,7 @@ def main(argv: list[str] | None = None) -> None:
     elif args.orden == "estado":
         lineas = estado()
     elif args.orden == "activar":
-        lineas = activar(args.pagar, args.desde_ya)
+        lineas = activar(args.pagar, args.desde_ya, args.clave)
     elif args.orden == "ajustar":
         lineas = ajustar(escribir=not args.ver) or ["La cuenta ya está como dice PLAN."]
     elif args.orden == "pausar":

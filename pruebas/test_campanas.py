@@ -3,6 +3,7 @@ sin permiso ni límite de gasto."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from datetime import date
 
@@ -69,6 +70,11 @@ def cuenta(monkeypatch):
     return falsa
 
 
+def _ac2_en_pausa(monkeypatch):
+    """Como quedó PLAN un rato el 16 de diciembre: AC2 marcada inactiva."""
+    monkeypatch.setattr(campanas, "PLAN", tuple(dataclasses.replace(c, activa=c.clave != "AC2") for c in campanas.PLAN))
+
+
 def _enviados(cuenta: CuentaFalsa, ruta: str) -> list[dict]:
     return [p for r, p in cuenta.envios if r == ruta]
 
@@ -124,7 +130,8 @@ def test_correr_dos_veces_no_duplica(cuenta):
     assert len(cuenta.envios) == antes
 
 
-def test_activar_pide_permiso_y_limite_de_gasto(cuenta):
+def test_activar_pide_permiso_y_limite_de_gasto(cuenta, monkeypatch):
+    _ac2_en_pausa(monkeypatch)
     campanas.aplicar(escribir=True)
     with pytest.raises(SystemExit, match="permiso"):
         campanas.activar(pagar=False)
@@ -145,6 +152,17 @@ def test_activar_pide_permiso_y_limite_de_gasto(cuenta):
     assert all(o["status"] == "PAUSED" for o in cuenta.objetos.values() if o["tipo"] == "campana")
 
 
+def test_activar_una_sola_campana(cuenta):
+    campanas.aplicar(escribir=True)
+    cuenta.tope = "215000"
+    assert campanas.activar(pagar=True, clave="ac2") == ["activa: AC2 Comentarios CIEN, $40 al día"]
+    for o in cuenta.objetos.values():
+        if o["tipo"] != "creativo":
+            assert o["status"] == ("ACTIVE" if o["name"].startswith("AC2") else "PAUSED"), o["name"]
+    with pytest.raises(SystemExit):
+        campanas.activar(pagar=True, clave="AC9")
+
+
 def test_presupuesto_cambia_un_conjunto(cuenta):
     campanas.aplicar(escribir=True)
     campanas.presupuesto("ac1", 72)
@@ -157,14 +175,15 @@ def test_presupuesto_cambia_un_conjunto(cuenta):
 def test_formulario_y_gasto_maximo():
     f = campanas.formulario({"a": True, "b": False, "c": [], "d": {"x": "ñ"}, "e": 5, "f": None})
     assert f == {"a": "true", "b": "false", "c": "[]", "d": json.dumps({"x": "ñ"}, ensure_ascii=False), "e": "5"}
-    # Solo las campañas activas del plan (AC2 está en pausa): del 16 de diciembre al 6 de enero
-    assert campanas.gasto_maximo(date(2026, 12, 16)) == 60 * 22
-    assert campanas.gasto_maximo(date(2026, 12, 15)) == 60 * 22  # antes del inicio cuenta desde el inicio
-    assert campanas.gasto_maximo(date(2026, 12, 17)) == 60 * 21
+    # Las campañas activas del plan, del 16 de diciembre al 6 de enero
+    assert campanas.gasto_maximo(date(2026, 12, 16)) == 100 * 22
+    assert campanas.gasto_maximo(date(2026, 12, 15)) == 100 * 22  # antes del inicio cuenta desde el inicio
+    assert campanas.gasto_maximo(date(2026, 12, 17)) == 100 * 21
     assert campanas._por_venir("2020-01-01T00:00:00-0600") is None
 
 
-def test_ajustar_lleva_el_plan_a_la_cuenta_sin_prender_nada(cuenta):
+def test_ajustar_lleva_el_plan_a_la_cuenta_sin_prender_nada(cuenta, monkeypatch):
+    _ac2_en_pausa(monkeypatch)
     campanas.aplicar(escribir=True)
     # Así quedó la cuenta el 16 de diciembre: todo activo, AC1 con público abierto y meta de clics
     for o in cuenta.objetos.values():
