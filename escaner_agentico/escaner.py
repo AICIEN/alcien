@@ -908,7 +908,7 @@ class _Escaneo:
         if r.leible:
             try:
                 datos = json.loads(r.texto)
-            except ValueError:
+            except (ValueError, RecursionError):
                 datos = None
         nombre = "Perfil de compra para agentes (UCP)"
         if r.bloqueada:

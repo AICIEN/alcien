@@ -51,7 +51,7 @@ def jsonld(s: BeautifulSoup) -> list[dict]:
             try:
                 datos = json.loads(intento, strict=False)
                 break
-            except ValueError:
+            except (ValueError, RecursionError):  # RecursionError: miles de corchetes anidados
                 continue
         if datos is not None:
             _aplanar(datos, nodos)

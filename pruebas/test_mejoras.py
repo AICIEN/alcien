@@ -173,3 +173,10 @@ def test_m04_retry_after_invalido(monkeypatch):
     assert r.ok and dormidas == [2.0]
     assert [red._segundos_de_espera(x) for x in ("inf", "Wed, 21 Oct 2026 07:28:00 GMT", None, "0", "99", "3")] == \
         [2.0, 2.0, 2.0, 1.0, 6.0, 3.0]
+
+
+def test_m05_json_con_miles_de_niveles():
+    basura = "[" * 100_000 + "]" * 100_000
+    r, rev = correr(tienda({"/products/playera-azul": ficha(cabeza=ld(basura))},
+                           mas={"/.well-known/ucp": '{"a":' * 100_000 + "1" + "}" * 100_000}))
+    assert rev["B3"].estado == "ok" and rev["D1"].estado == "falla" and not r.errores
