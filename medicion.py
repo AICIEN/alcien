@@ -7,14 +7,18 @@ Todo vive en la misma base SQLite (tablas visitas y eventos de datos.py), sin se
   y clic en la agenda desde un correo.
 - Los bots y agentes de IA (GPTBot, ClaudeBot, Googlebot…) casi nunca corren JavaScript: se anotan desde el
   servidor cuando piden una página, con tipo "bot", y no cuentan como visitantes.
+- Los revisores de anuncios de Meta sí corren JavaScript y se presentan como teléfonos comunes: se reconocen por
+  la red de donde llegan (la de Meta, AS32934) y también cuentan como bot.
 
 Cada navegador recibe una cookie propia (ac_v) con un identificador al azar: así contamos visitantes únicos y,
-cuando alguien escanea, ligamos sus visitas a su folio. No guardamos la IP. Nada de esto puede tumbar el sitio:
+cuando alguien escanea, ligamos sus visitas a su folio. No guardamos la IP: solo se mira, al momento, si es de la
+red de Meta. Nada de esto puede tumbar el sitio:
 si falla, se registra en el log y la página sigue.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
 import secrets
@@ -76,6 +80,43 @@ BOTS = [  # (pedazo del User-Agent, nombre, tipo)
 ]
 _GENERICO = re.compile(r"bot\b|bot/|crawl|spider|slurp|headless|python-requests|python-urllib|curl/|wget|httpx|"
                        r"go-http-client|scrapy|node-fetch|axios|okhttp|java/|lighthouse|pingdom|uptime", re.I)
+
+
+# Redes de Meta (AS32934). Cada vez que un anuncio se crea, se edita o se vuelve a revisar, Meta abre la página
+# desde aquí con teléfonos simulados: corren JavaScript, recorren las secciones y le pican a los botones. El 16 de
+# diciembre de 2026 fueron 24 «visitas» en cinco minutos, ninguna de una persona. La lista sale del registro público
+# de rutas; para actualizarla: whois -h whois.radb.net -- '-i origin AS32934' | grep ^route
+RED_META = tuple(ipaddress.ip_network(n) for n in (
+    "31.13.24.0/21", "31.13.64.0/18", "45.64.40.0/22", "57.141.0.0/19", "57.141.32.0/22", "57.144.0.0/14",
+    "66.220.144.0/20", "69.63.176.0/20", "69.171.224.0/19", "74.119.76.0/22", "102.132.96.0/20", "103.4.96.0/22",
+    "129.134.0.0/16", "147.75.208.0/20", "157.240.0.0/16", "163.70.128.0/17", "163.77.128.0/17", "173.252.64.0/18",
+    "179.60.192.0/22", "185.60.216.0/22", "185.89.216.0/22", "204.15.20.0/22",
+    "2401:db00::/32", "2620:0:1c00::/40", "2803:6080::/29", "2a03:2880::/31", "2a03:2887:ff2c::/47",
+    "2a03:83e0::/30", "2a10:f781:10:cee0::/64"))
+REVISOR_META = ("Revisión de anuncios de Meta", "revisor")
+
+
+def de_meta(ip: str | None) -> bool:
+    """True si la IP es de la red de Meta: ahí no navegan personas, solo sus robots y revisores."""
+    try:
+        direccion = ipaddress.ip_address((ip or "").strip())
+    except ValueError:
+        return False
+    return any(direccion in red for red in RED_META)
+
+
+def ip_cliente() -> str:
+    """IP del visitante. Detrás del proxy de Railway, la última entrada de X-Forwarded-For la agrega el
+    proxy; las anteriores las puede inventar el visitante para saltarse el límite."""
+    reenviado = request.headers.get("X-Forwarded-For", "")
+    if reenviado.strip():
+        return reenviado.split(",")[-1].strip()
+    return request.remote_addr or "?"
+
+
+def robot(ua: str, ip: str | None = None) -> tuple[str, str] | None:
+    """(nombre, tipo) si quien pide es un bot por su User-Agent o por llegar desde la red de Meta."""
+    return es_bot(ua) or (REVISOR_META if de_meta(ip) else None)
 
 
 def es_bot(ua: str) -> tuple[str, str] | None:
@@ -360,7 +401,7 @@ def recibir(ip: str):
             return respuesta
         ua = request.headers.get("User-Agent", "")
         datos_ = request.get_json(silent=True, force=True)
-        if not isinstance(datos_, dict) or es_bot(ua) or not _a_tiempo(ip):
+        if not isinstance(datos_, dict) or robot(ua, ip) or not _a_tiempo(ip):
             return respuesta
         tipo = datos_.get("tipo")
         if tipo not in ("vista", "clic", "seccion"):
@@ -412,7 +453,8 @@ def poner_cookie(respuesta):
     las secciones y los clics (que el navegador manda casi al mismo tiempo) quedan con el mismo visitante."""
     try:
         if (respuesta.status_code == 200 and respuesta.mimetype == "text/html" and not visitante()
-                and not request.path.startswith(_SIN_MEDIR) and not es_bot(request.headers.get("User-Agent", ""))):
+                and not request.path.startswith(_SIN_MEDIR)
+                and not robot(request.headers.get("User-Agent", ""), ip_cliente())):
             respuesta.set_cookie(COOKIE, secrets.token_urlsafe(16), max_age=DURACION_COOKIE, httponly=True,
                                  samesite="Lax", secure=request.is_secure, path="/")
     except Exception:
@@ -425,7 +467,7 @@ def anotar_bot() -> None:
     try:
         if request.method != "GET" or request.path.startswith(_SIN_MEDIR):
             return
-        bot = es_bot(request.headers.get("User-Agent", ""))
+        bot = robot(request.headers.get("User-Agent", ""), ip_cliente())
         if not bot:
             return
         _bd().anotar("visitas", {
@@ -439,7 +481,7 @@ def anotar_bot() -> None:
 def evento(tipo: str, objetivo: str | None = None, folio: str | None = None) -> None:
     """Paso del embudo visto desde el servidor (intento de escaneo, apertura del pago, agenda)."""
     try:
-        if es_bot(request.headers.get("User-Agent", "")):
+        if robot(request.headers.get("User-Agent", ""), ip_cliente()):
             return
         bd = _bd()
         v = visitante()

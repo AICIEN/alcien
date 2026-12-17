@@ -111,12 +111,8 @@ SIN_TURNO = "Estamos revisando muchas tiendas a la vez. Intenta de nuevo en unos
 # ---------- utilidades ----------
 
 def _ip() -> str:
-    """IP del visitante. Detrás del proxy de Railway, la última entrada de X-Forwarded-For la agrega el
-    proxy; las anteriores las puede inventar el visitante para saltarse el límite."""
-    reenviado = request.headers.get("X-Forwarded-For", "")
-    if reenviado.strip():
-        return reenviado.split(",")[-1].strip()
-    return request.remote_addr or "?"
+    """IP del visitante (ver medicion.ip_cliente)."""
+    return medicion.ip_cliente()
 
 
 def _permitido(ip: str) -> bool:

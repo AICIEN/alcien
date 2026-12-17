@@ -13,6 +13,7 @@ Variables de entorno:
 
 from __future__ import annotations
 
+import email.policy
 import imaplib
 import logging
 import os
@@ -53,6 +54,12 @@ def configurado() -> bool:
     return bool(USUARIO and CLAVE)
 
 
+# Con la política normal, un asunto largo con acentos se pliega justo antes de la palabra codificada y al leerlo
+# queda un espacio doble («0  órdenes»). El cuerpo se arma con la política normal (se codifica como siempre) y el
+# mensaje se manda con una que no pliega encabezados de menos de 998 caracteres, el máximo del estándar.
+_SIN_PLEGAR = email.policy.default.clone(max_line_length=998)
+
+
 def _mensaje(para: str, asunto: str, texto: str, html: str | None = None, marca: str = "Al Cien",
              responder_a: str | None = None, adjuntos: list[tuple[str, bytes, str]] | None = None) -> EmailMessage:
     msg = EmailMessage()
@@ -69,6 +76,7 @@ def _mensaje(para: str, asunto: str, texto: str, html: str | None = None, marca:
     for nombre, contenido, tipo in adjuntos or []:
         principal, _, secundario = tipo.partition("/")
         msg.add_attachment(contenido, maintype=principal, subtype=secundario, filename=nombre)
+    msg.policy = _SIN_PLEGAR
     return msg
 
 

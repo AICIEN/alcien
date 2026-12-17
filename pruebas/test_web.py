@@ -19,6 +19,7 @@ import pytest
 import correos
 import datos
 import embudo
+import medicion
 import pagos
 import web
 from pruebas.tiendas_demo import levantar
@@ -491,6 +492,41 @@ def test_paginas_publicas_cargan_la_medicion(cliente, buzon):
     assert "Set-Cookie" not in web.app.test_client().get("/", headers={"User-Agent": GPTBOT}).headers
     assert "medir.js" in cliente.get("/privacidad").get_data(as_text=True)
     assert cliente.get("/static/medir.js").status_code == 200
+
+
+def test_asunto_largo_con_acentos_sin_espacio_doble():
+    import email
+    asunto = "Al Cien, 16 de diciembre: $25.24 en anuncios, 0 escaneos y 0 órdenes desde el 16 de diciembre"
+    msg = correos._mensaje("dueno@alcien.test", asunto, "Texto con acentos: órdenes, más, año. " * 6,
+                           "<p>" + "Reporte con acentos: órdenes y más. " * 40 + "</p>")
+    leido = email.message_from_bytes(msg.as_bytes(), policy=email.policy.default)
+    assert leido["Subject"] == asunto
+    # el cuerpo se sigue codificando con renglones cortos, como siempre
+    partes = [p for p in msg.walk() if not p.is_multipart()]
+    assert len(partes) == 2 and all(len(r) <= 78 for p in partes for r in p.get_payload().splitlines())
+    assert all(len(r) <= 998 for r in msg.as_bytes().split(b"\n"))
+    assert "Reporte con acentos" in leido.get_body(("html",)).get_content()
+
+
+def test_revisores_de_meta_no_cuentan_como_personas(cliente, buzon):
+    """Meta revisa cada anuncio abriendo la página con teléfonos simulados desde su red: no son visitas."""
+    bd = embudo.bd()
+    for ip in ("57.141.0.37", "2a03:2880:f12f:83:face:b00c:0:25de"):
+        desde_meta = {"User-Agent": IPHONE, "X-Forwarded-For": f"10.0.0.9, {ip}"}
+        r = cliente.get("/?utm_source=fb&utm_medium=anuncio&utm_content=120255513000600722", headers=desde_meta)
+        assert r.status_code == 200 and "ac_v=" not in r.headers.get("Set-Cookie", "")
+        cliente.post("/m", json={"tipo": "vista", "ruta": "/", "referente": "http://m.facebook.com/",
+                                 "utm": {"utm_source": "fb", "utm_medium": "anuncio"}}, headers=desde_meta)
+        cliente.post("/m", json={"tipo": "clic", "ruta": "/", "objetivo": "Escanear gratis"}, headers=desde_meta)
+    assert bd.consultar("SELECT id FROM visitas WHERE tipo = 'persona'") == []
+    assert bd.consultar("SELECT id FROM eventos") == []
+    assert [(v["fuente"], v["medio"]) for v in bd.consultar("SELECT fuente, medio FROM visitas WHERE tipo = 'bot'")] == \
+        [medicion.REVISOR_META] * 2
+    # La última entrada de X-Forwarded-For la pone el proxy: una persona no se vuelve revisor por inventarse otra
+    persona = {"User-Agent": IPHONE, "X-Forwarded-For": "57.141.0.37, 201.141.20.5"}
+    cliente.post("/m", json={"tipo": "vista", "ruta": "/", "utm": {}}, headers=persona)
+    assert len(bd.consultar("SELECT id FROM visitas WHERE tipo = 'persona'")) == 1
+    assert medicion.de_meta("157.240.22.35") and not medicion.de_meta("201.141.20.5") and not medicion.de_meta("?")
 
 
 def test_robots_sitemap_y_llms(cliente, buzon):

@@ -26,6 +26,8 @@ la encuentren, la entiendan y le compren. Este repo es la app web: landing, esc�
 - `datos.py`: SQLite en `/data/alcien.db` (importa el `leads.csv` viejo una vez). Reportes en `/data/reportes/`.
 - `medicion.py`: estadísticas propias (sin terceros). `static/medir.js` manda vistas, clics y secciones a `POST /m`;
   el servidor anota bots/agentes de IA y los pasos del embudo. Tablas `visitas` y `eventos`; cookie `ac_v`, sin IP.
+  Lo que llega desde la red de Meta (`RED_META`, AS32934) cuenta como bot: sus revisores de anuncios corren
+  JavaScript y se hacen pasar por teléfonos (24 «visitas» falsas al activar los anuncios el 16 dic 2026).
   Panel `/admin/analitica`; crudos en `/admin/visitas.csv` y `/admin/eventos.csv`. Si cambias qué se mide, actualiza `privacidad.html`.
 - `redes.py`: Instagram, Facebook y los anuncios de Meta en la misma base (tablas `meta_*`). Cada 10 min el hilo de
   recordatorios lee la API de Meta con `META_TOKEN` (usuario del sistema, sin caducidad); sin la variable no corre. Solo
@@ -40,8 +42,9 @@ la encuentren, la entiendan y le compren. Este repo es la app web: landing, esc�
   una métrica, `metricas()` sigue con las que sí acepta.
 - `campanas.py`: las campañas de Meta escritas como datos (`PLAN`: campañas, conjuntos, públicos con los
   identificadores de la API, presupuesto diario y las publicaciones de Instagram que se promueven). Se corre en local con
-  `railway run -s web -- python campanas.py plan|crear|estado|pausar|presupuesto|activar --pagar`. Todo nace en pausa
-  y nada se crea dos veces (busca cada cosa por su nombre). `activar` gasta dinero: solo con permiso del dueño, y se
+  `railway run -s web -- python campanas.py plan|crear|estado|ajustar|pausar [AC2]|presupuesto|activar --pagar`. Todo
+  nace en pausa y nada se crea dos veces (busca cada cosa por su nombre). `ajustar` lleva a la cuenta el público, las
+  plataformas y la meta de cada conjunto según `PLAN` y pausa lo que `PLAN` marca `activa=False`; nunca prende nada. `activar` gasta dinero: solo con permiso del dueño, y se
   niega si la cuenta no tiene puesto el límite de gasto (`TOPE_PESOS`). Para cambiar el plan, cambia `PLAN`, corre las
   pruebas y súbelo. La app de Meta «Al Cien panel» debe seguir publicada: con la app en desarrollo, Meta no deja crear
   anuncios.

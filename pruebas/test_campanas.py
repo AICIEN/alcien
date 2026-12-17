@@ -20,11 +20,14 @@ class CuentaFalsa:
         self.envios: list[tuple[str, dict]] = []
         self.tope = tope
         self.n = 0
+        self.rechazar: set[str] = set()
 
     def _hijos(self, tipo: str, padre: str | None = None) -> list[dict]:
         return [o for o in self.objetos.values() if o["tipo"] == tipo and (padre is None or o["padre"] == padre)]
 
     def pedir(self, ruta, token=None, **params):
+        if ruta in self.objetos:
+            return {"effective_status": self.objetos[ruta].get("status"), **self.objetos[ruta]}
         if ruta == "act_99":
             return {"name": "Al Cien anuncios", "spend_cap": self.tope, "amount_spent": "0", "account_status": 1}
         if ruta == "act_99/campaigns":
@@ -49,7 +52,9 @@ class CuentaFalsa:
             self.objetos[ident] = {"id": ident, "name": params["name"], "tipo": tipo, "padre": padre,
                                    "status": params.get("status")}
             return {"id": ident}
-        self.objetos[ruta].update(params)  # cambio de estado o de presupuesto
+        if self.rechazar and any(k in params for k in self.rechazar):
+            raise redes.ErrorMeta("Invalid parameter", 100)
+        self.objetos[ruta].update(params)  # cambio de estado, de presupuesto o de público
         return {"success": True}
 
 
@@ -87,13 +92,17 @@ def test_crear_deja_todo_en_pausa_y_con_las_reglas_de_meta(cuenta, monkeypatch):
     assert trafico["status"] == comentarios["status"] == "PAUSED"
     assert trafico["end_time"] == comentarios["end_time"] == campanas.FIN
     assert trafico["start_time"] == comentarios["start_time"] == campanas.INICIO
-    assert (trafico["optimization_goal"], trafico["destination_type"]) == ("LINK_CLICKS", "WEBSITE")
+    assert (trafico["optimization_goal"], trafico["destination_type"]) == ("LANDING_PAGE_VIEWS", "WEBSITE")
     assert (comentarios["optimization_goal"], comentarios["destination_type"]) == ("POST_ENGAGEMENT", "ON_POST")
-    assert trafico["targeting"]["targeting_automation"] == {"advantage_audience": 1}
+    for t in (trafico["targeting"], comentarios["targeting"]):  # los dos, público cerrado: tienda y negocio
+        assert t["targeting_automation"] == {"advantage_audience": 0} and len(t["flexible_spec"]) == 2
+        assert (t["age_min"], t["age_max"]) == (25, 54) and "age_range" not in t
     assert trafico["targeting"]["publisher_platforms"] == ["facebook", "instagram"]  # sin Audience Network
-    assert comentarios["targeting"]["targeting_automation"] == {"advantage_audience": 0}
+    assert trafico["targeting"]["instagram_positions"] == ["stream", "reels", "story"]
     assert comentarios["targeting"]["publisher_platforms"] == ["instagram"]
-    assert len(comentarios["targeting"]["flexible_spec"]) == 2  # tienda y negocio, las dos
+    assert comentarios["targeting"]["instagram_positions"] == ["stream", "reels"]  # sin historias: ahí no se comenta
+    assert "facebook_positions" not in comentarios["targeting"]
+    assert campanas.publico(True)["targeting_automation"] == {"advantage_audience": 1}
 
     creativos = _enviados(cuenta, "act_99/adcreatives")
     assert len(creativos) == 5
@@ -124,10 +133,13 @@ def test_activar_pide_permiso_y_limite_de_gasto(cuenta):
     with pytest.raises(SystemExit, match="límite de gasto"):
         campanas.activar(pagar=True)
     cuenta.tope = "215000"
-    campanas.activar(pagar=True, desde_ya=True)
-    assert all(o["status"] == "ACTIVE" for o in cuenta.objetos.values() if o["tipo"] != "creativo")
-    inicios = [o["start_time"] for o in cuenta.objetos.values() if o["tipo"] == "conjunto"]
-    assert len(inicios) == 2 and all(campanas._fecha(i) > campanas._fecha("2026-12-15T00:00:00-0600") for i in inicios)
+    hechos = campanas.activar(pagar=True, desde_ya=True)
+    assert "sigue en pausa: AC2 Comentarios CIEN (PLAN la marca inactiva)" in hechos
+    ac1 = {o["id"] for o in cuenta.objetos.values() if o["name"].startswith("AC1") and o["tipo"] != "creativo"}
+    assert all(o["status"] == ("ACTIVE" if o["id"] in ac1 else "PAUSED")
+               for o in cuenta.objetos.values() if o["tipo"] != "creativo")
+    inicios = [o["start_time"] for o in cuenta.objetos.values() if o["tipo"] == "conjunto" and "start_time" in o]
+    assert len(inicios) == 1 and campanas._fecha(inicios[0]) > campanas._fecha("2026-12-15T00:00:00-0600")
     campanas.pausar()
     assert all(o["status"] == "PAUSED" for o in cuenta.objetos.values() if o["tipo"] == "campana")
 
@@ -144,7 +156,57 @@ def test_presupuesto_cambia_un_conjunto(cuenta):
 def test_formulario_y_gasto_maximo():
     f = campanas.formulario({"a": True, "b": False, "c": [], "d": {"x": "ñ"}, "e": 5, "f": None})
     assert f == {"a": "true", "b": "false", "c": "[]", "d": json.dumps({"x": "ñ"}, ensure_ascii=False), "e": "5"}
-    assert campanas.gasto_maximo(date(2026, 12, 16)) == 100 * 22  # del 16 de diciembre al 6 de enero
-    assert campanas.gasto_maximo(date(2026, 12, 15)) == 100 * 22  # antes del inicio cuenta desde el inicio
-    assert campanas.gasto_maximo(date(2026, 12, 17)) == 100 * 21
+    # Solo las campañas activas del plan (AC2 está en pausa): del 16 de diciembre al 6 de enero
+    assert campanas.gasto_maximo(date(2026, 12, 16)) == 60 * 22
+    assert campanas.gasto_maximo(date(2026, 12, 15)) == 60 * 22  # antes del inicio cuenta desde el inicio
+    assert campanas.gasto_maximo(date(2026, 12, 17)) == 60 * 21
     assert campanas._por_venir("2020-01-01T00:00:00-0600") is None
+
+
+def test_ajustar_lleva_el_plan_a_la_cuenta_sin_prender_nada(cuenta):
+    campanas.aplicar(escribir=True)
+    # Así quedó la cuenta el 16 de diciembre: todo activo, AC1 con público abierto y meta de clics
+    for o in cuenta.objetos.values():
+        if o["tipo"] != "creativo":
+            o["status"] = "ACTIVE"
+    ac1 = next(o for o in cuenta.objetos.values() if o["tipo"] == "conjunto" and o["name"].startswith("AC1"))
+    ac1.update(optimization_goal="LINK_CLICKS", targeting=campanas.publico(True))
+    ac2 = next(o for o in cuenta.objetos.values() if o["tipo"] == "conjunto" and o["name"].startswith("AC2"))
+    ac2.update(optimization_goal="POST_ENGAGEMENT", targeting=campanas.publico(False, ("instagram",), False))
+
+    antes = len(cuenta.envios)
+    vista = campanas.ajustar(escribir=False)
+    assert len(cuenta.envios) == antes  # --ver no toca nada
+    assert any(h.startswith("AC1 Dueños de tienda") and "LINK_CLICKS → LANDING_PAGE_VIEWS" in h
+               and "público abierto → cerrado" in h and "age_max 65 → 54" in h for h in vista)
+    assert "en pausa: AC2 Comentarios CIEN" in vista and not any(h.startswith("AC2 Dueños") for h in vista)
+
+    assert campanas.ajustar() == vista
+    assert ac1["optimization_goal"] == "LANDING_PAGE_VIEWS"
+    assert ac1["targeting"]["targeting_automation"] == {"advantage_audience": 0} and ac1["status"] == "ACTIVE"
+    campana = {o["name"]: o for o in cuenta.objetos.values() if o["tipo"] == "campana"}
+    assert campana["AC2 Comentarios CIEN"]["status"] == "PAUSED"
+    assert campana["AC1 Visitas al sitio"]["status"] == "ACTIVE"  # ajustar nunca prende ni apaga lo activo
+    assert all(o["status"] == "ACTIVE" for o in cuenta.objetos.values() if o["tipo"] == "anuncio")
+    assert not any("daily_budget" in p for _, p in cuenta.envios[antes:])  # ni toca presupuestos
+    assert campanas.ajustar() == []  # la segunda vez ya no hay nada que hacer
+
+
+def test_ajustar_sigue_si_meta_no_acepta_la_meta(cuenta):
+    campanas.aplicar(escribir=True)
+    cuenta.rechazar = {"optimization_goal"}
+    hechos = campanas.ajustar()
+    assert any("Meta no aceptó la meta LANDING_PAGE_VIEWS" in h for h in hechos)
+    ac1 = next(o for o in cuenta.objetos.values() if o["tipo"] == "conjunto" and o["name"].startswith("AC1"))
+    assert ac1["targeting"]["targeting_automation"] == {"advantage_audience": 0}  # el público sí cambió
+
+
+def test_pausar_una_sola_campana(cuenta):
+    campanas.aplicar(escribir=True)
+    for o in cuenta.objetos.values():
+        o["status"] = "ACTIVE"
+    assert campanas.pausar("ac2") == ["en pausa: AC2 Comentarios CIEN"]
+    estados = {o["name"]: o["status"] for o in cuenta.objetos.values() if o["tipo"] == "campana"}
+    assert estados == {"AC1 Visitas al sitio": "ACTIVE", "AC2 Comentarios CIEN": "PAUSED"}
+    with pytest.raises(SystemExit):
+        campanas.pausar("AC9")

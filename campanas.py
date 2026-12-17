@@ -10,7 +10,11 @@ Uso, desde la carpeta del proyecto (railway run pone las variables sin imprimirl
   railway run -s web -- python campanas.py estado               estado, revisión de Meta y presupuesto de cada cosa
   railway run -s web -- python campanas.py activar --pagar      empieza a gastar (solo con permiso del dueño);
                                                                  con --desde-ya arranca en ese momento y no en INICIO
+  railway run -s web -- python campanas.py ajustar              lleva a la cuenta el público, las plataformas y la meta
+                                                                 de cada conjunto según PLAN, y pausa lo que PLAN marca
+                                                                 como inactivo (nunca prende nada; con --ver solo dice)
   railway run -s web -- python campanas.py pausar               freno de mano: pausa todas las campañas del plan
+  railway run -s web -- python campanas.py pausar AC2           pausa solo esa campaña
   railway run -s web -- python campanas.py presupuesto AC1 75   cambia el presupuesto diario (en pesos) de un conjunto
 
 Reglas de Meta que el plan ya cumple: special_ad_categories vacío; el presupuesto va en cada conjunto y no se comparte
@@ -54,25 +58,30 @@ def _lista(ids: dict) -> list[dict]:
     return [{"id": k, "name": v} for k, v in ids.items()]
 
 
-def publico(abierto: bool) -> dict:
-    """Dueños de tienda en línea en México.
+POSICIONES = {"facebook": ["feed", "facebook_reels", "story"], "instagram": ["stream", "reels", "story"]}
+
+
+def publico(abierto: bool, redes_: tuple[str, ...] = ("facebook", "instagram"), historias: bool = True) -> dict:
+    """Dueños de tienda en línea en México, en las redes y posiciones que se pidan (nunca Audience Network).
 
     Abierto (Advantage+): el público es una sugerencia y Meta puede salirse de él; la edad mínima sí es un límite.
-    Cerrado: solo quien cumple las dos condiciones, y solo en Instagram, donde vive la respuesta automática a «CIEN»
-    (en las historias no se puede comentar).
+    El 16 de diciembre de 2026 eso fue casi todo México de 25 años en adelante (65 a 76 millones de personas): con
+    la meta de clics, Meta buscó a quien pica más barato, no a dueños de tienda.
+    Cerrado: solo quien cumple las dos condiciones (señal de tienda en línea y señal de negocio), de 25 a 54 años.
+    Sin historias donde hace falta comentar (en las historias no se puede).
     """
+    base = {"geo_locations": {"countries": ["MX"]}, "publisher_platforms": list(redes_)}
+    for red in redes_:
+        base[f"{red}_positions"] = [p for p in POSICIONES[red] if historias or p != "story"]
     if abierto:
-        return {"geo_locations": {"countries": ["MX"]}, "age_min": 25, "age_max": 65, "age_range": [25, 54],
-                "flexible_spec": [{"interests": _lista(PLATAFORMAS | NEGOCIO), "behaviors": _lista(TIENDAS | DUENOS)}],
-                "targeting_automation": {"advantage_audience": 1},
-                "publisher_platforms": ["facebook", "instagram"],
-                "facebook_positions": ["feed", "facebook_reels", "story"],
-                "instagram_positions": ["stream", "reels", "story"]}
-    return {"geo_locations": {"countries": ["MX"]}, "age_min": 25, "age_max": 54, "locales": [ESPANOL],
-            "flexible_spec": [{"interests": _lista(PLATAFORMAS), "behaviors": _lista(TIENDAS)},
-                              {"interests": _lista(NEGOCIO), "behaviors": _lista(DUENOS)}],
-            "targeting_automation": {"advantage_audience": 0},
-            "publisher_platforms": ["instagram"], "instagram_positions": ["stream", "reels"]}
+        return base | {"age_min": 25, "age_max": 65, "age_range": [25, 54],
+                       "flexible_spec": [{"interests": _lista(PLATAFORMAS | NEGOCIO),
+                                          "behaviors": _lista(TIENDAS | DUENOS)}],
+                       "targeting_automation": {"advantage_audience": 1}}
+    return base | {"age_min": 25, "age_max": 54, "locales": [ESPANOL],
+                   "flexible_spec": [{"interests": _lista(PLATAFORMAS), "behaviors": _lista(TIENDAS)},
+                                     {"interests": _lista(NEGOCIO), "behaviors": _lista(DUENOS)}],
+                   "targeting_automation": {"advantage_audience": 0}}
 
 
 @dataclass(frozen=True)
@@ -93,11 +102,22 @@ class Campana:
     pesos_dia: int
     abierto: bool
     anuncios: tuple[Anuncio, ...]
+    redes: tuple[str, ...] = ("facebook", "instagram")
+    historias: bool = True
+    activa: bool = True  # False: `ajustar` la pausa y `activar` no la prende
 
 
+# 16 de diciembre de 2026, tras el primer día (análisis completo en /admin/redes y en el reporte diario):
+# - AC1 salió 97% en el feed de Facebook, a casi todo México: 43 clics a $1, 2 a 3 segundos de video en promedio y
+#   ningún escaneo. Pasa a público cerrado (las dos señales, de 25 a 54 años) y a optimizar por visitas que sí cargan
+#   la página (LANDING_PAGE_VIEWS) en vez de clics, que en el feed incluyen muchos toques sin querer.
+# - AC2 gastó $37 en 195 impresiones (siete veces lo que cuesta AC1 por impresión): 37 me gusta y ningún comentario.
+#   Queda en pausa hasta probar que comentar CIEN en un anuncio sí dispara el mensaje (el anuncio es una copia de la
+#   publicación, con sus propios comentarios).
 PLAN = (
+    # El conjunto conserva su nombre («público abierto»): así se encuentra en la cuenta; su público ya es cerrado.
     Campana("AC1", "AC1 Visitas al sitio", "OUTCOME_TRAFFIC", "AC1 Dueños de tienda, público abierto",
-            "LINK_CLICKS", "WEBSITE", 60, True, (
+            "LANDING_PAGE_VIEWS", "WEBSITE", 60, False, (
                 Anuncio("AC1 Reel con voz: comercio agéntico en un minuto", "17909978838607180"),
                 Anuncio("AC1 Reel: si no estabas en Google, no existías", "18237646048325335"),
                 Anuncio("AC1 Carrusel: así funciona el escaneo gratis", "18122078066279773"),
@@ -106,7 +126,7 @@ PLAN = (
             "POST_ENGAGEMENT", "ON_POST", 40, False, (
                 Anuncio("AC2 Carrusel: 5 cosas que le impiden a la IA leer tu tienda", "17932481409434275", liga=False),
                 Anuncio("AC2 Reel: ¿ChatGPT puede leer tu tienda?", "18085863377718183", liga=False),
-            )),
+            ), redes=("instagram",), historias=False, activa=False),
 )
 
 
@@ -120,7 +140,8 @@ def datos_campana(c: Campana) -> dict:
 def datos_conjunto(c: Campana, campana_id: str) -> dict:
     return {"name": c.conjunto, "campaign_id": campana_id, "status": "PAUSED", "daily_budget": c.pesos_dia * 100,
             "billing_event": "IMPRESSIONS", "optimization_goal": c.meta, "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
-            "destination_type": c.destino, "targeting": publico(c.abierto), "start_time": _por_venir(INICIO),
+            "destination_type": c.destino, "targeting": publico(c.abierto, c.redes, c.historias),
+            "start_time": _por_venir(INICIO),
             "end_time": FIN}
 
 
@@ -220,7 +241,7 @@ def gasto_maximo(hoy: date | None = None) -> int:
     """Lo más que puede gastar el plan desde hoy hasta FIN si nadie lo toca (presupuesto diario por días)."""
     hoy = max(hoy or datetime.now(redes.MEXICO).date(), date.fromisoformat(INICIO[:10]))
     dias = max(0, (date.fromisoformat(FIN[:10]) - hoy).days + 1)
-    return sum(c.pesos_dia for c in PLAN) * dias
+    return sum(c.pesos_dia for c in PLAN if c.activa) * dias
 
 
 def _estado(x: dict) -> str:
@@ -272,6 +293,9 @@ def activar(pagar: bool, desde_ya: bool = False) -> list[str]:
     # Con --desde-ya cada conjunto arranca en dos minutos, aunque su inicio guardado sea después.
     ya = (datetime.now(redes.MEXICO) + timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%S%z") if desde_ya else None
     for c, campana in _del_plan(cuenta):
+        if not c.activa:
+            hechos.append(f"sigue en pausa: {c.nombre} (PLAN la marca inactiva)")
+            continue
         for conjunto in redes._todos(f"{campana['id']}/adsets", fields="id,name"):
             for anuncio in redes._todos(f"{conjunto['id']}/ads", fields="id,name"):
                 _enviar(anuncio["id"], status="ACTIVE")
@@ -281,11 +305,61 @@ def activar(pagar: bool, desde_ya: bool = False) -> list[str]:
     return hechos
 
 
-def pausar() -> list[str]:
+def pausar(clave: str | None = None) -> list[str]:
     hechos = []
     for c, campana in _del_plan(_activos()["cuenta"]):
+        if clave and c.clave != clave.upper():
+            continue
         _enviar(campana["id"], status="PAUSED")
         hechos.append(f"en pausa: {c.nombre}")
+    if clave and not hechos:
+        raise SystemExit(f"No hay campaña {clave} en la cuenta.")
+    return hechos
+
+
+def _cambios_conjunto(c: Campana, actual: dict) -> list[str]:
+    """Lo que difiere entre el conjunto en la cuenta y PLAN, en las piezas que deciden a quién y dónde se le muestra."""
+    quiero, hay = publico(c.abierto, c.redes, c.historias), actual.get("targeting") or {}
+    cambios = []
+    if actual.get("optimization_goal") != c.meta:
+        cambios.append(f"meta {actual.get('optimization_goal')} → {c.meta}")
+    for campo in ("publisher_platforms", "facebook_positions", "instagram_positions", "age_min", "age_max"):
+        a, b = hay.get(campo), quiero.get(campo)
+        if isinstance(a, list) or isinstance(b, list):
+            a, b = sorted(map(str, a or [])), sorted(map(str, b or []))
+        if a != b:
+            cambios.append(f"{campo} {hay.get(campo)} → {quiero.get(campo)}")
+    if (hay.get("targeting_automation") or {}).get("advantage_audience") != \
+            quiero["targeting_automation"]["advantage_audience"]:
+        cambios.append("público abierto → cerrado" if not c.abierto else "público cerrado → abierto")
+    if len(hay.get("flexible_spec") or []) != len(quiero["flexible_spec"]):
+        cambios.append(f"condiciones del público {len(hay.get('flexible_spec') or [])} → {len(quiero['flexible_spec'])}")
+    return cambios
+
+
+def ajustar(escribir: bool = True) -> list[str]:
+    """Lleva a la cuenta el público, las plataformas y la meta de cada conjunto como dice PLAN, y pausa las campañas
+    que PLAN marca como inactivas. Nunca prende nada ni sube presupuestos: eso es de `activar` y `presupuesto`."""
+    hechos = []
+    for c, campana in _del_plan(_activos()["cuenta"]):
+        conjunto = _por_nombre(f"{campana['id']}/adsets", "id,name,optimization_goal,targeting").get(c.conjunto)
+        if conjunto:
+            cambios = _cambios_conjunto(c, conjunto)
+            if cambios:
+                hechos.append(f"{c.conjunto}: " + "; ".join(cambios))
+                if escribir:
+                    _enviar(conjunto["id"], targeting=publico(c.abierto, c.redes, c.historias))
+                    if conjunto.get("optimization_goal") != c.meta:
+                        try:
+                            _enviar(conjunto["id"], optimization_goal=c.meta)
+                        except redes.ErrorMeta as e:
+                            hechos.append(f"  Meta no aceptó la meta {c.meta}: {e}")
+        if not c.activa:
+            estado_ = redes._pedir(campana["id"], fields="effective_status").get("effective_status")
+            if estado_ != "PAUSED":
+                hechos.append(f"en pausa: {c.nombre}")
+                if escribir:
+                    _enviar(campana["id"], status="PAUSED")
     return hechos
 
 
@@ -311,7 +385,10 @@ def main(argv: list[str] | None = None) -> None:
     act = sub.add_parser("activar")
     act.add_argument("--pagar", action="store_true")
     act.add_argument("--desde-ya", action="store_true")
-    sub.add_parser("pausar")
+    aj = sub.add_parser("ajustar")
+    aj.add_argument("--ver", action="store_true")
+    pau = sub.add_parser("pausar")
+    pau.add_argument("clave", nargs="?")
     ppto = sub.add_parser("presupuesto")
     ppto.add_argument("clave")
     ppto.add_argument("pesos", type=int)
@@ -328,8 +405,10 @@ def main(argv: list[str] | None = None) -> None:
         lineas = estado()
     elif args.orden == "activar":
         lineas = activar(args.pagar, args.desde_ya)
+    elif args.orden == "ajustar":
+        lineas = ajustar(escribir=not args.ver) or ["La cuenta ya está como dice PLAN."]
     elif args.orden == "pausar":
-        lineas = pausar()
+        lineas = pausar(args.clave)
     else:
         lineas = presupuesto(args.clave, args.pesos)
     print("\n".join(lineas))
