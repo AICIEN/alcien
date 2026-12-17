@@ -23,7 +23,8 @@ from urllib.parse import urlsplit, urlunsplit
 from . import __version__
 from . import paginas as pg
 from .plataformas import consejo_para, detectar_plataforma
-from .red import ESTADOS_BLOQUEO, UA_AGENTES, Cliente, Respuesta
+from .red import (CERTIFICADO_AJENO, CERTIFICADO_INVALIDO, CERTIFICADO_VENCIDO, CORTADA, ESTADOS_BLOQUEO, SIN_HTTPS,
+                  UA_AGENTES, Cliente, Respuesta)
 from .robots import Robots
 from .robots import analizar as analizar_robots
 
@@ -110,8 +111,37 @@ CLAVES_SKU = ("sku", "mpn", "productID")
 ORDEN_IMPACTO = {"alto": 0, "medio": 1, "bajo": 2}
 
 
+# Qué le decimos a quien maneja la tienda cuando no abrió y sabemos por qué.
+NO_ABRIO = {
+    CORTADA:
+        "{host} cortó la conexión. Si en tu navegador sí abre, lo más probable es que tu tienda rechace las visitas "
+        "automáticas, y a los agentes de IA les puede pasar lo mismo. Pide a tu proveedor de hosting o de firewall que "
+        "deje pasar a los agentes verificados, como los de ChatGPT y Google. Si tampoco abre, revisa la dirección.",
+    SIN_HTTPS:
+        "{host} no aceptó la conexión segura (https), y a los agentes de IA les puede pasar lo mismo. Abre tu tienda "
+        "en el navegador y escanea la dirección que aparece arriba cuando ya cargó. Si es la misma, pide a tu "
+        "proveedor de hosting que revise su certificado de seguridad.",
+    CERTIFICADO_VENCIDO:
+        "El certificado de seguridad de {host} ya venció: los navegadores avisan que la página no es segura y los "
+        "agentes de IA pueden negarse a entrar. Pide a tu proveedor de hosting que lo renueve y vuelve a intentarlo.",
+    CERTIFICADO_AJENO:
+        "El certificado de seguridad de {host} es de otra dirección, y los agentes de IA pueden negarse a entrar. "
+        "Abre tu tienda en el navegador y escanea la dirección que aparece arriba cuando ya cargó. Si es la misma, "
+        "pide a tu proveedor de hosting un certificado que la incluya.",
+    CERTIFICADO_INVALIDO:
+        "El certificado de seguridad de {host} no es válido: puede estar incompleto o no tener el respaldo de una "
+        "autoridad reconocida. Aunque en tu navegador abra bien, los agentes de IA pueden negarse a entrar. Pide a tu "
+        "proveedor de hosting que lo revise y vuelve a intentarlo.",
+}
+
+
 class EscaneoFallido(Exception):
-    """El sitio no se pudo abrir en absoluto (DNS, conexión, dirección inválida)."""
+    """No hay tienda que revisar: no abrió, o en esa dirección no hay una. El mensaje lo lee el visitante; `motivo` es
+    la versión corta para el panel."""
+
+    def __init__(self, mensaje: str, motivo: str = "No pudimos leer la tienda"):
+        super().__init__(mensaje)
+        self.motivo = motivo
 
 
 @dataclass
@@ -310,8 +340,17 @@ class _Escaneo:
     def ejecutar(self) -> Resultado:
         self._aviso("entrar", "Abriendo tu tienda", 0.02)
         self.inicio = self.cli.obtener(self.url)
+        host = urlsplit(self.inicio.url_final).hostname
         if self.inicio.estado is None:
+            if self.inicio.error in NO_ABRIO:
+                raise EscaneoFallido(NO_ABRIO[self.inicio.error].format(host=host),
+                                     "La tienda cortó la conexión" if self.inicio.error == CORTADA
+                                     else "Certificado o https con problemas")
             raise EscaneoFallido(f"No pudimos abrir {self.url} ({self.inicio.error}). Revisa que la dirección esté bien escrita o prueba con www.")
+        if self.inicio.estacionada:
+            raise EscaneoFallido(f"En {host} no hay una tienda: la dirección está registrada, pero solo muestra un "
+                                 "aviso de venta o anuncios. Revisa cómo termina la de tu tienda: puede ser .com, .mx o "
+                                 ".com.mx.", "Dirección sin tienda")
         if urlsplit(self.inicio.url_final).path.rstrip("/").endswith("/password"):
             raise EscaneoFallido("Tu tienda está protegida con contraseña: hoy ni tus clientes ni los agentes de IA "
                                  "pueden verla. Quítala (o escanea otra dirección) y vuelve a intentarlo.")
