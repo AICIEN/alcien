@@ -405,7 +405,7 @@ def escanear_tienda():
     try:
         lead = _escanear_y_guardar(datos, visitante)
     except EscaneoFallido as exc:
-        return _fallo("No pudimos leer la tienda", str(exc), datos, 400)
+        return _fallo(exc.motivo, str(exc), datos, 400)
     except SinTurno:
         return _fallo("Sin turno para escanear", SIN_TURNO, datos, 503)
     # 303 a la URL propia del resultado: recargar ya no vuelve a mandar el formulario, y la liga se puede compartir.
@@ -477,7 +477,7 @@ def _trabajo(id_: str, datos: dict, visitante: str | None) -> None:
     try:
         lead = _escanear_y_guardar(datos, visitante, avisar)
     except EscaneoFallido as exc:
-        medicion.evento("escaneo", "No pudimos leer la tienda")
+        medicion.evento("escaneo", exc.motivo)
         bd.actualizar_trabajo(id_, estado="error", error=str(exc))
     except SinTurno:
         medicion.evento("escaneo", "Sin turno para escanear")

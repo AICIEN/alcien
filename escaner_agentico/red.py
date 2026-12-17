@@ -7,6 +7,9 @@ seguro es obligatorio cuando el escáner corre como página pública (evita SSRF
 En modo seguro la dirección se revisa dos veces: antes de cada petición (para dar un
 mensaje claro) y otra vez al abrir la conexión, que se abre a la misma IP que se revisó.
 Así un dominio no puede contestar una IP pública en la revisión y una interna después.
+
+Si un sitio https corta o rechaza el saludo TLS, se intenta una vez más con una configuración
+más común, con las mismas revisiones de IP y de certificado.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ import ipaddress
 import math
 import re
 import socket
+import ssl
 import threading
 import time
 import zlib
@@ -28,6 +32,7 @@ from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
 from urllib3.util import connection as _conexion
+from urllib3.util.ssl_ import create_urllib3_context
 
 from .paginas import texto_visible
 
@@ -65,6 +70,9 @@ MARCAS_RETO = (
 FRASES_RETO = ("cf-chl", "verify you are human", "verifica que eres humano", "are you a robot")
 PALABRAS_DE_RETO = 120
 
+# Direcciones registradas pero sin tienda: solo muestran anuncios o un aviso de venta.
+MARCAS_ESTACIONADA = ("this domain is for sale",)
+
 ESTADOS_BLOQUEO = {401, 403, 406, 429, 451, 503}
 
 # Modo seguro: una tienda pública contesta en los puertos de siempre.
@@ -75,6 +83,26 @@ NO_PERMITIDO = "destino no permitido"
 TARDO = "la respuesta tardó demasiado"
 SIN_PETICIONES = "se alcanzó el límite de peticiones del escaneo"
 SIN_TIEMPO = "se acabó el tiempo del escaneo"
+
+# Cómo falla una conexión segura. Un corte no dice nada del certificado: el servidor, o el firewall que tiene enfrente,
+# no quiso hablar con nosotros.
+CORTADA = "el servidor cortó la conexión"
+SIN_HTTPS = "el servidor no aceptó la conexión segura"
+CERTIFICADO_VENCIDO = "certificado de seguridad vencido"
+CERTIFICADO_AJENO = "certificado de seguridad de otra dirección"
+CERTIFICADO_INVALIDO = "certificado de seguridad no válido"
+CERTIFICADOS = (CERTIFICADO_VENCIDO, CERTIFICADO_AJENO, CERTIFICADO_INVALIDO)
+CODIGOS_OPENSSL = {10: CERTIFICADO_VENCIDO, 62: CERTIFICADO_AJENO, 64: CERTIFICADO_AJENO}  # los demás: no válido
+CORTES = (ssl.SSLEOFError, ssl.SSLZeroReturnError, ssl.SSLSyscallError,
+          ConnectionResetError, ConnectionAbortedError, BrokenPipeError)
+
+# Para el segundo intento: solo los cifrados que acepta casi cualquier servidor.
+CIFRADOS_COMUNES = ":".join((
+    "ECDHE-ECDSA-AES128-GCM-SHA256", "ECDHE-RSA-AES128-GCM-SHA256", "ECDHE-ECDSA-AES256-GCM-SHA384",
+    "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-ECDSA-CHACHA20-POLY1305", "ECDHE-RSA-CHACHA20-POLY1305",
+    "ECDHE-RSA-AES128-SHA", "ECDHE-RSA-AES256-SHA", "AES128-GCM-SHA256", "AES256-GCM-SHA384", "AES128-SHA",
+    "AES256-SHA",
+))
 
 # Sockets que abrió cada hilo en modo seguro, para que el vigía pueda cortarlos.
 _hilo = threading.local()
@@ -152,6 +180,12 @@ class Respuesta:
         """Respondió bien y no es una página de desafío."""
         return self.ok and not self.es_reto
 
+    @property
+    def estacionada(self) -> bool:
+        """La dirección existe, pero ahí no hay tienda: trae un aviso de venta y ni una sola liga."""
+        texto = self.texto.lower()
+        return self.ok and "<a " not in texto and any(marca in texto for marca in MARCAS_ESTACIONADA)
+
 
 class Cliente:
     def __init__(self, timeout: float = 15, pausa: float = 0.25, max_bytes: int = 4_000_000,
@@ -174,6 +208,7 @@ class Cliente:
         self._arranque: float | None = None
         self.peticiones = 0
         self._cache: dict[tuple[str, str], Respuesta] = {}
+        self._contestaron: set[str] = set()  # sitios que ya nos dejaron entrar
 
     def obtener(self, url: str, ua: str = UA_NAVEGADOR, usar_cache: bool = True) -> Respuesta:
         clave = (url, ua)
@@ -196,6 +231,7 @@ class Cliente:
                              error=mensaje, redirecciones=redirecciones)
 
         reintentos = 1
+        rechazo: str | None = None  # cómo nos rechazó el servidor en el primer saludo
         if self._arranque is None:
             self._arranque = inicio
         for intento in range(8):
@@ -209,14 +245,23 @@ class Cliente:
                 dormido += _dormir(self.pausa)
             self.peticiones += not intento  # una dirección que redirige cuenta como una sola petición
             espera = 0.0
+            antes = time.perf_counter()
             vigia = _Vigia(self.limite_respuesta)  # tope de tiempo para esta petición, aunque llegue gota a gota
             try:
                 try:
                     r = self.sesion.get(actual, headers=cabeceras, timeout=self.timeout,
                                         allow_redirects=False, stream=True)
                 except requests.RequestException as exc:
-                    return fallo(TARDO if vigia.corto else _resumen_error(exc))
+                    error = TARDO if vigia.corto else _resumen_error(exc)
+                    if error in (CORTADA, SIN_HTTPS) and exc.request is not None and self._otro_saludo(exc.request.url):
+                        rechazo = error
+                        self.peticiones += 1
+                        dormido += time.perf_counter() - antes  # no cuenta como lentitud de la tienda
+                        continue
+                    return fallo(error if error in CERTIFICADOS else rechazo or error)
                 vigia.vigilar(r)
+                rechazo = None
+                self._contestaron.add(_sitio(r.url))
 
                 if r.status_code == 429 and reintentos:
                     # Nos frenó por ir rápido (lo hace Shopify, entre otros): esperamos y probamos una vez más.
@@ -265,15 +310,21 @@ class Cliente:
                          max(0.0, time.perf_counter() - inicio - dormido), redirecciones=redirecciones,
                          recortada=len(contenido) > self.max_bytes)
 
+    def _otro_saludo(self, url: str) -> bool:
+        """Prepara el segundo intento con un sitio https que nos rechazó al saludar. Es uno por sitio, y solo si nunca
+        nos ha contestado: si ya nos dejó entrar, el rechazo es por otra cosa."""
+        sitio = _sitio(url)
+        if not sitio.startswith("https://") or sitio in self._contestaron or sitio in self.sesion.adapters:
+            return False
+        self.sesion.mount(sitio, _AdaptadorSeguroComun() if self.modo_seguro else _AdaptadorComun())
+        return True
+
 
 def _dormir(segundos: float) -> float:
     """Espera y devuelve cuánto esperó de verdad."""
     antes = time.perf_counter()
     time.sleep(segundos)
     return time.perf_counter() - antes
-
-
-
 
 
 def _segundos_de_espera(pedido: str | None) -> float:
@@ -283,6 +334,11 @@ def _segundos_de_espera(pedido: str | None) -> float:
     except ValueError:
         return 2.0
     return min(max(segundos, 1.0), 6.0) if math.isfinite(segundos) else 2.0
+
+
+def _sitio(url: str) -> str:
+    partes = urlsplit(url)
+    return f"{partes.scheme}://{partes.netloc}/"
 
 
 def destino_permitido(url: str) -> bool:
@@ -381,6 +437,20 @@ class _AdaptadorSeguro(HTTPAdapter):
         self.poolmanager.pool_classes_by_scheme = {"http": _PoolSeguro, "https": _PoolSeguroTLS}
 
 
+class _AdaptadorComun(HTTPAdapter):
+    """El segundo saludo: TLS 1.2 y cifrados comunes. Hay servidores que cortan el saludo de fábrica de Python, y otros
+    tan viejos que no lo entienden. El certificado se revisa igual que en el primero."""
+
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs["ssl_context"] = create_urllib3_context(ciphers=CIFRADOS_COMUNES,
+                                                       ssl_maximum_version=ssl.TLSVersion.TLSv1_2)
+        super().init_poolmanager(*args, **kwargs)
+
+
+class _AdaptadorSeguroComun(_AdaptadorSeguro, _AdaptadorComun):  # la IP también se revisa en el segundo intento
+    pass
+
+
 def _decodificar(datos: bytes, content_type: str) -> str:
     # Marca invisible de inicio (BOM), de archivos guardados en Windows: dice la codificación y no es parte del texto.
     for marca, codificacion in ((codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"),
@@ -399,13 +469,27 @@ def _decodificar(datos: bytes, content_type: str) -> str:
         return datos.decode("latin-1", errors="replace")
 
 
+def _causa(exc: BaseException) -> BaseException:
+    """El error original: requests y urllib3 lo traen envuelto en varias capas."""
+    while True:
+        dentro = [e for e in (getattr(exc, "reason", None), *exc.args) if isinstance(e, BaseException)]
+        if not dentro:
+            return exc
+        exc = dentro[0]
+
+
 def _resumen_error(exc: Exception) -> str:
     if NO_PERMITIDO in str(exc):
         return NO_PERMITIDO
-    if isinstance(exc, requests.exceptions.SSLError):
-        return "error de certificado SSL"
     if isinstance(exc, requests.exceptions.Timeout):
         return "tiempo de espera agotado"
+    causa = _causa(exc)
+    if isinstance(causa, ssl.SSLCertVerificationError):
+        return CODIGOS_OPENSSL.get(getattr(causa, "verify_code", None), CERTIFICADO_INVALIDO)
+    if isinstance(causa, CORTES):
+        return CORTADA
+    if isinstance(exc, requests.exceptions.SSLError):
+        return SIN_HTTPS
     if isinstance(exc, requests.exceptions.ConnectionError):
         return "no se pudo conectar"
     return type(exc).__name__

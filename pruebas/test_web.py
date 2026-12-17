@@ -10,6 +10,7 @@ import io
 import json
 import re
 import runpy
+import socket
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -746,6 +747,34 @@ def test_escaneo_en_vivo_respeta_limite_y_modo_seguro(cliente, buzon, tiendas, m
     monkeypatch.setattr(embudo.cfg, "limite_hora", 1)
     r = cliente.post("/escanear", data=datos_ok, headers=VIVO)
     assert r.status_code == 429 and "límite de escaneos" in r.get_json()["error"]
+
+
+def test_tienda_que_corta_la_conexion(cliente, buzon):
+    """El visitante lee qué pasó, con y sin JavaScript, y el panel guarda el motivo. No se guarda contacto ni sale correo."""
+    oyente = socket.create_server(("127.0.0.1", 0))
+
+    def cortar():
+        while True:
+            try:
+                conexion, _ = oyente.accept()
+            except OSError:
+                return
+            with conexion:
+                conexion.recv(65536)
+    threading.Thread(target=cortar, daemon=True).start()
+    datos_ok = {"url": f"https://127.0.0.1:{oyente.getsockname()[1]}/", "nombre": "Ana", "correo": "ana@x.mx", "acepto": "1"}
+    iphone = {"User-Agent": IPHONE}
+    try:
+        r = cliente.post("/escanear", data=datos_ok, headers={**VIVO, **iphone})
+        en_vivo = cliente.get(r.get_json()["estado"]).get_json()
+        sin_js = cliente.post("/escanear", data=datos_ok, headers=iphone)
+    finally:
+        oyente.close()
+    assert en_vivo["estado"] == "error" and sin_js.status_code == 400
+    for texto in (en_vivo["error"], sin_js.get_data(as_text=True)):
+        assert "127.0.0.1 cortó la conexión. Si en tu navegador sí abre" in texto and "error de certificado" not in texto
+    assert embudo.bd().listar() == [] and buzon == []
+    assert "La tienda cortó la conexión (2)" in cliente.get("/admin/analitica", headers=ADMIN).get_data(as_text=True)
 
 
 def test_estado_de_escaneo_desconocido_o_interrumpido(cliente, buzon):

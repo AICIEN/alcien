@@ -52,7 +52,11 @@ la encuentren, la entiendan y le compren. Este repo es la app web: landing, esc�
 - `correos.py`: SMTP (Gmail con contraseña de aplicación). `pagos.py`: Stripe Checkout por API directa + webhook firmado.
 - `escaner_agentico/`: el escáner (18 revisiones en 4 pilares, puntaje de 0 a 100, más 2 informativas que no suman).
   En modo seguro (`red.py`) solo visita http(s) en los puertos 80 y 443 hacia IPs públicas, revisa la IP otra vez al
-  abrir cada conexión (contra DNS rebinding) y tiene topes de tamaño, de tiempo por respuesta y de tiempo total. Plantillas en `plantillas/`:
+  abrir cada conexión (contra DNS rebinding) y tiene topes de tamaño, de tiempo por respuesta y de tiempo total.
+  Si una tienda https corta o rechaza el saludo TLS, lo intenta una vez más con TLS 1.2 y cifrados comunes, con las
+  mismas revisiones de IP y de certificado. Si no abre, `NO_ABRIO` (`escaner.py`) le dice al visitante la causa: corte,
+  https o certificado; el motivo corto queda en `/admin/analitica`. Una dirección en venta (`MARCAS_ESTACIONADA`, en
+  `red.py`) no recibe puntaje: juguetron.com, por ejemplo, no es la tienda (es juguetron.mx). Plantillas en `plantillas/`:
   `landing.html`, `reporte_gratis.html` (lo que ve el visitante), `reporte.html` (reporte completo pagado y CLI),
   `correo.html`, `pagina.html`, `admin.html`, `privacidad.html` (borrador que el dueño debe revisar).
 - `pruebas/`: pytest. Siempre corre `python -m pytest -q pruebas` antes de desplegar.

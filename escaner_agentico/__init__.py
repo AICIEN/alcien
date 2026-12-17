@@ -4,4 +4,4 @@ Revisa si una tienda en línea está lista para que agentes de IA (ChatGPT, Gemi
 Perplexity, Claude, Copilot) la encuentren, entiendan su catálogo y puedan comprar.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
