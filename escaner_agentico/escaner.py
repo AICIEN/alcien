@@ -118,6 +118,7 @@ RUTAS_CARRITO = {
     "PrestaShop": ["/carrito", "/cart"],
     "Tiendanube": ["/comprar/"],
     "BigCommerce": ["/cart.php"],
+    "Wix": ["/cart-page"],
 }
 PATRON_ENVIOS = re.compile(r"env[ií]os?|shipping|entregas?|despachos?", re.I)
 PATRON_DEVOLUCIONES = re.compile(r"devoluci|cambios|reembolso|returns?|refund", re.I)

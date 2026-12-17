@@ -228,3 +228,10 @@ def test_m07_dice_cuando_el_nombre_no_es_el_mismo():
                                                 ld(producto("MX-9931 Comfort Line")))}))
     assert rev["B6"].estado == "parcial"
     assert "«MX-9931 Comfort Line») no coincide con el título visible («Silla de comedor roja»)" in rev["B6"].hallazgo
+
+
+def test_m08_el_carrito_de_wix_esta_en_cart_page():
+    rutas = tienda(inicio='<img src="https://static.wixstatic.com/a.png">')
+    rutas["/cart-page"] = rutas.pop("/cart")
+    r, rev = correr(rutas)
+    assert r.plataforma == "Wix" and rev["D2"].estado == "ok" and "/cart-page" in rev["D2"].hallazgo
