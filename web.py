@@ -822,7 +822,7 @@ def admin_redes():
     dias = int(dias) if dias in ("1", "7", "14", "30", "90") else 7
     r = redes.resumen(embudo.bd(), dias, precio=cfg.precio)
     return render_template("redes.html", marca=cfg.marca, r=r, g=redes.grafica(r["serie"]), base=embudo.url_base(),
-                           liga_dm=redes.liga_dm, mensaje=request.args.get("msg"))
+                           liga_dm=redes.liga_dm, liga_cien=redes.liga_cien, mensaje=request.args.get("msg"))
 
 
 @app.post("/admin/redes/actualizar")

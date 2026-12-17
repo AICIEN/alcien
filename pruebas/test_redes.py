@@ -141,12 +141,43 @@ def test_lee_meta_y_cruza_con_el_sitio(meta, buzon):  # noqa: F811
     assert dict(res["kpis"])["Costo por escaneo"] == "$100"
 
 
+def test_mensaje_automatico_de_cien_cuenta_aunque_no_diga_de_que_publicacion(meta):
+    bd = embudo.bd()
+    assert redes.sincronizar(bd, AHORA)["ok"]
+    assert redes.liga_cien("https://aicien.com.mx") == \
+        "https://aicien.com.mx/?utm_source=instagram&utm_medium=dm&utm_campaign=comenta_cien"
+    assert redes.liga_dm("ABC", "") == redes.liga_cien("") + "&utm_content=ABC"
+    # v4 llega por el mensaje automático (sin código), escanea y paga; v5 llega por la liga vieja y no escanea;
+    # v6 llegó primero por el anuncio y luego por el mensaje: su escaneo es del mensaje, el último toque;
+    # v7 llega por la liga de una publicación (código ABC): cuenta para la publicación y para los mensajes.
+    _visita(bd, "2026-12-20T14:00:00+00:00", "v4", "Instagram", None, "comenta_cien")
+    _visita(bd, "2026-12-20T14:10:00+00:00", "v5", "Instagram", None, "comenta_cien")
+    _visita(bd, "2026-12-19T20:00:00+00:00", "v6", "Facebook", "AD1", "AC1 Visitas al sitio")
+    _visita(bd, "2026-12-20T15:00:00+00:00", "v6", "Instagram", None, "comenta_cien")
+    _visita(bd, "2026-12-20T16:00:00+00:00", "v7", "Instagram", "ABC", "comenta_cien")
+    for quien, fecha, pagado in (("v4", "2026-12-20T14:05:00+00:00", "2026-12-20T14:20:00+00:00"),
+                                 ("v6", "2026-12-20T15:05:00+00:00", None)):
+        lead = bd.crear(dict(nombre="Prueba", correo=f"{quien}@example.com", tienda=f"{quien}.mx",
+                             url=f"https://{quien}.mx", puntaje=50, visitante=quien, origen="Directo"))
+        bd.ejecutar("UPDATE leads SET fecha = ?, pagado_en = ? WHERE folio = ?", (fecha, pagado, lead["folio"]))
+
+    res = redes.resumen(bd, 7, AHORA, precio=199)
+    assert res["mensaje_cien"] == {"visitas": 4, "escaneos": 2, "pagos": 1}
+    assert res["anuncios"][0]["escaneos"] == 0  # v6 escaneó después de llegar por el mensaje
+    assert res["escaneos"] == 2 and res["pagos"] == 1  # son escaneos desde redes aunque su origen diga Directo
+    m1 = next(p for p in res["publicaciones"] if p["id"] == "M1")
+    assert m1["visitas"] == 2 and m1["escaneos"] == 0  # v6 por su anuncio y v7 por su liga; el automático no es suyo
+    assert [r["origen"] for r in res["recientes"]].count("Instagram, mensaje de CIEN") == 2
+
+
 def test_tablero_y_csv_con_clave(meta, cliente):  # noqa: F811
     redes.sincronizar(embudo.bd(), AHORA)
     assert cliente.get("/admin/redes").status_code == 401
     html = cliente.get("/admin/redes?dias=30", headers=ADMIN).get_data(as_text=True)
     assert "Cada publicación, de punta a punta" in html and "Reel CIEN tráfico" in html
     assert "utm_content=ABC" in html  # la liga de CIEN de esa publicación, lista para copiar
+    assert "llegaron 0 visitas, 0 escaneos y 0 pagos" in html  # los mensajes de CIEN, aparte
+    assert 'utm_medium=dm&amp;utm_campaign=comenta_cien"' in html  # la del mensaje automático, sin código
     csv_ = cliente.get("/admin/redes/publicaciones.csv?dias=30", headers=ADMIN).get_data(as_text=True)
     assert csv_.splitlines()[0].startswith("red,tipo,fecha") and "ABC" in csv_
 

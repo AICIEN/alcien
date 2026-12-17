@@ -13,7 +13,10 @@ por correo al dueño (ESCANER_HORA_REPORTE, 8 por defecto, hora del centro de M�
 Cómo se liga una visita del sitio con una publicación o un anuncio: por utm_content.
 - Anuncios: etiquetas de URL `utm_content={{ad.id}}` (Meta pone el número del anuncio).
 - Mensaje de «Comenta CIEN» de cada publicación: `utm_content=<código de la publicación>` (el de su liga).
-Un escaneo se le cuenta a la última publicación o anuncio por el que llegó esa persona antes de escanear.
+- Mensaje automático de «Comenta CIEN» (uno solo para todas las publicaciones, en Meta Business Suite):
+  `utm_campaign=comenta_cien` sin código (`liga_cien`). Se cuenta como mensaje de CIEN, sin publicación.
+Un escaneo se le cuenta a la última publicación, anuncio o mensaje de CIEN por el que llegó esa persona antes de
+escanear.
 
 Variables:
   META_TOKEN        llave de un usuario del sistema (Configuración del negocio), sin caducidad. Sin ella no corre.
@@ -547,9 +550,22 @@ def _pct(a, b) -> str:
     return f"{100 * a / b:.1f}%" if b else "—"
 
 
+CAMPANA_CIEN = "comenta_cien"
+
+
+def liga_cien(base: str) -> str:
+    """La liga del mensaje automático de «Comenta CIEN»: la misma para todas las publicaciones."""
+    return f"{base or 'https://aicien.com.mx'}/?utm_source=instagram&utm_medium=dm&utm_campaign={CAMPANA_CIEN}"
+
+
 def liga_dm(codigo: str, base: str) -> str:
-    return (f"{base or 'https://aicien.com.mx'}/?utm_source=instagram&utm_medium=dm&utm_campaign=comenta_cien"
-            f"&utm_content={codigo}")
+    """La liga para mandar a mano a quien comentó CIEN en una publicación: dice de cuál."""
+    return f"{liga_cien(base)}&utm_content={codigo}"
+
+
+def _de_cien(v: dict | None) -> bool:
+    """La visita llegó por la liga de un mensaje de CIEN (el automático o el de una publicación)."""
+    return bool(v) and (v.get("utm_campaign") or "").strip().lower() == CAMPANA_CIEN
 
 
 ETIQUETAS_ANUNCIO = ("utm_source={{site_source_name}}&utm_medium=anuncio&utm_campaign={{campaign.name}}"
@@ -588,7 +604,8 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
     toques: dict = defaultdict(list)
     for i in range(0, len(quienes), 400):
         grupo = quienes[i:i + 400]
-        for v in bd.consultar(f"SELECT fecha, visitante, fuente, utm_content FROM visitas WHERE tipo = 'persona' AND "
+        for v in bd.consultar(f"SELECT fecha, visitante, fuente, utm_campaign, utm_content FROM visitas "
+                              f"WHERE tipo = 'persona' AND "
                               f"visitante IN ({','.join('?' * len(grupo))}) ORDER BY fecha", grupo):
             toques[v["visitante"]].append(v)
     marcados = {m["folio"]: m for m in bd.consultar("SELECT * FROM meta_atribuciones")}
@@ -596,17 +613,18 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
     for l in leads:
         if l["folio"] in marcados:  # lo escaneó el dueño por alguien que le escribió: manda lo que marcó
             m = marcados[l["folio"]]
-            atribuidos.append(dict(l, anuncio=None, publicacion=m.get("publicacion"), red=m["red"], marcado=True))
+            atribuidos.append(dict(l, anuncio=None, publicacion=m.get("publicacion"), red=m["red"], marcado=True,
+                                   por_cien=False))
             continue
         antes = [v for v in toques.get(l["visitante"], []) if v["fecha"] <= l["fecha"]]
-        marcadas = [v for v in antes if destino(v) != (None, None)]
+        marcadas = [v for v in antes if destino(v) != (None, None) or _de_cien(v)]
         ultimo = (marcadas or [None])[-1]
         anuncio, publicacion = destino(ultimo) if ultimo else (None, None)
         red = (l.get("origen") or "").split(" · ")[0]
         if red not in REDES and ultimo:
             red = ultimo.get("fuente")
         atribuidos.append(dict(l, anuncio=anuncio, publicacion=publicacion, red=red if red in REDES else None,
-                               marcado=False))
+                               marcado=False, por_cien=_de_cien(ultimo)))
 
     # Por anuncio
     por_anuncio: dict = defaultdict(lambda: defaultdict(float))
@@ -684,6 +702,9 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
     esc_redes = [l for l in atribuidos if l["red"] or l["anuncio"] or l["publicacion"]]
     pagos_redes = sum(1 for l in esc_redes if l["pagado_en"])
     cien = sum(p["cien_periodo"] for p in filas_pubs)
+    esc_cien = [l for l in atribuidos if l["por_cien"]]
+    mensaje_cien = dict(visitas=len({v["visitante"] for v in visitas if _de_cien(v)}), escaneos=len(esc_cien),
+                        pagos=sum(1 for l in esc_cien if l["pagado_en"]))
     impresiones = sum(f["impresiones"] for f in filas_anuncios)
     interacciones = sum(f["interacciones"] for f in filas_anuncios)
     conversaciones = sum(f["conversaciones"] for f in filas_anuncios)
@@ -742,6 +763,8 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
             texto = f"Anuncio «{(anuncios.get(l['anuncio']) or {}).get('nombre') or l['anuncio']}»"
         elif l["publicacion"]:
             texto = nombres.get(l["publicacion"], "Publicación")
+        elif l["por_cien"]:
+            texto = f"{l['red'] or 'Instagram'}, mensaje de CIEN"
         else:
             texto = l["red"] or (l.get("origen") or "Sin dato")
         recientes.append(dict(folio=l["folio"], tienda=l.get("tienda") or "", pagado=bool(l["pagado_en"]),
@@ -758,7 +781,7 @@ def resumen(bd: datos.Base, dias: int = 30, ahora: datetime | None = None, preci
                 anuncios=filas_anuncios, cuentas=cuentas, alertas=alertas, gasto=gasto, escaneos=len(esc_redes),
                 pagos=pagos_redes, visitas=len(visitantes_redes), cien=cien, impresiones=impresiones,
                 conversaciones=conversaciones, clics=clics, interacciones=interacciones, recientes=recientes,
-                opciones=opciones, pesos=_pesos, etiquetas_anuncio=ETIQUETAS_ANUNCIO)
+                opciones=opciones, pesos=_pesos, etiquetas_anuncio=ETIQUETAS_ANUNCIO, mensaje_cien=mensaje_cien)
 
 
 def marcar(bd: datos.Base, folio: str, publicacion: str | None, quitar: bool = False) -> bool:

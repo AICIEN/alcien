@@ -33,7 +33,8 @@ la encuentren, la entiendan y le compren. Este repo es la app web: landing, esc�
   recordatorios lee la API de Meta con `META_TOKEN` (usuario del sistema, sin caducidad); sin la variable no corre. Solo
   cuenta los comentarios que dicen CIEN: no guarda textos ni usuarios. `/admin/redes` cruza cada publicación y cada
   anuncio con las visitas, los escaneos y los pagos del sitio por `utm_content` (anuncios: `{{ad.id}}`; mensaje de
-  «Comenta CIEN» de cada publicación: su código). A las 9:00 en punto (`ESCANER_HORA_REPORTE`; el ciclo de tareas despierta justo a esa hora) manda el
+  «Comenta CIEN» de cada publicación: su código). El mensaje automático de CIEN (uno para todas las publicaciones, en
+  Meta Business Suite) lleva `utm_campaign=comenta_cien` sin código (`redes.liga_cien`) y se cuenta aparte. A las 9:00 en punto (`ESCANER_HORA_REPORTE`; el ciclo de tareas despierta justo a esa hora) manda el
   reporte de una página: lo acumulado desde el primer día con gasto, ayer, el embudo, el ranking de anuncios por campaña
   y el uso de la API. Va a `ESCANER_CORREO_REPORTE` (por defecto, `ESCANER_CORREO_AVISOS` y la cuenta que manda); a la
   cuenta que manda se le deja directo en su bandeja por IMAP, porque Gmail esconde en Enviados lo que se manda a sí

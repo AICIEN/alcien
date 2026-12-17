@@ -146,6 +146,8 @@
   <section class="tarjeta" aria-labelledby="t-pubs">
     <h2 id="t-pubs">Cada publicación, de punta a punta</h2>
     <p class="sub">Lo orgánico (alcance, vistas, comentarios) es desde que se publicó. El gasto, las visitas, los escaneos y los pagos son del periodo elegido.</p>
+    {% set mc = r.mensaje_cien %}
+    <p class="sub">Por los mensajes de CIEN (el automático y los que mandas con la liga de cada publicación) llegaron {{ mc.visitas }} visita{{ 's' if mc.visitas != 1 }}, {{ mc.escaneos }} escaneo{{ 's' if mc.escaneos != 1 }} y {{ mc.pagos }} pago{{ 's' if mc.pagos != 1 }} en el periodo. <button class="copiar" type="button" data-copiar="{{ liga_cien(base) }}">Copiar la liga del mensaje automático</button></p>
     {% if r.publicaciones %}<div class="tabla"><table>
       <thead><tr><th>Publicación</th><th class="num">Alcance</th><th class="num">Vistas</th><th class="num">Interacc.</th>
         <th class="num">Coment.</th><th class="num">CIEN</th><th class="num">Guard.</th><th class="num">Compart.</th>
