@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 
 
@@ -52,13 +51,26 @@ class Robots:
 
 
 def coincide(patron: str, ruta: str) -> bool:
+    """Compara sin expresiones regulares: busca en orden los trozos entre asteriscos. Así, una regla llena de
+    asteriscos (por error o a propósito) no deja colgado el escaneo."""
     ancla = patron.endswith("$")
     if ancla:
         patron = patron[:-1]
-    regex = "".join(".*" if c == "*" else re.escape(c) for c in patron)
+    inicio, *trozos = patron.split("*")
+    if not ruta.startswith(inicio):
+        return False
+    pos = len(inicio)
+    if not trozos:
+        return not ancla or pos == len(ruta)
+    for trozo in trozos[:-1]:
+        pos = ruta.find(trozo, pos)
+        if pos < 0:
+            return False
+        pos += len(trozo)
+    ultimo = trozos[-1]
     if ancla:
-        regex += "$"
-    return re.match(regex, ruta) is not None
+        return len(ruta) - len(ultimo) >= pos and ruta.endswith(ultimo)
+    return ruta.find(ultimo, pos) >= 0
 
 
 def analizar(texto: str) -> Robots:

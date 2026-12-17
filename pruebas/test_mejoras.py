@@ -180,3 +180,28 @@ def test_m05_json_con_miles_de_niveles():
     r, rev = correr(tienda({"/products/playera-azul": ficha(cabeza=ld(basura))},
                            mas={"/.well-known/ucp": '{"a":' * 100_000 + "1" + "}" * 100_000}))
     assert rev["B3"].estado == "ok" and rev["D1"].estado == "falla" and not r.errores
+
+
+def test_m06_robots_con_muchos_comodines_responde_al_instante():
+    from escaner_agentico.robots import analizar
+    r = analizar("User-agent: *\nDisallow: /" + "*a" * 12 + "*b\n")
+    antes = time.perf_counter()
+    assert r.permite("GPTBot", "/" + "a" * 40)
+    assert time.perf_counter() - antes < 0.5
+
+
+def test_m06_la_comparacion_nueva_da_lo_mismo_que_la_anterior():
+    import random
+    import re
+
+    from escaner_agentico.robots import coincide
+
+    def anterior(patron, ruta):
+        ancla = patron.endswith("$")
+        regex = "".join(".*" if c == "*" else re.escape(c) for c in (patron[:-1] if ancla else patron))
+        return re.match(regex + ("$" if ancla else ""), ruta) is not None
+    azar = random.Random(7)
+    for _ in range(20_000):
+        patron = "/" + "".join(azar.choice("ab/*") for _ in range(azar.randint(0, 6))) + azar.choice(["", "$"])
+        ruta = "/" + "".join(azar.choice("ab/") for _ in range(azar.randint(0, 8)))
+        assert coincide(patron, ruta) == anterior(patron, ruta), (patron, ruta)
