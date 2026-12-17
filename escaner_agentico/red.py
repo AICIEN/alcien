@@ -129,6 +129,7 @@ class Respuesta:
     segundos: float
     error: str | None = None
     redirecciones: list[str] = field(default_factory=list)
+    recortada: bool = False  # pesaba más que el tope y solo se leyó el principio
 
     @property
     def ok(self) -> bool:
@@ -261,7 +262,8 @@ class Cliente:
         encabezados = {k.lower(): v for k, v in r.headers.items()}
         return Respuesta(url, actual, r.status_code, encabezados, datos,
                          _decodificar(datos, encabezados.get("content-type", "")),
-                         max(0.0, time.perf_counter() - inicio - dormido), redirecciones=redirecciones)
+                         max(0.0, time.perf_counter() - inicio - dormido), redirecciones=redirecciones,
+                         recortada=len(contenido) > self.max_bytes)
 
 
 def _dormir(segundos: float) -> float:

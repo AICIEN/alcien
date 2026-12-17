@@ -22,6 +22,8 @@ class Robots:
     grupos: list[Grupo] = field(default_factory=list)
     sitemaps: list[str] = field(default_factory=list)
     existe: bool = True
+    # (bot, siguiente bot): una línea Crawl-delay entre los dos hace que no todos los lectores junten sus reglas igual
+    ambiguos: list[tuple[str, str]] = field(default_factory=list)
 
     def reglas_para(self, token: str) -> list[tuple[str, str]]:
         token = token.lower()
@@ -39,15 +41,18 @@ class Robots:
     def permite(self, token: str, ruta: str = "/") -> bool:
         if not ruta.startswith("/"):
             ruta = "/" + ruta
-        mejor: tuple[int, bool] | None = None
+        regla = self.regla(token, ruta)
+        return regla is None or regla[0] == "allow"
+
+    def regla(self, token: str, ruta: str) -> tuple[str, str] | None:
+        """(allow|disallow, patrón) que decide esa ruta; None si ninguna regla la toca."""
+        mejor: tuple[str, str] | None = None
         for tipo, patron in self.reglas_para(token):
-            if not patron:  # "Disallow:" vacío no bloquea nada
+            if not patron or not coincide(patron, ruta):  # "Disallow:" vacío no bloquea nada
                 continue
-            if coincide(patron, ruta):
-                largo, es_allow = len(patron), tipo == "allow"
-                if mejor is None or largo > mejor[0] or (largo == mejor[0] and es_allow):
-                    mejor = (largo, es_allow)
-        return True if mejor is None else mejor[1]
+            if mejor is None or len(patron) > len(mejor[1]) or len(patron) == len(mejor[1]) and tipo == "allow":
+                mejor = (tipo, patron)
+        return mejor
 
 
 def coincide(patron: str, ruta: str) -> bool:
@@ -77,7 +82,8 @@ def analizar(texto: str) -> Robots:
     robots = Robots()
     actual: Grupo | None = None
     ultimo_fue_agente = False
-    for linea in texto.lstrip("﻿").splitlines():  # la marca de inicio (BOM) escondía el primer User-agent
+    tras_crawl_delay = False
+    for linea in texto.lstrip("\ufeff").splitlines():  # la marca de inicio (BOM) escondía el primer User-agent
         linea = linea.split("#", 1)[0].strip()
         if ":" not in linea:
             continue
@@ -87,12 +93,18 @@ def analizar(texto: str) -> Robots:
             if actual is None or not ultimo_fue_agente:
                 actual = Grupo()
                 robots.grupos.append(actual)
-            actual.agentes.append(valor.split("/")[0].strip().lower())
-            ultimo_fue_agente = True
+            agente = valor.split("/")[0].strip()
+            if tras_crawl_delay and ultimo_fue_agente and ultimo_agente.lower() != agente.lower():
+                robots.ambiguos.append((ultimo_agente, agente))
+            actual.agentes.append(agente.lower())
+            ultimo_fue_agente, ultimo_agente, tras_crawl_delay = True, agente, False
         elif campo in ("allow", "disallow"):
             if actual is not None:
                 actual.reglas.append((campo, valor))
             ultimo_fue_agente = False
+        elif campo == "crawl-delay":
+            # La norma no lo reconoce: se lo salta y junta los dos User-agent en un grupo. Aquí se lee igual.
+            tras_crawl_delay = True
         elif campo == "sitemap" and valor:
             robots.sitemaps.append(valor)
     return robots

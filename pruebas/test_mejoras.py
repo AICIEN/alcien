@@ -248,6 +248,7 @@ def test_m08_el_carrito_de_wix_esta_en_cart_page():
     ('<form action="/shop/cart/update"><input name="product_id"><a class="btn a-submit" href="#">+</a></form>', True),
     ('<a href="/tienda/?add-to-cart=5213">Agregar</a>', True),
     ('<a href="#" class="btn">Comprar ahora</a>', True),
+    ('<a href="/#pedido">Comprar ahora</a>', True), ('<a href="/mujer#ofertas">Comprar ahora</a>', False),
     ('<a href="/compra#/residencial">Comprar ahora</a>', True),
     ('<div class="vtex-flex-layout-0-x-flexRow--buy-button"><div><button class="vtex-button">Agregar</button></div></div>', True),
     ('<div><button class="vtex-button">Agregar Notas</button></div>', False),
@@ -386,7 +387,7 @@ def test_m13_robots_con_error_pasajero():
 
 
 def test_m14_marca_de_inicio_bom():
-    _, rev = correr(tienda(mas={"/robots.txt": "﻿User-agent: *\nDisallow: /\n", "/.well-known/ucp": "﻿" + UCP}))
+    _, rev = correr(tienda(mas={"/robots.txt": "\ufeffUser-agent: *\nDisallow: /\n", "/.well-known/ucp": "\ufeff" + UCP}))
     assert rev["A2"].estado == "falla" and rev["D1"].estado == "ok"
     from escaner_agentico.red import _decodificar
     for datos in ("hola ñ".encode("utf-8-sig"), "hola ñ".encode("utf-16")):
@@ -426,7 +427,7 @@ def test_m17_sitemap_vacio_o_con_hijos_rotos():
     # el que declara robots.txt no sirve: se usa el siguiente
     _, rev = correr(tienda(mas={"/robots.txt": f"User-agent: *\nDisallow:\nSitemap: {BASE}/viejo.xml\n",
                                 "/viejo.xml": indice("/roto-1.xml", "/roto-2.xml"), "/sitemap.xml": bueno}))
-    assert rev["B1"].estado == "ok" and "(1 URLs leídas)" in rev["B1"].hallazgo
+    assert rev["B1"].estado == "ok" and "(1 dirección leída)" in rev["B1"].hallazgo
     # ninguno sirve
     _, rev = correr(tienda(mas={"/sitemap.xml": indice("/roto-1.xml", "/roto-2.xml")}))
     assert rev["B1"].estado == "parcial" and rev["B1"].fraccion == 0.4 and "(404)" in rev["B1"].hallazgo
@@ -435,7 +436,7 @@ def test_m17_sitemap_vacio_o_con_hijos_rotos():
     # índice dentro de un índice
     _, rev = correr(tienda(mas={"/sitemap.xml": indice("/nivel-2.xml"), "/nivel-2.xml": indice("/productos.xml"),
                                 "/productos.xml": bueno}))
-    assert rev["B1"].estado == "ok" and "(1 URLs leídas)" in rev["B1"].hallazgo
+    assert rev["B1"].estado == "ok" and "(1 dirección leída)" in rev["B1"].hallazgo
 
 
 def test_m17_junta_los_sitemaps_y_usa_la_fecha_de_los_productos():
@@ -443,7 +444,7 @@ def test_m17_junta_los_sitemaps_y_usa_la_fecha_de_los_productos():
     blog = f"<urlset><url><loc>{BASE}/blog/nota</loc><lastmod>2026-12-15</lastmod></url></urlset>"
     _, rev = correr(tienda(mas={"/robots.txt": f"User-agent: *\nDisallow:\nSitemap: {BASE}/a.xml\nSitemap: {BASE}/b.xml\n",
                                 "/a.xml": blog, "/b.xml": productos}))
-    assert "(2 URLs leídas)" in rev["B1"].hallazgo and "05/01/2026" in rev["B2"].hallazgo
+    assert "(2 direcciones leídas)" in rev["B1"].hallazgo and "05/01/2026" in rev["B2"].hallazgo
 
 
 def test_m23_politica_de_shopify_sin_enlace():
@@ -637,3 +638,218 @@ def test_m43_contacto_que_solo_pinta_javascript():
     assert c2.estado == "parcial" and "solo aparece después de ejecutar JavaScript" in c2.hallazgo
     assert empresa({"@type": "Organization", "name": "N"},
                    extra='<template><a href="https://wa.me/5215512345678">W</a></template>').estado == "parcial"
+
+
+# ------------------------------------------------------------------ tanda 3: afinación
+
+def test_m27_sigue_la_pagina_puente():
+    puente = '<html><head><meta http-equiv="refresh" content="0; url=/store"></head><body></body></html>'
+    sana = tienda()
+    r, rev = correr({**sana, "/": puente, "/store": sana["/"]})
+    assert r.url_final == BASE + "/store" and rev["B3"].estado == "ok"
+    for otra in (puente.replace("/store", "https://otra.mx/"), puente.replace("/store", "/account/login"),
+                 puente.replace("0;", "5;"), f"<noscript>{puente}</noscript>"):
+        r, _ = correr({**sana, "/": otra, "/store": sana["/"], "/account/login": sana["/"]})
+        assert r.url_final == BASE + "/"
+
+
+def test_m28_una_ficha_vacia_se_pide_otra_vez():
+    nada = html("")
+    fichas = {"/products/a": ficha(), "/products/b": lambda ua, vez: nada if vez == 1 else ficha("Gorra")}
+    r, rev = correr(tienda(fichas))
+    assert "2 de 2" in rev["B3"].hallazgo and not r.errores
+    r, rev = correr(tienda({**fichas, "/products/b": nada}))
+    assert "1 de 1" in rev["B3"].hallazgo and "Una de tus fichas llegó vacía en este escaneo; no la conté." in r.errores
+    _, rev = correr(tienda({"/products/b": nada}))  # si todas llegan así, la falla es de la tienda
+    assert rev["B6"].estado == "falla"
+
+
+def test_m28_avisa_si_la_ficha_se_recorto():
+    cruda = html(f"<h1>Playera</h1><p>$499</p>{BOTON}<p>{RELLENO}</p>")
+    entera = Respuesta(BASE + "/products/playera-azul", BASE + "/products/playera-azul", 200, {}, b"", cruda, 0.1, recortada=True)
+    r, _ = correr(tienda({"/products/playera-azul": entera}))
+    assert any("pesa más de 4 MB" in e for e in r.errores)
+    assert cliente_real((200, {}, "x" * 50), max_bytes=20).obtener(BASE + "/").recortada
+
+
+def test_m29_dos_tiendas_con_el_mismo_dominio_final(monkeypatch, tmp_path):
+    from escaner_agentico import __main__ as linea
+    monkeypatch.setattr(linea, "escanear", lambda url, **kw: escanear(BASE + "/", cliente=ClienteFalso(tienda())))
+    assert linea.main(["https://a.mx", "https://b.mx", "--salida", str(tmp_path)]) == 0
+    assert {p.name for p in tmp_path.glob("reporte-*.json")} == {"reporte-tienda-mx.json", "reporte-tienda-mx-2.json"}
+
+
+@pytest.mark.parametrize("respuesta,estado,dice", [
+    ((403, "no"), "ok", "respondió 403 al pedir /robots.txt"), ((404, "no"), "ok", "No encontré robots.txt"),
+    (html("Hola"), "ok", "devuelve una página web, no un archivo de reglas"),
+    ((403, "<title>Just a moment...</title>"), "no_evaluado", "Tu firewall respondió con un reto")])
+def test_m30_m31_textos_de_robots(respuesta, estado, dice):
+    r, rev = correr(tienda(mas={"/robots.txt": respuesta}))
+    assert rev["A1"].estado == estado and dice in rev["A1"].hallazgo
+    assert len(r.revisiones) == 20 and rev["A4"].estado == "info"
+
+
+def test_m31_siempre_veinte_revisiones():
+    r, rev = correr({"/": (500, "x"), "/robots.txt": (503, "x")})
+    assert len(r.revisiones) == 20 and rev["A4"].estado == rev["C4"].estado == "info"
+
+
+def test_m32_el_inicio_real_esta_en_otra_ruta():
+    reglas = "User-agent: Googlebot\nDisallow: /us/es*\n"
+    inicio = (200, tienda()["/"], {"final": BASE + "/us/es/"})
+    _, rev = correr(tienda(mas={"/": inicio, "/us/es/": tienda()["/"], "/robots.txt": reglas}))
+    assert "Tu página de inicio /us/es/ está prohibida para Googlebot por la regla Disallow: /us/es*." in rev["A2"].hallazgo
+    _, rev = correr(tienda(mas={"/": (200, tienda()["/"], {"final": BASE + "/account/login"}),
+                                "/robots.txt": "User-agent: *\nDisallow: /account\n"}))
+    assert "página de inicio" not in rev["A2"].hallazgo
+
+
+def test_m33_la_ficha_se_juzga_por_su_direccion_canonica():
+    pagina = ficha(cabeza=f'<link rel="canonical" href="{BASE}/products/playera-azul">')
+    reglas = "User-agent: *\nDisallow: /productos/filtro\n"
+    _, rev = correr(tienda({"/productos/filtro-azul": pagina}, mas={"/robots.txt": reglas}))
+    assert rev["A2"].estado == "ok"
+
+
+def test_m34_avisa_del_crawl_delay_ambiguo():
+    reglas = "User-agent: Bingbot\nCrawl-delay: 5\n\nUser-agent: GPTBot\nDisallow: /\n"
+    _, rev = correr(tienda(mas={"/robots.txt": reglas}))
+    assert "tu robots.txt es ambiguo" in rev["A2"].hallazgo and "a Bingbot las reglas de GPTBot" in rev["A2"].hallazgo
+    _, rev = correr(tienda(mas={"/robots.txt": reglas.replace("Crawl-delay: 5", "Allow: /")}))
+    assert "ambiguo" not in rev["A2"].hallazgo
+
+
+def test_m35_lo_que_falla_para_todos_no_es_bloqueo():
+    from escaner_agentico.escaner import _clasificar
+
+    def r(estado, texto="x"):
+        return Respuesta(BASE, BASE, estado, {}, b"", texto, 0.1)
+    assert _clasificar(r(404), r(404)) == "error" and _clasificar(r(403), r(200)) == "bloqueado"
+    visible = f"<p>{RELLENO}</p>"
+    assert _clasificar(r(200, visible), r(200, visible + "<script>" + "x" * 9000 + "</script>")) == "ok"
+    assert _clasificar(r(200, "<p>Hola</p>"), r(200, visible * 5)) == "recortada"
+
+
+def test_m36_robots_anuncia_un_sitemap_roto():
+    robots = f"User-agent: *\nDisallow:\nSitemap: {BASE}/sitemap-index.xml\n"
+    _, rev = correr(tienda(mas={"/robots.txt": robots}))
+    assert rev["B1"].estado == "ok" and "Tu robots.txt anuncia /sitemap-index.xml, que da 404: cámbialo." in rev["B1"].hallazgo
+    _, rev = correr(tienda(mas={"/robots.txt": robots, "/sitemap.xml": (404, "x")}))
+    assert rev["B1"].estado == "falla" and "pero esa dirección da 404" in rev["B1"].hallazgo
+
+
+def test_m36_m50_sitemap_de_otro_dominio():
+    ajeno = "<urlset><url><loc>https://tienda-app.test/products/a</loc></url><url><loc>https://tienda-app.test/b</loc></url></urlset>"
+    _, rev = correr(tienda(mas={"/sitemap.xml": ajeno}))
+    assert "sus 2 direcciones apuntan a tienda-app.test, que parece un entorno de pruebas" in rev["B1"].hallazgo
+    _, rev = correr(tienda(mas={"/robots.txt": "User-agent: *\nDisallow:\nSitemap: https://www.hermana.mx/sitemap.xml\n",
+                                "https://www.hermana.mx/sitemap.xml": ajeno.replace("tienda-app.test", "www.hermana.mx")}))
+    assert "anuncia el sitemap de www.hermana.mx, que es otro dominio" in rev["B1"].hallazgo
+
+
+def test_m51_sitemap_sin_productos():
+    solo = f"<urlset><url><loc>{BASE}/mujer</loc></url><url><loc>{BASE}/hombre</loc></url></urlset>"
+    _, rev = correr({**tienda({}), "/sitemap.xml": solo, "/mujer": html(RELLENO), "/hombre": html(RELLENO)})
+    assert rev["B1"].estado == "ok" and "Ninguna parece de producto" in rev["B1"].hallazgo
+
+
+def test_m37_fechas_del_sitemap():
+    from escaner_agentico.escaner import _fecha
+    assert _fecha("2024-05").strftime("%d/%m/%Y") == "01/05/2024" and _fecha("2024").year == 2024
+    _, rev = correr(tienda(mas={"/sitemap.xml": tienda()["/sitemap.xml"].replace("2026-12-01", "2099-01-01")}))
+    assert rev["B2"].estado == "parcial" and "están en el futuro" in rev["B2"].hallazgo
+    _, rev = correr(tienda(mas={"/sitemap.xml": tienda()["/sitemap.xml"].replace("2026-12-01", "2020-03")}))
+    assert "La ficha de producto más reciente de tu sitemap es del 01/03/2020" in rev["B2"].hallazgo
+    assert "no aparecen actualizados en el sitemap desde el 01/03/2020" in rev["B2"].recomendacion
+
+
+def test_m42_politicas_en_pdf_y_casi_vacias():
+    enlaces = '<footer><a href="/docs/envios.pdf">Envíos</a><a href="/politica-de-devoluciones">Devoluciones</a></footer>'
+    menu = "<nav>" + "Mujer Hombre Niños Ofertas " * 40 + "</nav>"
+    _, rev = correr(tienda(inicio=enlaces, mas={"/docs/envios.pdf": "%PDF-1.4", "/politica-de-devoluciones": html(menu + "<h1>Devoluciones</h1>")}))
+    assert "política de envíos está en PDF (/docs/envios.pdf)" in rev["C1"].hallazgo
+    assert "casi no tiene texto fuera del menú y el pie (1 palabra)" in rev["C1"].hallazgo and rev["C1"].fraccion == 0.5
+
+
+@pytest.mark.parametrize("cuerpo,estado", [
+    ('{"status": 404, "message": "Not found"}', "falla"), ('{"ucp": {"version": "2026-01-11"}}', "ok"), ('{"capabilities": ["checkout"]}', "ok")])
+def test_m45_no_cualquier_json_es_ucp(cuerpo, estado):
+    _, rev = correr(tienda(mas={"/.well-known/ucp": cuerpo}))
+    assert rev["D1"].estado == estado and ("no trae capacidades" in rev["D1"].hallazgo) == (estado == "falla")
+
+
+MENU = "<header><nav>Mujer Hombre Ofertas Carteras Bolsas Mi carrito 0 Contacto Ayuda Tiendas Entrar Nuevo Casa Deportes Niños</nav></header>"
+
+
+@pytest.mark.parametrize("cuerpo,estado", [
+    ("<main><h1>Carrito</h1><p>Tu carrito está vacío</p></main>", "ok"), ("<div>No hay productos en el carrito</div>", "ok"),
+    ("<main><table><tr><td>Playera</td></tr></table>Subtotal $499</main>", "ok"), ("<main>Your cart is empty</main>", "ok"),
+    ("<title>Carrito</title><main></main>", "falla"), ("<main>Mi bolsa Envío Pago</main>", "falla"),
+    ("<main>Carteras de piel para dama</main>", "falla"), ("<noscript>JavaScript está deshabilitado</noscript>", "falla")])
+def test_m46_un_carrito_de_verdad(cuerpo, estado):
+    _, rev = correr(tienda(mas={"/cart": html(MENU + cuerpo)}))
+    assert rev["D2"].estado == estado
+
+
+def test_m47_las_agotadas_no_cuentan_en_contra():
+    agotado = producto("Gorra")
+    agotado["offers"]["availability"] = "https://schema.org/OutOfStock"
+    sin = ficha("Gorra", datos=agotado, boton="<button disabled>Agotado</button>")
+    r, rev = correr(tienda({"/products/a": ficha(), "/products/b": sin}))
+    assert rev["D3"].estado == "ok" and "1 de 2 fichas" in rev["D3"].hallazgo and "1 está agotada y no cuenta en contra" in rev["D3"].hallazgo
+    _, rev = correr(tienda({"/products/b": sin}))
+    assert rev["D3"].estado == "no_evaluado"
+    _, rev = correr(tienda({"/products/a": ficha(boton="<button>Avísame cuando haya</button>")}))  # sus datos dicen que hay
+    assert rev["D3"].estado == "falla"
+
+
+@pytest.mark.parametrize("codigo,dice", [
+    ("<style>.grecaptcha-badge{visibility:hidden}</style>", None), ('<a href="https://www.google.com/recaptcha/about/">x</a>', None),
+    ('<script src="https://www.google.com/recaptcha/api.js"></script>', "Encontré reCAPTCHA en tu carrito (/cart)."),
+    ('<script src="https://www.google.com/recaptcha/api.js?render=6Lx"></script>', "Encontré reCAPTCHA invisible en tu carrito (/cart). Puede no"),
+    ('<div class="h-captcha"></div>', "hCaptcha en tu carrito")])
+def test_m48_captcha_de_verdad(codigo, dice):
+    _, rev = correr(tienda(mas={"/cart": html("Tu carrito está vacío" + codigo)}))
+    assert rev["D4"].estado == ("parcial" if dice else "ok") and (dice or "No encontré") in rev["D4"].hallazgo
+
+
+def test_m49_otras_direcciones_de_ficha():
+    from escaner_agentico.escaner import PATRON_NO_PRODUCTO
+    for ruta in ("/products/cartera-piel", "/products/blogger", "/producto/cuentas-de-vidrio"):
+        assert not PATRON_NO_PRODUCTO.search(ruta)
+    for ruta in ("/cart", "/cart.php", "/blog/nota", "/blogs/x", "/carrito/", "/account/login", "/search"):
+        assert PATRON_NO_PRODUCTO.search(ruta)
+    _, rev = correr(tienda({"/123-playera-azul.html": ficha()}))
+    assert "1 de 1" in rev["B3"].hallazgo
+    r, _ = correr(tienda({"/12-playeras-de-algodon.html": html(f"<h1>Playeras</h1><p>{RELLENO}</p>")}))  # una categoría
+    assert not r.paginas_producto
+
+
+@pytest.mark.parametrize("codigo,encabezados,nombre", [
+    ('<meta name="generator" content="Odoo">', {}, "Odoo"), ("x", {"set-cookie": "frontend_lang=es_MX; path=/"}, "Odoo"),
+    ('<link href="catalog/view/theme/default/a.css">', {}, "OpenCart"), ('<img src="https://static1.squarespace.com/static/a.png">', {}, "Squarespace"),
+    ('<script src="/static/version1700/frontend/Hyva/default/es_MX/a.js"></script>', {}, "Magento / Adobe Commerce"),
+    ('<meta name="generator" content="PrestaShop">', {}, "PrestaShop"), ("x", {"set-cookie": "PrestaShop-" + "a" * 32 + "=1"}, "PrestaShop"),
+    ('<meta name="generator" content="Sana Commerce">', {}, "Sana Commerce"), ('<p>Migramos de Odoo a otra cosa</p>', {}, None),
+    ('<link href="/static/versioned-site-css/a.css">', {}, None)])
+def test_m52_a_m56_plataformas(codigo, encabezados, nombre):
+    from escaner_agentico.plataformas import detectar_plataforma
+    assert detectar_plataforma(codigo, encabezados) == nombre
+
+
+def test_m57_a_m60_que_decir_de_la_plataforma():
+    r, _ = correr({"/": (500, "x"), "/robots.txt": "User-agent: *\nDisallow: /wp-content/uploads/woocommerce_uploads/\n"})
+    assert r.plataforma == "WooCommerce" and r.consejo_plataforma.startswith("Es lo más probable, según tu robots.txt")
+    r, _ = correr({"/": (502, "x")})
+    assert r.plataforma is None and "porque tu página de inicio no respondió bien (código 502)" in r.consejo_plataforma
+    r, _ = correr(tienda(inicio='<script src="/wp-content/themes/a/a.js"></script>'))
+    assert "WordPress sin módulo de tienda" in r.consejo_plataforma
+    r, _ = correr(tienda(inicio='<img src="https://blog.otro.mx/wp-content/themes/a/a.png">'))
+    assert "WordPress" not in r.consejo_plataforma
+    _, rev = correr({"/": (404, "<html><title>ConnectYourDomain Error | Wix.com</title></html>")})
+    assert "apunta a Wix pero no muestra ningún sitio publicado (error 404)" in rev["A3"].hallazgo
+    _, rev = correr({"/": (503, "<h1>Sitio en mantenimiento</h1>")})
+    assert "Tu tienda está en modo mantenimiento (503)" in rev["A3"].hallazgo
+    from escaner_agentico.plataformas import consejo_para, detectar_plataforma
+    assert detectar_plataforma("x", {}, "tienda.mercadolibre.com.mx") == "Mercado Libre"
+    assert "son del marketplace" in consejo_para("Mercado Libre") and "No identifiqué" not in consejo_para("Odoo")

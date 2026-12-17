@@ -402,6 +402,30 @@ def texto_visible(html: str) -> str:
     return re.sub(r"\s+", " ", s.get_text(" ")).strip()
 
 
+_MARCO = re.compile(r"(^|[-_\s])(header|footer|menu|navbar|nav|navigation|breadcrumbs?|cookies?|minicart|mini-cart|drawer|"
+                    r"announcement|topbar|newsletter)([-_\s]|$)", re.I)
+
+
+def texto_propio(html: str) -> str:
+    """Lo que dice la página en sí: sin el encabezado, el menú, el pie ni los cajones que salen en todas."""
+    s = sopa(html)
+    for e in s(["header"]):  # uno que abarca el pie está mal cerrado: adentro viene toda la página
+        if e.find_parent(["main", "article", "form"]) is None and e.find(["main", "footer"]) is None:
+            e.decompose()
+    for e in s(["script", "style", "noscript", "template", "svg", "head", "nav", "footer", "aside"]):
+        e.decompose()
+    total = len(s.get_text(" "))
+    for e in s(["div", "section", "ul"]):
+        if e.decomposed:
+            continue
+        marcas = " ".join([e.get("id") or "", e.get("role") or "", *(e.get("class") or [])])
+        # Un contenedor que abarca casi todo («page-with-header») no es el marco, aunque lo nombre.
+        if _MARCO.search(marcas) and e.find(["main", "h1"]) is None and e.find_parent("main") is None \
+                and len(e.get_text(" ")) < 0.6 * total:
+            e.decompose()
+    return re.sub(r"\s+", " ", s.get_text(" ")).strip()
+
+
 _TIPOGRAFIA = str.maketrans({"″": '"', "“": '"', "”": '"', "„": '"', "’": "'", "‘": "'", "′": "'", "–": "-", "—": "-", "×": "x"})
 SEPARADOR_NOMBRE = re.compile(r"\s*[|·•–—-]\s*|\s:\s")
 

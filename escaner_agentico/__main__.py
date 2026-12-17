@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args.salida.mkdir(parents=True, exist_ok=True)
     resultados, filas = [], []
+    usados: set[str] = set()
     for i, url in enumerate(urls, 1):
         print(f"[{i}/{len(urls)}] {url} …", flush=True)
         try:
@@ -67,6 +68,9 @@ def main(argv: list[str] | None = None) -> int:
         resultados.append(r)
         filas.append(fila_csv(r))
         nombre = _slug(urlsplit(r.url_final).netloc)
+        if nombre in usados:  # dos tiendas que redirigen al mismo dominio: cada una con su reporte
+            nombre = f"{nombre}-{i}"
+        usados.add(nombre)
         reporte = html_reporte([r], marca=args.marca, contacto=args.contacto, cta=args.cta)
         (args.salida / f"reporte-{nombre}.html").write_text(reporte, encoding="utf-8")
         (args.salida / f"reporte-{nombre}.json").write_text(a_json(r), encoding="utf-8")
