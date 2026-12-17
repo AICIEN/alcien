@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from urllib.error import HTTPError, URLError
@@ -39,6 +40,7 @@ import redes
 SITIO = "https://aicien.com.mx/"
 INICIO = "2026-12-16T00:00:00-0600"  # el dueño pidió arrancar de inmediato, el 16 de diciembre (hora del centro de México)
 FIN = "2027-01-06T23:59:00-0600"  # último minuto del plan
+PAUSA_META = 31  # Meta acepta un cambio por conjunto cada 30 segundos (error 613 si llegan dos seguidos)
 TOPE_PESOS = 2150  # lo que el dueño aprobó para anuncios, sin IVA; el límite de gasto de la cuenta debe estar puesto
 
 # Públicos: identificadores de la API de Meta, buscados el 16 de diciembre de 2026 (search, type=adinterest y
@@ -348,8 +350,12 @@ def ajustar(escribir: bool = True) -> list[str]:
             if cambios:
                 hechos.append(f"{c.conjunto}: " + "; ".join(cambios))
                 if escribir:
-                    _enviar(conjunto["id"], targeting=publico(c.abierto, c.redes, c.historias))
-                    if conjunto.get("optimization_goal") != c.meta:
+                    otra_meta = conjunto.get("optimization_goal") != c.meta
+                    if len(cambios) > otra_meta:  # cambió algo del público: se manda completo
+                        _enviar(conjunto["id"], targeting=publico(c.abierto, c.redes, c.historias))
+                        if otra_meta:
+                            time.sleep(PAUSA_META)
+                    if otra_meta:
                         try:
                             _enviar(conjunto["id"], optimization_goal=c.meta)
                         except redes.ErrorMeta as e:

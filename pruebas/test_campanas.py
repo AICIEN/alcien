@@ -65,6 +65,7 @@ def cuenta(monkeypatch):
     monkeypatch.setattr(redes, "activos", lambda: {"cuenta": "act_99", "pagina": "PAG1", "ig": "IG1"})
     monkeypatch.setattr(redes, "_pedir", falsa.pedir)
     monkeypatch.setattr(campanas, "_enviar", falsa.enviar)
+    monkeypatch.setattr(campanas, "PAUSA_META", 0)
     return falsa
 
 
@@ -190,6 +191,12 @@ def test_ajustar_lleva_el_plan_a_la_cuenta_sin_prender_nada(cuenta):
     assert all(o["status"] == "ACTIVE" for o in cuenta.objetos.values() if o["tipo"] == "anuncio")
     assert not any("daily_budget" in p for _, p in cuenta.envios[antes:])  # ni toca presupuestos
     assert campanas.ajustar() == []  # la segunda vez ya no hay nada que hacer
+
+    # Si solo falta la meta, solo se manda la meta (Meta acepta un cambio por conjunto cada 30 segundos)
+    ac1["optimization_goal"] = "LINK_CLICKS"
+    antes = len(cuenta.envios)
+    campanas.ajustar()
+    assert [p for _, p in cuenta.envios[antes:]] == [{"optimization_goal": "LANDING_PAGE_VIEWS"}]
 
 
 def test_ajustar_sigue_si_meta_no_acepta_la_meta(cuenta):
