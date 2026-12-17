@@ -12,6 +12,7 @@ Así un dominio no puede contestar una IP pública en la revisión y una interna
 from __future__ import annotations
 
 import ipaddress
+import math
 import re
 import socket
 import threading
@@ -208,10 +209,7 @@ class Cliente:
                 if r.status_code == 429 and reintentos:
                     # Nos frenó por ir rápido (lo hace Shopify, entre otros): esperamos y probamos una vez más.
                     reintentos -= 1
-                    try:
-                        espera = min(max(float(r.headers.get("retry-after", "2")), 1.0), 6.0)
-                    except ValueError:
-                        espera = 2.0
+                    espera = _segundos_de_espera(r.headers.get("retry-after"))
                     r.close()
                 elif r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
                     r.close()
@@ -253,6 +251,15 @@ class Cliente:
         return Respuesta(url, actual, r.status_code, encabezados, datos,
                          _decodificar(datos, encabezados.get("content-type", "")),
                          time.perf_counter() - inicio, redirecciones=redirecciones)
+
+
+def _segundos_de_espera(pedido: str | None) -> float:
+    """Lo que pide Retry-After, entre 1 y 6 segundos. Si viene vacío, como fecha o como «NaN», 2 segundos."""
+    try:
+        segundos = float(pedido or "2")
+    except ValueError:
+        return 2.0
+    return min(max(segundos, 1.0), 6.0) if math.isfinite(segundos) else 2.0
 
 
 def destino_permitido(url: str) -> bool:

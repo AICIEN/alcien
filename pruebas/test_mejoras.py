@@ -163,3 +163,13 @@ def test_m03_direccion_mal_escrita_es_un_escaneo_fallido():
     for url in ("http://[tienda.com", "https://tienda.com:abc/"):
         with pytest.raises(EscaneoFallido):
             normalizar_url(url)
+
+
+def test_m04_retry_after_invalido(monkeypatch):
+    from escaner_agentico import red
+    dormidas = []
+    monkeypatch.setattr(red.time, "sleep", dormidas.append)
+    r = cliente_real((429, {"retry-after": "NaN"}, ""), (200, {}, "<html>hola</html>")).obtener(BASE + "/")
+    assert r.ok and dormidas == [2.0]
+    assert [red._segundos_de_espera(x) for x in ("inf", "Wed, 21 Oct 2026 07:28:00 GMT", None, "0", "99", "3")] == \
+        [2.0, 2.0, 2.0, 1.0, 6.0, 3.0]
