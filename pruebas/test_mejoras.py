@@ -235,3 +235,33 @@ def test_m08_el_carrito_de_wix_esta_en_cart_page():
     rutas["/cart-page"] = rutas.pop("/cart")
     r, rev = correr(rutas)
     assert r.plataforma == "Wix" and rev["D2"].estado == "ok" and "/cart-page" in rev["D2"].hallazgo
+
+
+@pytest.mark.parametrize("boton, cuenta", [
+    ("<button>Agregar a mi bolsa</button>", True),
+    ("<button disabled>AGREGA AL CARRITO</button>", True),
+    ("<button>Cómpralo ahora</button>", True),
+    ('<button><span class="vtex-add-to-cart-button-0-x-buttonText">Comprar</span></button>', True),
+    ('<button data-hook="add-to-cart">¡Lo quiero!</button>', True),
+    ('<button type="submit" name="add-to-cart-2" class="add-to-cart">In den Warenkorb</button>', True),
+    ('<form action="https://x.mx/carrito"><input name="id_product" value="3"><button>COMPRAR</button></form>', True),
+    ('<form action="/shop/cart/update"><input name="product_id"><a class="btn a-submit" href="#">+</a></form>', True),
+    ('<a href="/tienda/?add-to-cart=5213">Agregar</a>', True),
+    ('<a href="#" class="btn">Comprar ahora</a>', True),
+    ('<a href="/compra#/residencial">Comprar ahora</a>', True),
+    ('<div class="vtex-flex-layout-0-x-flexRow--buy-button"><div><button class="vtex-button">Agregar</button></div></div>', True),
+    ('<div><button class="vtex-button">Agregar Notas</button></div>', False),
+    # Lo que se parece y no es
+    ('<a href="/accesorios">Comprar Ahora.</a>', False),
+    ('<a href="#buy">Comprar</a>', False),
+    ('<form action="/cart"><input name="updates[]"><button>Pagar pedido</button></form>', False),
+    ('<form action="/shop/cart/update"><input name="csrf_token"><button>Ver</button></form>', False),
+    ('<form action="/newsletter/new"><input name="email"><button type="submit">Agregar</button></form>', False),
+    ('<a href="https://x.mx/producto/a" class="button" data-product_id="290">Leer más</a>', False),
+    ('<a href="https://wa.me/52155?text=Hola" class="single_add_to_cart_button">Cotizar por WhatsApp</a>', False),
+    ('<button class="add-to-cart" disabled>Agotado</button>', False),
+    ('<template><button class="add-to-cart">x</button></template>', False),
+])
+def test_m09_m72_boton_de_compra(boton, cuenta):
+    from escaner_agentico.escaner import _tiene_boton_compra
+    assert _tiene_boton_compra(pg.sopa(f"<html><body>{boton}</body></html>")) is cuenta

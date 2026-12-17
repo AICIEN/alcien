@@ -124,8 +124,17 @@ PATRON_ENVIOS = re.compile(r"env[ií]os?|shipping|entregas?|despachos?", re.I)
 PATRON_DEVOLUCIONES = re.compile(r"devoluci|cambios|reembolso|returns?|refund", re.I)
 PATRON_FORM_CARRITO = re.compile(
     r"(cart/add|add-to-cart|add_to_cart|addtocart|carrito/agregar|checkout/cart/add|/comprar)", re.I)
+# Formularios que también usa el carrito lateral o un listado: solo cuentan si llevan un producto y cómo mandarlo.
+PATRON_FORM_PRODUCTO = re.compile(r"/(carrito|cart|shop/cart/update)/?$", re.I)
+CAMPOS_PRODUCTO = {"id", "id_product", "product", "product_id"}
+IDS_FORM_PRODUCTO = {"add-to-cart-or-refresh", "product_addtocart_form"}
 PATRON_BOTON_CARRITO = re.compile(
-    r"((agregar|añadir|anadir)\s+(al|a la)\s+(carrito|bolsa|cesta)|add to (cart|bag)|comprar ahora|buy now)", re.I)
+    r"((agregar?|añad(?:e|ir)|anadir)\s+(al|a la|a mi|a tu|a)\s+(carrito|carro|bolsa|cesta)\b|add to (cart|bag|basket)\b)", re.I)
+PATRON_COMPRAR_AHORA = re.compile(r"c[oó]mpr(a|alo|ar)\s+ahora|buy (it )?now", re.I)
+PATRON_COMPRA_SUELTO = re.compile(r"^\W*(comprar|comprar ya|agregar|añadir|anadir)\W*$", re.I)
+MARCA_COMPRA = re.compile(r"add[-_]?to[-_]?cart|buy-?button", re.I)  # en la clase, el id, el name o el data-hook
+RUTA_DE_COMPRA = re.compile(r"^(https?://[^/]+)?/(compra|checkout|cart|carrito|pago)([/?#]|$)", re.I)
+ENLACE_AGREGA = re.compile(r"[?&]add-to-cart=\d+", re.I)  # WooCommerce: el enlace mismo mete el producto al carrito
 CAPTCHAS = {
     "reCAPTCHA": re.compile(r"google\.com/recaptcha|recaptcha/api\.js|grecaptcha", re.I),
     "hCaptcha": re.compile(r"hcaptcha\.com", re.I),
@@ -1159,16 +1168,64 @@ def _clasificar(r: Respuesta, base: Respuesta) -> str:
     return "ok"
 
 
+def _marcado(e) -> bool:
+    for atributo in ("class", "id", "name", "data-hook"):
+        valor = e.get(atributo)
+        if valor and MARCA_COMPRA.search(" ".join(valor) if isinstance(valor, list) else str(valor)):
+            return True
+    return False
+
+
+def _marca_de_compra(elemento) -> bool:
+    """La marca técnica de un botón de compra (no depende del idioma), en el botón o en lo que trae adentro."""
+    return any(_marcado(e) for e in [elemento, *elemento.find_all(True, limit=12)])
+
+
+def _manda_un_producto(formulario) -> bool:
+    """El formulario lleva un producto y cómo mandarlo (el del carrito lateral no lleva ninguno)."""
+    if not (formulario.get("id") in IDS_FORM_PRODUCTO
+            or any((i.get("name") or "").lower() in CAMPOS_PRODUCTO for i in formulario.find_all(["input", "select"]))):
+        return False
+    return any(b.name == "button" and (b.get("type") or "submit").lower() == "submit"
+               or b.name == "input" and (b.get("type") or "").lower() in ("submit", "image")
+               or {"a-submit", "add-to-cart"} & set(b.get("class") or [])
+               for b in formulario.find_all(["button", "input", "a"]))
+
+
 def _tiene_boton_compra(s) -> bool:
     for formulario in s.find_all("form"):
-        if PATRON_FORM_CARRITO.search(formulario.get("action") or ""):
+        accion = formulario.get("action") or ""
+        if PATRON_FORM_CARRITO.search(accion):
+            return True
+        if PATRON_FORM_PRODUCTO.search(accion.split("?")[0].split("#")[0]) and _manda_un_producto(formulario):
             return True
     if s.find(attrs={"name": re.compile(r"^(add-to-cart|addtocart)$", re.I)}):
         return True
-    for elemento in s.find_all(["button", "a", "input"]):
-        texto = elemento.get("value", "") if elemento.name == "input" else elemento.get_text(" ", strip=True)
+    for e in s.find_all(["button", "a", "input"]):
+        if e.name == "input" and (e.get("type") or "").lower() not in ("submit", "button", "image"):
+            continue
+        texto = e.get("value", "") if e.name == "input" else e.get_text(" ", strip=True)
         if texto and PATRON_BOTON_CARRITO.search(texto):
             return True
+        if e.name == "a":
+            href = e.get("href") or ""
+            # «Comprar ahora» en un anuncio suele llevar a una categoría: ahí no se compra nada.
+            if ENLACE_AGREGA.search(href) or texto and PATRON_COMPRAR_AHORA.search(texto) and (
+                    href.strip().lower() in ("", "#") or href.lower().startswith("javascript:")
+                    or PATRON_FORM_CARRITO.search(href) or RUTA_DE_COMPRA.search(href) or _marca_de_compra(e)):
+                return True
+            continue
+        if texto and PATRON_COMPRAR_AHORA.search(texto):
+            return True
+        if e.has_attr("disabled") or e.find_parent("template") is not None:
+            continue
+        if _marca_de_compra(e):
+            return True
+        if texto and PATRON_COMPRA_SUELTO.search(texto):
+            formulario = e.find_parent("form")
+            if (formulario is not None and _manda_un_producto(formulario)
+                    or any(_marcado(a) for a in list(e.parents)[:6])):  # VTEX pone la marca en la caja del botón
+                return True
     return False
 
 
