@@ -209,7 +209,11 @@ def normalizar_url(url: str) -> str:
         raise EscaneoFallido("Escribe la dirección de la tienda.")
     if not re.match(r"^https?://", url, re.I):
         url = "https://" + url
-    partes = urlsplit(url)
+    try:
+        partes = urlsplit(url)
+        partes.port
+    except ValueError:
+        raise EscaneoFallido(f"La dirección «{url}» no parece válida.") from None
     if not partes.hostname or "." not in partes.hostname and partes.hostname != "localhost":
         raise EscaneoFallido(f"La dirección «{url}» no parece válida.")
     return urlunsplit((partes.scheme.lower(), partes.netloc.lower(), partes.path or "/", partes.query, ""))

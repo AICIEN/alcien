@@ -190,15 +190,23 @@ def enlaces(s: BeautifulSoup, base: str) -> list[tuple[str, str]]:
         href = a["href"].strip()
         if not href or href.startswith(("mailto:", "tel:", "javascript:", "#", "whatsapp:", "sms:")):
             continue
-        res.append((urljoin(base, href).split("#")[0], a.get_text(" ", strip=True)))
+        try:
+            destino = urljoin(base, href).split("#")[0]
+            urlsplit(destino).port  # una plantilla sin rellenar («https://tienda.com:{{port}}/x») truena aquí
+        except ValueError:
+            continue
+        res.append((destino, a.get_text(" ", strip=True)))
     return res
 
 
 def mismo_sitio(url: str, base: str) -> bool:
-    a, b = urlsplit(url), urlsplit(base)
-    host_a = (a.hostname or "").removeprefix("www.")
-    host_b = (b.hostname or "").removeprefix("www.")
-    return bool(host_a) and host_a == host_b and a.port == b.port
+    try:
+        a, b = urlsplit(url), urlsplit(base)
+        host_a = (a.hostname or "").removeprefix("www.")
+        host_b = (b.hostname or "").removeprefix("www.")
+        return bool(host_a) and host_a == host_b and a.port == b.port
+    except ValueError:  # dirección mal escrita: no se puede visitar
+        return False
 
 
 def metadatos(s: BeautifulSoup) -> dict[str, str]:

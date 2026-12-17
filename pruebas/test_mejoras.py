@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import time
 
@@ -123,3 +124,42 @@ def test_m02_una_tienda_rara_no_tira_el_lote(monkeypatch, tmp_path):
     with open(tmp_path / "s" / "resultados.csv", encoding="utf-8-sig") as f:
         filas = list(csv.DictReader(f))
     assert len(filas) == 3 and "error interno" in filas[1]["errores"]
+
+
+class SesionFalsa:
+    """Sesión de requests en memoria, para probar el cliente de verdad: cada llamada saca la siguiente respuesta."""
+
+    def __init__(self, *respuestas):
+        self.respuestas, self.pedidas = list(respuestas), []
+
+    def get(self, url, **kw):
+        import requests
+        self.pedidas.append(url)
+        estado, encabezados, cuerpo = self.respuestas.pop(0) if len(self.respuestas) > 1 else self.respuestas[0]
+        r = requests.Response()
+        r.status_code, r.raw, r.url = estado, io.BytesIO(cuerpo.encode()), url
+        r.headers.update(encabezados)
+        return r
+
+
+def cliente_real(*respuestas, **kw) -> Cliente:
+    c = Cliente(pausa=0, **kw)
+    c.sesion = SesionFalsa(*respuestas)
+    return c
+
+
+def test_m03_enlaces_y_redirecciones_mal_escritos():
+    malos = ('<a href="https://[object Object]">x</a><a href="https://tienda.mx:{{port}}/envios">envíos</a>'
+             '<a href="https://tienda.mx:99999/cart">carrito</a>')
+    r, rev = correr(tienda({"/products/playera-azul": ficha(boton=BOTON + malos)}, inicio=malos))
+    assert len(r.revisiones) == 20 and not r.errores
+    assert not pg.mismo_sitio("https://tienda.mx:{{port}}/x", BASE)
+    malo = cliente_real((302, {"location": "http://[tienda/"}, "")).obtener(BASE + "/")
+    assert malo.error == "redirección inválida"
+
+
+def test_m03_direccion_mal_escrita_es_un_escaneo_fallido():
+    from escaner_agentico.escaner import EscaneoFallido, normalizar_url
+    for url in ("http://[tienda.com", "https://tienda.com:abc/"):
+        with pytest.raises(EscaneoFallido):
+            normalizar_url(url)

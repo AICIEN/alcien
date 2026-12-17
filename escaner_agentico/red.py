@@ -214,8 +214,12 @@ class Cliente:
                         espera = 2.0
                     r.close()
                 elif r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
-                    siguiente = urljoin(actual, r.headers["location"])
                     r.close()
+                    try:
+                        siguiente = urljoin(actual, r.headers["location"])
+                        urlsplit(siguiente).port
+                    except ValueError:
+                        return fallo("redirección inválida", r.status_code)
                     redirecciones.append(siguiente)
                     actual = siguiente
                 else:
@@ -253,10 +257,10 @@ class Cliente:
 
 def destino_permitido(url: str) -> bool:
     """Solo http(s), puertos 80 y 443, hacia IPs públicas. Protege la versión web contra SSRF."""
-    partes = urlsplit(url)
-    if partes.scheme not in ("http", "https") or not partes.hostname:
-        return False
     try:
+        partes = urlsplit(url)
+        if partes.scheme not in ("http", "https") or not partes.hostname:
+            return False
         puerto = partes.port or (443 if partes.scheme == "https" else 80)
         direcciones_publicas(partes.hostname, puerto)
     except (OSError, UnicodeError, ValueError):
