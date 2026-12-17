@@ -285,8 +285,10 @@ class _Pagina:
             return str(self.producto["name"])
         if self.micro and self.micro.get("name"):
             return str(self.micro["name"])
-        bruto = self.meta.get("og_titulo") or self.meta.get("h1") or ""
-        return re.split(r"\s[|\-–—:]\s", bruto)[0]
+        # Sin datos estructurados: el encabezado que ve la gente, salvo que hable de otra cosa (el nombre de la tienda).
+        h1 = self.meta.get("h1") or ""
+        titulo = re.split(r"\s[|\-–—:·•]\s", self.meta.get("og_titulo") or "")[0]
+        return h1 if h1 and (not titulo or pg.palabras(h1) & pg.palabras(titulo)) else titulo
 
     def _clave_presente(self, claves) -> bool:
         fuentes = ([self.producto] if self.producto else []) + self.ofertas() + ([self.micro] if self.micro else [])
@@ -772,9 +774,11 @@ class _Escaneo:
                       "tiendas venden lo mismo y compara precios.", "medio", "medio")
 
         con_nombre = con_precio = con_texto = 0
-        valores = []
+        valores, distintos = [], []
         for p in paginas:
-            nombre_ok = pg.nombre_en_texto(p.nombre, p.texto) if p.nombre else False
+            nombre_ok = pg.nombre_en_texto(p.nombre, p.texto, p.meta["h1"])
+            if not nombre_ok and p.nombre and p.tiene_schema and pg.nombre_en_texto(p.meta["h1"], p.texto):
+                distintos.append((p.nombre, p.meta["h1"]))
             precio_ok = (pg.precio_en_texto(p.precio, p.texto) if p.precio
                          else bool(pg.PRECIO_GENERICO.search(p.texto)))
             texto_ok = len(p.texto.split()) >= 80
@@ -785,7 +789,10 @@ class _Escaneo:
         fraccion = sum(valores) / n
         self._agregar("B6", "catalogo", *nombres["B6"], _estado(fraccion), fraccion,
                       f"Sin ejecutar JavaScript, el nombre aparece en {con_nombre} de {n} fichas, el precio en "
-                      f"{con_precio} de {n} y {con_texto} de {n} tienen descripción suficiente.",
+                      f"{con_precio} de {n} y {con_texto} de {n} tienen descripción suficiente."
+                      + (f" En {len(distintos)} de {n} el nombre de tus datos estructurados («{_corto(distintos[0][0])}») no "
+                         f"coincide con el título visible («{_corto(distintos[0][1])}»): usa el mismo en los dos lados."
+                         if distintos else ""),
                       "Haz que nombre, precio, descripción y disponibilidad vengan en el HTML inicial "
                       "(renderizado en el servidor). Muchos agentes y rastreadores no ejecutan JavaScript.",
                       "alto", "alto")
@@ -1128,6 +1135,11 @@ def _enumerar(elementos: list[str]) -> str:
     if len(elementos) <= 1:
         return "".join(elementos)
     return ", ".join(elementos[:-1]) + " y " + elementos[-1]
+
+
+def _corto(texto: str, n: int = 70) -> str:
+    texto = re.sub(r"\s+", " ", html_lib.unescape(str(texto))).strip()
+    return texto if len(texto) <= n else texto[:n - 1].rstrip() + "…"
 
 
 def _estado(fraccion: float) -> str:

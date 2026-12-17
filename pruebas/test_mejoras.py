@@ -205,3 +205,26 @@ def test_m06_la_comparacion_nueva_da_lo_mismo_que_la_anterior():
         patron = "/" + "".join(azar.choice("ab/*") for _ in range(azar.randint(0, 6))) + azar.choice(["", "$"])
         ruta = "/" + "".join(azar.choice("ab/") for _ in range(azar.randint(0, 8)))
         assert coincide(patron, ruta) == anterior(patron, ruta), (patron, ruta)
+
+
+# ------------------------------------------------------------------ tanda 1: veredictos falsos
+
+@pytest.mark.parametrize("nombre, texto, h1, visible", [
+    ("Tapete de yoga natural | Envío Gratis", "Tapete de yoga natural $499", "", True),
+    ("Campana empotrable 76 cm - AH7510S", "Campana empotrable 76 cm Acero Inoxidable $9,000",
+     "Campana empotrable 76 cm Acero Inoxidable", True),
+    ("Levi&amp;apos;s 501 de mujer", "Jeans Levi’s 501 de mujer", "", True),
+    ('Pantalla 55" Smart', "Pantalla 55″ Smart", "", True),
+    ("Crema hidratante de noche", "Cargando… Tienda Nopal", "Tienda Nopal", False),
+    ("Lux", "Lámpara Lux de mesa", "", True),
+    ("", "lo que sea", "", False),
+])
+def test_m07_nombre_a_la_vista(nombre, texto, h1, visible):
+    assert pg.nombre_en_texto(nombre, texto, h1) is visible
+
+
+def test_m07_dice_cuando_el_nombre_no_es_el_mismo():
+    _, rev = correr(tienda({"/products/x": html(f"<h1>Silla de comedor roja</h1><p>$499.00</p>{BOTON}{RELLENO}",
+                                                ld(producto("MX-9931 Comfort Line")))}))
+    assert rev["B6"].estado == "parcial"
+    assert "«MX-9931 Comfort Line») no coincide con el título visible («Silla de comedor roja»)" in rev["B6"].hallazgo

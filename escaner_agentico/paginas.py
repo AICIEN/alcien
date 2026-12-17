@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import html as html_lib
 import json
 import math
 import re
+import unicodedata
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
@@ -155,13 +157,31 @@ def texto_visible(html: str) -> str:
     return re.sub(r"\s+", " ", s.get_text(" ")).strip()
 
 
+_TIPOGRAFIA = str.maketrans({"″": '"', "“": '"', "”": '"', "„": '"', "’": "'", "‘": "'", "′": "'", "–": "-", "—": "-"})
+SEPARADOR_NOMBRE = re.compile(r"\s*[|·•–—-]\s*|\s:\s")
+
+
 def normalizar(texto: str) -> str:
-    return re.sub(r"\s+", " ", (texto or "").lower()).strip()
+    """Minúsculas, sin entidades HTML («Levi&apos;s», a veces escapadas dos veces) y con comillas y guiones parejos."""
+    texto = html_lib.unescape(html_lib.unescape(texto or "")).translate(_TIPOGRAFIA)
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", texto).lower()).strip()
 
 
-def nombre_en_texto(nombre: str, texto: str) -> bool:
-    n = normalizar(nombre)[:40]
-    return len(n) >= 3 and n in normalizar(texto)
+def palabras(texto: str) -> set[str]:
+    return set(re.findall(r"\w{3,}", normalizar(texto)))
+
+
+def nombre_en_texto(nombre: str, texto: str, h1: str = "") -> bool:
+    """¿Se ve el nombre del producto? Vale tal cual, una de sus partes (los títulos para buscadores traen cola:
+    «Campana 76 cm | Envío gratis») o el encabezado de la página, si habla del mismo producto."""
+    n, t = normalizar(nombre), normalizar(texto)
+    if len(n) < 3:
+        return False
+    if n[:40] in t or any(len(parte) >= 12 and parte in t for parte in SEPARADOR_NOMBRE.split(n)):
+        return True
+    h = normalizar(h1)
+    del_h1 = palabras(h)
+    return len(h) >= 6 and h in t and bool(del_h1) and len(del_h1 & palabras(n)) >= 0.6 * len(del_h1)
 
 
 def precio_en_texto(precio, texto: str) -> bool:
