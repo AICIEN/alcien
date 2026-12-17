@@ -166,7 +166,7 @@ CAPTCHAS = {
     "DataDome": re.compile(r"captcha-delivery\.com", re.I),
     "HUMAN / PerimeterX": re.compile(r"px-captcha|perimeterx", re.I),
 }
-CLAVES_GTIN = ("gtin", "gtin8", "gtin12", "gtin13", "gtin14", "isbn")
+
 CLAVES_SKU = ("sku", "mpn", "productID")
 ORDEN_IMPACTO = {"alto": 0, "medio": 1, "bajo": 2}
 
@@ -268,21 +268,33 @@ class _Pagina:
     micro: dict | None
     meta: dict[str, str]
     texto: str
+    ajeno: bool = False  # el único producto marcado cuelga de una lista o de los relacionados
 
     @classmethod
     def desde(cls, r: Respuesta) -> "_Pagina":
         s = pg.sopa(r.texto)
         nodos = pg.jsonld(s)
-        productos = pg.productos_jsonld(nodos)
-        producto = next((p for p in productos if p.get("offers") or p.get("hasVariant")),
-                        productos[0] if productos else None)
-        return cls(url=r.url_final, resp=r, sopa=s, nodos=nodos, producto=producto,
-                   micro=None if producto else pg.microdata_producto(s),
-                   meta=pg.metadatos(s), texto=pg.texto_visible(r.texto))
+        meta = pg.metadatos(s)
+        producto, ajeno = pg.producto_principal(nodos, meta["h1"], (meta["canonical"], r.url_final))
+        micro = pg.microdata_producto(s, r.texto, meta["h1"])
+        if producto and micro and micro["name"] and not (
+                pg.mismo_nombre(micro["name"], pg.nombre_de(producto.get("name")))
+                or pg.mismo_nombre(micro["name"], meta["h1"])):
+            micro = None  # es de otro producto: no sirve para completar los datos de este
+        if ajeno and micro and pg.mismo_nombre(micro["name"] or "", meta["h1"]):
+            producto, ajeno = None, False  # el de la lista no es el de la ficha, y la microdata sí
+        return cls(url=r.url_final, resp=r, sopa=s, nodos=nodos, producto=producto, micro=micro, meta=meta,
+                   texto=pg.texto_visible(r.texto), ajeno=ajeno)
 
     @property
     def tiene_schema(self) -> bool:
         return self.producto is not None or self.micro is not None
+
+    @property
+    def schema_vacio(self) -> bool:
+        """Hay un bloque de producto, pero sin nada adentro."""
+        return not self.tiene_schema and (bool(pg.productos_jsonld(self.nodos))
+                                          or self.sopa.find(attrs={"itemtype": pg.TIPO_PRODUCTO_MICRO}) is not None)
 
     @property
     def dada_de_baja(self) -> bool:
@@ -311,39 +323,72 @@ class _Pagina:
         return None
 
     @property
-    def precio(self):
-        return self._de_ofertas(pg.precio_de, "price") or self.meta.get("precio_og") or None
+    def precio(self) -> float | None:
+        return next((n for n in self._montos() if n > 0), None)
+
+    @property
+    def precio_cero(self) -> bool:
+        """El único precio que publica es 0."""
+        return self.precio is None and 0 in self._montos()
+
+    def _montos(self) -> list[float]:
+        sueltos = [(self.micro or {}).get("price"), (self.micro or {}).get("lowPrice"), self.meta.get("precio_og")]
+        return [n for o in self.ofertas() for n in pg.montos(o)] + [n for n in map(pg.numero, sueltos) if n is not None]
 
     @property
     def moneda(self):
-        return self._de_ofertas(pg.moneda_de, "priceCurrency")
+        return self._de_ofertas(pg.moneda_de, "priceCurrency") or self.meta.get("moneda_og") or None
 
     @property
     def disponibilidad(self):
-        return self._de_ofertas(lambda o: o.get("availability"), "availability")
+        return (self._de_ofertas(lambda o: o.get("availability"), "availability")
+                or self.meta.get("disponibilidad_og") or None)
+
+    @property
+    def clave_mal_escrita(self) -> tuple[str, str] | None:
+        """(«lowprice», «lowPrice»): con otra mayúscula, un lector estricto no encuentra el dato."""
+        bien = {"price": "price", "lowprice": "lowPrice", "highprice": "highPrice", "pricecurrency": "priceCurrency",
+                "availability": "availability"}
+        return next(((k, bien[k.lower()]) for o in self.ofertas() for k in o
+                     if k.lower() in bien and k != bien[k.lower()] and bien[k.lower()] not in o), None)
 
     @property
     def nombre(self) -> str:
-        if self.producto and self.producto.get("name"):
-            return str(self.producto["name"])
+        if self.producto and pg.nombre_de(self.producto.get("name")):
+            return pg.nombre_de(self.producto["name"])
         if self.micro and self.micro.get("name"):
             return str(self.micro["name"])
         # Sin datos estructurados: el encabezado que ve la gente, salvo que hable de otra cosa (el nombre de la tienda).
         h1 = self.meta.get("h1") or ""
         titulo = re.split(r"\s[|\-–—:·•]\s", self.meta.get("og_titulo") or "")[0]
-        return h1 if h1 and (not titulo or pg.palabras(h1) & pg.palabras(titulo)) else titulo
+        return h1 if h1 and (not titulo or pg.palabras(h1) & pg.palabras(titulo)
+                             or pg.mismo_nombre(h1, self.meta.get("titulo") or "")) else titulo
 
-    def _clave_presente(self, claves) -> bool:
-        fuentes = ([self.producto] if self.producto else []) + self.ofertas() + ([self.micro] if self.micro else [])
-        return any(f.get(c) for f in fuentes for c in claves if isinstance(f, dict))
+    def _codigos(self, claves) -> list:
+        """Lo que trae la ficha en esas claves: en el producto, en cada variante, en sus ofertas y en la microdata."""
+        variantes = [v for v in pg.lista((self.producto or {}).get("hasVariant")) if isinstance(v, dict)]
+        fuentes = [self.producto or {}, *variantes, *self.ofertas(), self.micro or {}]
+        return [v for f in fuentes for c in claves for v in pg.lista(f.get(c)) if v not in (None, "")]
+
+    @property
+    def gtin(self) -> str | None:
+        """El primer código de barras de verdad. Si es el SKU relleno con ceros, es un número interno."""
+        internos = {re.sub(r"\W", "", str(v)).lstrip("0").lower() for v in self._codigos(CLAVES_SKU)}
+        validos = [g for g in map(pg.codigo_de_barras, self._codigos(pg.CLAVES_GTIN)) if g]
+        # Un SKU puede ser el código de barras completo; uno corto que pasa el dígito verificador es casualidad.
+        return next((g for g in validos if len(g.lstrip("0")) >= 10 or g.lstrip("0").lower() not in internos), None)
+
+    @property
+    def gtin_falso(self) -> str | None:
+        return None if self.gtin else next((str(v) for v in self._codigos(pg.CLAVES_GTIN)), None)
 
     @property
     def tiene_gtin(self) -> bool:
-        return self._clave_presente(CLAVES_GTIN)
+        return self.gtin is not None
 
     @property
     def tiene_sku(self) -> bool:
-        return self._clave_presente(CLAVES_SKU)
+        return bool(self._codigos(CLAVES_SKU) or self.gtin_falso)
 
     @property
     def tiene_marca(self) -> bool:
@@ -901,8 +946,17 @@ class _Escaneo:
         nombres = {id_: REVISIONES[id_][1:] for id_ in ("B3", "B4", "B5", "B6")}
         con_schema = sum(p.tiene_schema for p in paginas)
         fraccion = con_schema / n
+        vacios = sum(p.schema_vacio for p in paginas)
+        avisos = []
+        if vacios:
+            avisos.append(("Tus fichas declaran" if vacios == n else f"{vacios} de {n} declaran")
+                          + " un producto en datos estructurados, pero vacío: no incluye nombre, precio ni código.")
+        if any(pg.tipo_en_minusculas(p.producto) for p in paginas):
+            avisos.append("El tipo de tus datos está escrito «product»; debe ser «Product», con mayúscula, para que todos "
+                          "los lectores lo acepten.")
         self._agregar("B3", "catalogo", *nombres["B3"], _estado(fraccion), fraccion,
-                      f"{con_schema} de {n} fichas tienen datos estructurados de producto (schema.org) en el HTML.",
+                      " ".join([f"{con_schema} de {n} fichas tienen datos estructurados de producto (schema.org) en el HTML.",
+                                *avisos]),
                       "Agrega JSON-LD de tipo Product en cada ficha, generado en el servidor (no con JavaScript). "
                       "Es lo primero que leen los agentes para entender qué vendes.", "alto", "medio")
 
@@ -916,8 +970,8 @@ class _Escaneo:
         completas = sum(v == 1.0 for v in valores)
         detalle = ", ".join(f"{k} en {v}" for k, v in faltan.items() if v)
         self._agregar("B4", "catalogo", *nombres["B4"], _estado(fraccion), fraccion,
-                      f"{completas} de {n} fichas declaran precio, moneda y disponibilidad."
-                      + (f" Falta {detalle} de {n}." if detalle else ""),
+                      " ".join([f"{completas} de {n} fichas declaran precio, moneda y disponibilidad.",
+                                *([f"Falta {detalle} de {n}."] if detalle else []), *self._avisos_de_precio()]),
                       "Incluye en el schema de cada producto la oferta completa: price, priceCurrency (MXN) y "
                       "availability (InStock/OutOfStock), sincronizados con tu inventario.", "alto", "medio")
 
@@ -927,19 +981,31 @@ class _Escaneo:
         codigos = sum(p.tiene_gtin or p.tiene_sku for p in paginas)
         gtins = sum(p.tiene_gtin for p in paginas)
         marcas = sum(p.tiene_marca for p in paginas)
+        falso = next((p.gtin_falso for p in paginas if p.gtin_falso), None)
+        aviso = ""
+        if falso and re.fullmatch(r"0*\d{1,7}", falso.strip()):
+            aviso = (f" Tu plataforma está publicando el número interno del producto como código de barras («{falso}»). Un "
+                     "agente no puede usarlo para comparar tu producto con el de otra tienda.")
+        elif falso:
+            aviso = (f" El código de barras «{_corto(falso, 30)}» no es válido (no pasa el dígito verificador): lo conté como "
+                     "código interno.")
+        elif any(p.gtin and pg.es_de_uso_interno(p.gtin) for p in paginas):
+            aviso = " Tu código parece de uso interno (empieza con 2); usa el EAN o UPC del fabricante."
         self._agregar("B5", "catalogo", *nombres["B5"], _estado(fraccion), fraccion,
-                      f"Código de producto en {codigos} de {n} fichas (GTIN en {gtins}); marca en {marcas} de {n}.",
+                      f"Código de producto en {codigos} de {n} fichas (GTIN en {gtins}); marca en {marcas} de {n}." + aviso,
                       "Agrega GTIN (código de barras) y marca a cada producto: así un agente confirma que dos "
                       "tiendas venden lo mismo y compara precios.", "medio", "medio")
 
         con_nombre = con_precio = con_texto = 0
-        valores, distintos = [], []
+        valores, distintos, no_vistos = [], [], []
         for p in paginas:
             nombre_ok = pg.nombre_en_texto(p.nombre, p.texto, p.meta["h1"])
             if not nombre_ok and p.nombre and p.tiene_schema and pg.nombre_en_texto(p.meta["h1"], p.texto):
                 distintos.append((p.nombre, p.meta["h1"]))
             precio_ok = (pg.precio_en_texto(p.precio, p.texto) if p.precio
-                         else bool(pg.PRECIO_GENERICO.search(p.texto)))
+                         else pg.precio_junto_al_nombre([p.nombre, p.meta["h1"]], p.texto))
+            if p.precio and not precio_ok:
+                no_vistos.append(p.precio)
             texto_ok = len(p.texto.split()) >= 80
             con_nombre += nombre_ok
             con_precio += precio_ok
@@ -948,13 +1014,36 @@ class _Escaneo:
         fraccion = sum(valores) / n
         self._agregar("B6", "catalogo", *nombres["B6"], _estado(fraccion), fraccion,
                       f"Sin ejecutar JavaScript, el nombre aparece en {con_nombre} de {n} fichas, el precio en "
-                      f"{con_precio} de {n} y {con_texto} de {n} tienen descripción suficiente."
+                      f"{con_precio} de {n} y {con_texto} de {n} tienen al menos 80 palabras de texto en el HTML."
+                      + (f" No encontré el precio {_monto(no_vistos[0])} en el texto de "
+                         f"{'la ficha' if n == 1 else 'una de las fichas'}." if no_vistos else "")
                       + (f" En {len(distintos)} de {n} el nombre de tus datos estructurados («{_corto(distintos[0][0])}») no "
                          f"coincide con el título visible («{_corto(distintos[0][1])}»): usa el mismo en los dos lados."
                          if distintos else ""),
-                      "Haz que nombre, precio, descripción y disponibilidad vengan en el HTML inicial "
-                      "(renderizado en el servidor). Muchos agentes y rastreadores no ejecutan JavaScript.",
+                      "Haz que nombre, precio y descripción vengan en el HTML inicial. Muchos agentes y rastreadores no "
+                      "ejecutan JavaScript.",
                       "alto", "alto")
+
+    def _avisos_de_precio(self) -> list[str]:
+        """Por qué falta el precio, o por qué el que hay no sirve."""
+        avisos, n = [], len(self.paginas)
+        ceros = [p for p in self.paginas if p.precio_cero]
+        if ceros:
+            moneda = f"{_corto(ceros[0].moneda, 5)} " if ceros[0].moneda else "$"
+            avisos.append(f"En {len(ceros)} de {n} el precio publicado es 0 ({moneda}0.00); un agente lo leerá como gratis o "
+                          "como precio inválido. Publica el precio real o marca el producto como no disponible.")
+        for p in self.paginas:
+            if p.ajeno and p.precio and not pg.mismo_nombre(p.nombre, p.meta["h1"]):
+                avisos.append(f"Leí el precio de «{_corto(p.nombre)}» en la ficha de «{_corto(p.meta['h1'])}»: es el único "
+                              "producto marcado en la página y está en una lista.")
+                break
+        mal = next((p.clave_mal_escrita for p in self.paginas if p.clave_mal_escrita), None)
+        if mal:
+            avisos.append(f"El dato está escrito como {mal[0]}; debe ser {mal[1]}, con esas mayúsculas.")
+        otra = next((str(p.moneda) for p in self.paginas if p.precio and p.moneda and str(p.moneda).strip().upper() != "MXN"), "")
+        if otra and (urlsplit(self.base).hostname or "").endswith(".mx"):
+            avisos.append(f"La moneda que declaras es {_corto(otra, 10)}: si cobras en pesos, debe ser MXN.")
+        return avisos
 
     def _revisar_envios_schema(self) -> None:
         nodos = self.nodos_inicio + [n for p in self.paginas for n in p.nodos]
@@ -1048,20 +1137,25 @@ class _Escaneo:
                       "recomendarte o comprarte.", "alto", "bajo")
 
     def _revisar_empresa(self) -> None:
-        empresa = pg.empresa_jsonld(self.nodos_inicio)
-        con_nombre = bool(empresa and empresa.get("name"))
-        contacto_schema = bool(empresa and any(empresa.get(k) for k in ("telephone", "email", "contactPoint", "address")))
-        contacto_visible = any(
-            a["href"].startswith(("tel:", "mailto:")) or re.search(r"wa\.me/|api\.whatsapp\.com", a["href"])
-            for a in self.sopa_inicio.find_all("a", href=True))
+        empresa = pg.empresa_jsonld(self.nodos_inicio, self.base)
+        con_nombre = bool(pg.nombre_empresa(empresa))
+        contacto_schema = pg.contacto_empresa(empresa)
+        contacto_visible = any(pg.es_contacto(a["href"]) and a.find_parent("template") is None
+                               for a in self.sopa_inicio.find_all("a", href=True))
         fraccion = 0.5 * con_nombre + 0.5 * (contacto_schema or contacto_visible)
-        if empresa:
-            hallazgo = "Tu inicio declara a la empresa en datos estructurados" + (
-                " con datos de contacto." if contacto_schema else " pero sin datos de contacto.")
+        if empresa and not con_nombre:
+            hallazgo = ("Tu inicio declara a la empresa en datos estructurados, pero ese bloque no trae el nombre. Agrégale el "
+                        "nombre de tu tienda, o quita el bloque si solo es el logo.")
+        elif empresa:
+            hallazgo = (f"Tu inicio declara a la empresa («{_corto(pg.nombre_empresa(empresa), 50)}») en datos estructurados" + (
+                " con datos de contacto." if contacto_schema else " pero sin datos de contacto."))
         else:
             hallazgo = "Tu inicio no declara a la empresa en datos estructurados (Organization)."
         if contacto_visible:
             hallazgo += " Hay teléfono, correo o WhatsApp visibles."
+        elif not contacto_schema and pg.CONTACTO_EN_SCRIPT.search(self.inicio.texto):
+            hallazgo += (" Tu WhatsApp o teléfono solo aparece después de ejecutar JavaScript; pon un enlace normal de teléfono "
+                         "o de WhatsApp en el pie de página.")
         self._agregar("C2", "confianza", "Datos de la empresa y contacto", 4, _estado(fraccion), fraccion, hallazgo,
                       "Publica un JSON-LD Organization (u OnlineStore) en tu inicio con nombre, logo, teléfono o "
                       "WhatsApp, correo y dirección. Le da al agente evidencia de que eres un negocio real.",
@@ -1078,9 +1172,13 @@ class _Escaneo:
             nombres = {"titulo": "título", "descripcion": "descripción", "canonical": "URL canónica",
                        "og_imagen": "imagen para compartir"}
             detalle = ", ".join(f"{nombres[c]} en {v}" for c, v in faltantes.items() if v)
+            solo_redes = any(p.meta["og_descripcion"] and not p.meta["descripcion"] for p in self.paginas)
             self._agregar("C3", "confianza", "Metadatos de las fichas", 3, _estado(fraccion), fraccion,
                           "Las fichas traen título, descripción, URL canónica e imagen para compartir." if not detalle
-                          else f"Faltan metadatos: {detalle} de {len(self.paginas)} fichas.",
+                          else f"Faltan metadatos: {detalle} de {len(self.paginas)} fichas." + (
+                              " Tus fichas tienen la descripción para redes sociales, pero les falta la descripción para "
+                              "buscadores. Se activa en tu complemento de SEO; no hace falta escribir textos nuevos."
+                              if solo_redes else ""),
                           "Cada ficha necesita título y descripción únicos, URL canónica e imagen (og:image).",
                           "bajo", "bajo")
 
@@ -1282,9 +1380,9 @@ class _Escaneo:
             errores=self.errores, peticiones=self.cli.peticiones)
 
     def _nombre_tienda(self) -> str:
-        empresa = pg.empresa_jsonld(self.nodos_inicio)
-        if empresa and empresa.get("name"):
-            return str(empresa["name"])[:80]
+        nombre = pg.nombre_empresa(pg.empresa_jsonld(self.nodos_inicio, self.base))
+        if nombre:
+            return html_lib.unescape(nombre)[:80]
         if self.meta_inicio.get("og_sitio"):
             return self.meta_inicio["og_sitio"][:80]
         return (urlsplit(self.base).hostname or self.base).removeprefix("www.")
@@ -1361,6 +1459,10 @@ def _enumerar(elementos: list[str]) -> str:
     if len(elementos) <= 1:
         return "".join(elementos)
     return ", ".join(elementos[:-1]) + " y " + elementos[-1]
+
+
+def _monto(n: float) -> str:
+    return f"{n:,.2f}".removesuffix(".00")
 
 
 def _ruta(url: str) -> str:

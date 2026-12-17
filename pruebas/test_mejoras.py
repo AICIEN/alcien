@@ -495,3 +495,145 @@ def test_m26_sigue_buscando_si_la_primera_ruta_no_es():
         rutas["/"] = rutas["/"].replace("<h1>", '<a href="/cart">Bolsa</a><h1>')
         _, rev = correr(rutas)
         assert rev["D2"].hallazgo == "Tu carrito (/mi-bolsa) se puede leer sin ejecutar JavaScript."
+
+
+# ------------------------------------------------------------------ tanda 2: datos de producto y de la empresa
+
+def micro(nombre, precio="499.00", clase="", **codigos) -> str:
+    extra = "".join(f'<meta itemprop="{k}" content="{v}">' for k, v in codigos.items())
+    return (f'<div class="{clase}" itemscope itemtype="https://schema.org/Product"><span itemprop="name">{nombre}</span>{extra}'
+            f'<div itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="price" content="{precio}">'
+            '<meta itemprop="priceCurrency" content="MXN"><link itemprop="availability" href="https://schema.org/InStock"></div></div>')
+
+
+def test_m18_microdata_en_body_que_el_lector_pierde():
+    cuerpo = ('<h1 itemprop="name">Cama Jan</h1><span itemprop="sku">C-1</span><div itemprop="offers" itemscope '
+              'itemtype="https://schema.org/Offer"><meta itemprop="price" content="499"><meta itemprop="priceCurrency" content="MXN">'
+              f'<link itemprop="availability" href="https://schema.org/InStock"><span>$499.00</span></div>{BOTON}{RELLENO}')
+    pagina = ('<html><head><noscript><img src="pixel"></noscript><div>WhatsApp</div></head>'
+              f'<body class="catalog-product-view" itemtype="http://schema.org/Product" itemscope="itemscope">{cuerpo}</body></html>')
+    _, rev = correr(tienda({"/cama-jan.html": pagina}))
+    assert rev["B3"].estado == rev["B4"].estado == "ok" and "Código de producto en 1 de 1" in rev["B5"].hallazgo
+
+
+def test_m18_prefiere_el_producto_de_la_ficha_y_no_la_miniatura():
+    pagina = html(micro("Abrigo corto", "999", "product-miniature") + "<h1>Chaqueta de dama</h1>"
+                  + micro("Chaqueta de dama", "1499", gtin14="07501000100101", brand="Liz") + BOTON + RELLENO)
+    s = pg.sopa(pagina)
+    datos = pg.microdata_producto(s, pagina, "Chaqueta de dama")
+    assert datos["name"] == "Chaqueta de dama" and datos["price"] == "1499" and datos["gtin14"] and datos["brand"] == "Liz"
+
+
+def test_m19_lee_el_producto_principal():
+    relacionados = {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "item": producto("Calcetas", "49.00")}]}
+    principal = producto("Playera Azul", "499.00")
+    pagina = ficha(datos=None, cabeza=ld(relacionados))
+    from escaner_agentico.escaner import _Pagina
+    p = _Pagina.desde(Respuesta(BASE, BASE + "/products/x", 200, {}, b"", pagina, 0.1))
+    assert p.nombre == "Playera Azul" and p.precio == 499 and not p.ajeno
+    # JSON-LD sin oferta: se completa con la microdata
+    sin_oferta = {k: v for k, v in principal.items() if k != "offers"}
+    _, rev = correr(tienda({"/products/playera-azul": ficha(datos=sin_oferta, boton=BOTON + micro("Playera Azul"))}))
+    assert rev["B4"].estado == "ok"
+
+
+@pytest.mark.parametrize("cero", ["0", "0.00", 0, "$0.00"])
+def test_m20_un_precio_de_0_no_es_precio(cero):
+    pagina = ficha(datos=producto(precio=cero), visible="$0.00", cabeza='<meta property="product:price:amount" content="0.00">')
+    _, rev = correr(tienda({"/products/playera-azul": pagina}))
+    assert rev["B4"].estado == "falla" and "el precio publicado es 0 (MXN 0.00)" in rev["B4"].hallazgo
+    assert "el precio en 0 de 1" in rev["B6"].hallazgo
+
+
+def test_m21_codigos_en_las_variantes():
+    grupo = {"@type": "ProductGroup", "name": "Playera Azul", "brand": "Nopal", "hasVariant": [
+        {"@type": "Product", "name": "Playera Azul M", "gtin13": "7501000100101", "sku": "A-M",
+         "offers": {"@type": "Offer", "price": "499.00", "priceCurrency": "MXN", "availability": "InStock"}}]}
+    _, rev = correr(tienda({"/products/playera-azul": ficha(datos=grupo)}))
+    assert rev["B5"].estado == "ok" and "(GTIN en 1)" in rev["B5"].hallazgo
+    grupo["hasVariant"][0]["gtin13"] = "2000000000015"
+    _, rev = correr(tienda({"/products/playera-azul": ficha(datos=grupo)}))
+    assert "uso interno" in rev["B5"].hallazgo and rev["B5"].estado == "ok"
+
+
+@pytest.mark.parametrize("escrito,vale", [
+    ("$ 3,450.00", 3450), ("1.299,00", 1299), ("12,50", 12.5), ("1,299", 1299), ("1.299", 1299), ("499.000000", 499),
+    ("$ 1,299 MXN", 1299), ("1 299,90", 1299.9), (3450, 3450), ("12500.5000", 12500.5), ("1,234,567.89", 1234567.89),
+    ("0.750", 0.75), ("4.99e2", 499), ("Consultar", None), ("", None), ("NaN", None), (None, None), ("-5", None), (True, None)])
+def test_m22_numero(escrito, vale):
+    assert pg.numero(escrito) == vale
+
+
+@pytest.mark.parametrize("precio,texto,esta", [
+    ("1.299,00", "Hay 1 pieza", False), ("12,50", "Precio: $12.50", True), ("$ 1,299 MXN", "hoy $1,299.00", True),
+    ("3450", "a solo 3 450 pesos", True), ("1299", "$1,299.50", False), ("1299.90", "$1,299.90", True), ("9", "9 colores", False),
+    ("9", "por $9.00 pesos", True), ("299", "$1,299.00", False), ("1299", "$12,990", False), ("499", "SKU 49900", False)])
+def test_m22_precio_a_la_vista(precio, texto, esta):
+    assert pg.precio_en_texto(precio, texto) is esta
+
+
+def test_m22_sin_precio_en_los_datos_no_vale_el_anuncio_de_envio():
+    anuncio = '<p>Envío gratis en compras desde $999</p>'
+    sin = {k: v for k, v in producto().items() if k != "offers"}
+    _, rev = correr(tienda({"/products/playera-azul": ficha(datos=sin, visible=anuncio)}))
+    assert "el precio en 0 de 1" in rev["B6"].hallazgo
+    _, rev = correr(tienda({"/products/playera-azul": ficha(datos=sin, visible=anuncio + "<b>$499.00</b>")}))
+    assert "el precio en 1 de 1" in rev["B6"].hallazgo
+    _, rev = correr(tienda({"/products/playera-azul": ficha(precio="3450", visible="Pregunta el precio")}))
+    assert "No encontré el precio 3,450 en el texto de la ficha." in rev["B6"].hallazgo
+
+
+def empresa(*bloques, extra: str = ""):
+    _, rev = correr(tienda(inicio=ld(*bloques) + extra))
+    return rev["C2"]
+
+
+def test_m25_el_bloque_de_empresa_mas_completo():
+    logo = {"@type": "Organization", "url": BASE, "logo": "x.png"}
+    buena = {"@type": "OnlineStore", "legalName": "Nopal SA", "telephone": "55 1234 5678"}
+    vacia = {"@type": "Organization", "name": " ", "telephone": "", "address": {"@type": "PostalAddress", "streetAddress": ""}}
+    sello = {"@type": "EducationalOccupationalCredential", "recognizedBy": {"@type": "Organization", "name": "Autodesk"}}
+    c2 = empresa(logo, sello, vacia, buena)
+    assert c2.estado == "ok" and "Nopal SA" in c2.hallazgo
+    c2 = empresa(logo, extra='<a href="tel:5512345678">Llama</a>')
+    assert c2.estado == "parcial" and "no trae el nombre" in c2.hallazgo
+    assert empresa(sello).estado == "falla"
+    assert empresa({"@type": "WebSite", "publisher": {"@type": "Organization", "name": "Nopal"}}).puntos == 2
+    vende = {"@type": "Product", "name": "X", "offers": {"@type": "Offer", "price": 5, "seller": {"@type": "Organization"}}}
+    vende["offers"]["seller"]["name"] = "Tienda"  # se llama como el dominio
+    assert empresa(vende).puntos == 2
+    vende["offers"]["seller"]["name"] = "Colchones Atlas"
+    assert empresa(vende).estado == "falla"
+
+
+@pytest.mark.parametrize("codigo,vale", [
+    ("7501000100101", True), (7501000100101, True), ("750-1000-100101", True), ("07501000100101", True), ("012345678905", True),
+    (12345678905, True), ("96385074", True), ("9780306406157", True), ("0306406152", True), ("7501000100102", False),
+    ("00000003", False), ("00000017", False), ("00000000", False), ("142", False), ("00000000000142", False), ("ABC", False),
+    ("", False), (None, False)])
+def test_m70_codigo_de_barras(codigo, vale):
+    assert bool(pg.codigo_de_barras(codigo)) is vale
+
+
+def test_m70_el_numero_interno_no_es_gtin():
+    _, rev = correr(tienda({"/products/playera-azul": ficha(datos=producto(gtin="00000003", sku="3"))}))
+    assert rev["B5"].estado == "parcial" and rev["B5"].puntos == 3.2
+    assert "(GTIN en 0)" in rev["B5"].hallazgo and "número interno" in rev["B5"].hallazgo
+
+
+@pytest.mark.parametrize("href,cuenta", [
+    ("https://wa.link/abc12", True), ("https://web.whatsapp.com/send?phone=5255", True), ("https://wa.me/message/ABC", True),
+    ("https://wa.me/5215512345678?text=hola", True), (" TEL:5512345678", True), ("whatsapp://send?phone=52", True),
+    ("https://api.whatsapp.com/send?text=mira&phone=+52155", True), ("mailto:hola@tienda.mx", True),
+    ("https://wa.me/?text=mira", False), ("https://api.whatsapp.com/send?text=mira", False), ("whatsapp://send?text=x", False),
+    ("mailto:?subject=mira", False), ("https://chat.whatsapp.com/Grupo", False), ("tel:", False)])
+def test_m71_m43_contacto(href, cuenta):
+    assert pg.es_contacto(href) is cuenta
+    assert (empresa({"@type": "Organization", "name": "N"}, extra=f'<a href="{href}">Hola</a>').estado == "ok") is cuenta
+
+
+def test_m43_contacto_que_solo_pinta_javascript():
+    c2 = empresa({"@type": "Organization", "name": "N"}, extra='<script>boton("https://wa.me/5215512345678")</script>')
+    assert c2.estado == "parcial" and "solo aparece después de ejecutar JavaScript" in c2.hallazgo
+    assert empresa({"@type": "Organization", "name": "N"},
+                   extra='<template><a href="https://wa.me/5215512345678">W</a></template>').estado == "parcial"
