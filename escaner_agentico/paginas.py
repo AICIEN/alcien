@@ -77,6 +77,26 @@ def productos_jsonld(nodos: list[dict]) -> list[dict]:
     return [n for n in nodos if tipos(n) & TIPOS_PRODUCTO]
 
 
+# Claves que llevan a otra cosa y no al producto de la ficha: relacionados, listas, la marca, el vendedor, reseñas…
+CLAVES_AJENAS = ("itemListElement", "item", "isRelatedTo", "isSimilarTo", "isAccessoryOrSparePartFor", "isConsumableFor",
+                 "hasVariant", "isVariantOf", "brand", "manufacturer", "seller", "publisher", "provider", "owns",
+                 "makesOffer", "hasOfferCatalog", "review", "itemReviewed", "recognizedBy", "mentions", "parentOrganization")
+
+
+def secundarios(nodos: list[dict]) -> set[int]:
+    """id() de los nodos que cuelgan de una lista, de los relacionados, de la marca… (ver CLAVES_AJENAS)."""
+    marcados: set[int] = set()
+    pila = [v for n in nodos for k, v in n.items() if k in CLAVES_AJENAS]
+    while pila:
+        x = pila.pop()
+        if isinstance(x, list):
+            pila.extend(x)
+        elif isinstance(x, dict) and id(x) not in marcados:
+            marcados.add(id(x))
+            pila.extend(x.values())
+    return marcados
+
+
 def empresa_jsonld(nodos: list[dict]) -> dict | None:
     for nodo in nodos:
         if tipos(nodo) & TIPOS_EMPRESA:
@@ -146,6 +166,44 @@ def microdata_producto(s: BeautifulSoup) -> dict | None:
 
     return {k: prop(k) for k in ("name", "price", "priceCurrency", "availability", "sku",
                                  "gtin13", "gtin", "mpn", "brand")}
+
+
+TIPO_PRODUCTO_MICRO = re.compile(r"schema\.org/(Product|IndividualProduct|ProductGroup)\b", re.I)
+PLANTILLA_LISTADO = re.compile(r"\b(tax-product_cat|tax-product_tag|post-type-archive-product|catalog-category-view|"
+                               r"catalogsearch-result-index|template-collection|page-type-category)\b|\bid=[\"']category[\"']", re.I)
+PLANTILLA_FICHA = re.compile(r"\b(single-product|catalog-product-view|template-product|page-type-product)\b|"
+                             r"\bid=[\"']product[\"']", re.I)
+
+
+def etiqueta_body(html: str) -> str:
+    """La etiqueta <body …> tal como viene: las plataformas escriben ahí de qué plantilla es la página."""
+    m = re.search(r"<body\b[^>]*>", html or "", re.I)
+    return m.group(0) if m else ""
+
+
+def parece_listado(s: BeautifulSoup, nodos: list[dict], html: str, h1: str) -> bool:
+    """¿Es una categoría o un listado y no la ficha de un producto?"""
+    body = etiqueta_body(html)
+    if PLANTILLA_FICHA.search(body):
+        return False
+    if PLANTILLA_LISTADO.search(body):
+        return True
+    ajenos = secundarios(nodos)
+    productos = productos_jsonld(nodos)
+    propios = [p for p in productos if id(p) not in ajenos]
+    micro = [nombre_micro(e) for e in s.find_all(attrs={"itemtype": TIPO_PRODUCTO_MICRO})]
+    nombres = [nombre_de(p.get("name")) for p in propios] + micro
+    if any(n and h1 and normalizar(n) == normalizar(h1) for n in nombres) or len(propios) == 1:
+        return False
+    if len({normalizar(n) for n in nombres if n}) > 3:
+        return True
+    return bool(productos) and not propios and not micro and any(
+        tipos(n) & {"itemlist", "collectionpage", "offercatalog"} for n in nodos)
+
+
+def nombre_micro(etiqueta) -> str:
+    nombre = etiqueta.find(attrs={"itemprop": "name"})
+    return (nombre.get("content") or nombre.get_text(" ", strip=True)) if nombre else ""
 
 
 # ---------------------------------------------------------------- texto y enlaces

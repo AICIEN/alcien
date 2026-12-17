@@ -108,6 +108,10 @@ PATRON_NO_PRODUCTO = re.compile(
     r"/(cat|auth|sign-?in|sign-?up|registro|admin|password|wishlist|favoritos|mi-cuenta|ayuda|help|contacto?|"
     r"terminos[^/]*|politicas?-[^/]*|privacidad|aviso-[^/]*|sucursales|tiendas|stores?|faq|preguntas[^/]*)(/|$))", re.I)
 NO_HTML = re.compile(r"\.(md|txt|xml|json|pdf|jpe?g|png|gif|webp|svg|css|js|zip|ico)$", re.I)
+PATRON_LISTADO = re.compile(r"/(tienda|shop|store|productos?|products?|catalogo|cat[aá]logo|colecciones|collections?|all)/?$", re.I)
+# Solo se busca en el título y el encabezado: un «no disponible» en la ficha es un producto agotado, y ese sí cuenta.
+DADO_DE_BAJA = re.compile(r"ya no (est[aá]|existe|se encuentra)|no (est[aá] disponible|encontrad[oa]|se encontr[oó]|existe)|"
+                          r"not found|\b404\b|descontinuad", re.I)
 TOPE_SIN_FICHAS = 69  # sin leer ni una ficha, a lo más "Visible con fricción"
 PATRON_CARRITO = re.compile(r"/(cart|carrito|carrinho|bolsa|basket|checkout/cart|cart\.php)(/|$)", re.I)
 RUTAS_CARRITO = {
@@ -259,6 +263,15 @@ class _Pagina:
     @property
     def tiene_schema(self) -> bool:
         return self.producto is not None or self.micro is not None
+
+    @property
+    def dada_de_baja(self) -> bool:
+        return bool(DADO_DE_BAJA.search(f"{self.meta.get('titulo')} | {self.meta.get('h1')}"))
+
+    @property
+    def es_listado(self) -> bool:
+        return (PATRON_LISTADO.search(urlsplit(self.url).path) is not None
+                or pg.parece_listado(self.sopa, self.nodos, self.resp.texto, self.meta.get("h1", "")))
 
     @property
     def tiene_senales(self) -> bool:
@@ -463,8 +476,11 @@ class _Escaneo:
         self.lastmods += [d for d in (_fecha(lm) for _, lm in hijos) if d]
 
         def de_productos(loc: str) -> bool:
-            # Ojo: "sitemap" contiene "item"; sin quitarlo, cualquier sitemap parecía de productos.
-            return bool(re.search(r"prod|item|sku|catalog|pdp", re.sub(r"sitemap", "", loc, flags=re.I), re.I))
+            # Ojo: "sitemap" contiene "item"; sin quitarlo, cualquier sitemap parecía de productos. Y solo la ruta:
+            # en prodental.mx todos los sitemaps dicen "prod".
+            ruta = re.sub(r"sitemap", "", urlsplit(loc).path, flags=re.I)
+            return bool(re.search(r"prod|item|sku|catalog|pdp", ruta, re.I)
+                        and not re.search(r"discontinu|image|video", ruta, re.I))
 
         def del_pais(loc: str) -> bool:
             claves = [s for s in re.split(r"[/_-]", self.prefijo) if s]
@@ -492,6 +508,11 @@ class _Escaneo:
             return True
         return not partes.query and bool(PATRON_PRODUCTO.search(partes.path))
 
+    def _es_inicio(self, url: str) -> bool:
+        """La dirección terminó en el inicio: así responden muchas tiendas cuando el producto ya no existe."""
+        ruta = urlsplit(url).path.rstrip("/").lower()
+        return ruta in ("", self.prefijo, urlsplit(self.inicio.url_final).path.rstrip("/").lower())
+
     def _descubrir_productos(self) -> None:
         candidatos: list[tuple[str, bool]] = []
         if self.productos_dados:
@@ -512,6 +533,8 @@ class _Escaneo:
                 vistos.add(u)
                 unicos.append((u, confiable))
         muestra = unicos if self.productos_dados else _repartir(unicos, self.max_productos * 3)
+        reserva: list[_Pagina] = []
+        listados: list[str] = []
         for k, (u, confiable) in enumerate(muestra):
             if len(self.paginas) >= self.max_productos:
                 break
@@ -523,8 +546,22 @@ class _Escaneo:
                     self.errores.append(f"La ficha {u} no se pudo leer (respuesta {r.estado}).")
                 continue
             pagina = _Pagina.desde(r)
-            if confiable or pagina.tiene_senales:
+            if self.productos_dados:  # las escogió una persona
                 self.paginas.append(pagina)
+            elif self._es_inicio(pagina.url) or pagina.dada_de_baja:
+                continue
+            elif pagina.es_listado:
+                listados.append(pagina.url)
+            elif pagina.tiene_senales:
+                self.paginas.append(pagina)
+            elif confiable:
+                reserva.append(pagina)
+        if not self.paginas:
+            # Ninguna trae señales de producto, pero el sitio dice que son fichas: se califican así, vacías como están.
+            self.paginas = reserva[:self.max_productos]
+        if listados and len(self.paginas) < self.max_productos:
+            self.errores.append(f"Una página que iba a revisar como ficha parece una categoría o un listado: {listados[0]}. "
+                                "No la conté.")
         if not self.paginas:
             self.errores.append("No identifiqué páginas de producto. Puedes indicarlas a mano con --producto.")
 

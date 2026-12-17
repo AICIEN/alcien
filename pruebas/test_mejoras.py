@@ -265,3 +265,52 @@ def test_m08_el_carrito_de_wix_esta_en_cart_page():
 def test_m09_m72_boton_de_compra(boton, cuenta):
     from escaner_agentico.escaner import _tiene_boton_compra
     assert _tiene_boton_compra(pg.sopa(f"<html><body>{boton}</body></html>")) is cuenta
+
+
+def listado(n: int = 6) -> str:
+    items = [{"@type": "ListItem", "position": i, "item": producto(f"Producto {i}")} for i in range(n)]
+    return html("<h1>Playeras</h1>" + BOTON * n + RELLENO, ld({"@type": "ItemList", "itemListElement": items}))
+
+
+def test_m10_los_listados_no_son_fichas():
+    fichas = {"/tienda": ficha("Tienda"), "/playeras": listado(), "/camisas": html(f"<h1>Camisas</h1>{BOTON}{RELLENO}"),
+              "/playera-azul-grande": ficha()}
+    fichas["/camisas"] = fichas["/camisas"].replace("<body>", '<body class="archive tax-product_cat">')
+    rutas = tienda(fichas)
+    rutas["/sitemap_productos.xml"] = rutas.pop("/sitemap.xml")
+    rutas["/sitemap.xml"] = (f"<sitemapindex><sitemap><loc>{BASE}/sitemap_productos.xml</loc></sitemap></sitemapindex>")
+    r, rev = correr(rutas)
+    assert r.paginas_producto == [BASE + "/playera-azul-grande"]
+    assert rev["B3"].estado == rev["B4"].estado == rev["D3"].estado == "ok"
+    assert any("parece una categoría o un listado" in e for e in r.errores)
+
+
+def test_m10_ficha_con_relacionados_sigue_siendo_ficha():
+    cajas = "".join(f'<div itemscope itemtype="https://schema.org/Product"><span itemprop="name">Otro {i}</span></div>'
+                    for i in range(8))
+    r, _ = correr(tienda({"/products/playera-azul": ficha(boton=BOTON + cajas)}))
+    assert len(r.paginas_producto) == 1
+
+
+def test_m10_productos_dados_de_baja_no_cuentan():
+    viejas = {f"/products/viejo-{i}": html("<h1>Este producto ya no está disponible</h1>" + RELLENO) for i in range(4)}
+    r, rev = correr(tienda(viejas))
+    assert r.paginas_producto == [] and rev["B3"].estado == "no_evaluado"
+    r, _ = correr(tienda({**viejas, "/products/playera-azul": ficha()}))
+    assert r.paginas_producto == [BASE + "/products/playera-azul"]
+
+
+def test_m10_el_dominio_no_vuelve_de_productos_a_un_sitemap():
+    base = "https://www.prodental.mx"
+    paginas = {f"{base}/pages/{p}": html(f"<h1>{p}</h1>{RELLENO}") for p in ("nosotros", "sucursal-centro")}
+    rutas = {base + "/": html("<h1>Inicio</h1>" + RELLENO), base + "/robots.txt": "User-agent: *\nDisallow:\n",
+             base + "/sitemap.xml": f"<sitemapindex><sitemap><loc>{base}/sitemap_pages_1.xml</loc></sitemap></sitemapindex>",
+             base + "/sitemap_pages_1.xml": "<urlset>" + "".join(f"<url><loc>{u}</loc></url>" for u in paginas) + "</urlset>"}
+    r = escanear(base + "/", cliente=ClienteFalso({**rutas, **paginas}, base="no"))
+    assert r.paginas_producto == []
+
+
+def test_m10_fichas_sin_ninguna_senal_se_califican_vacias():
+    """Una tienda que pinta todo con JavaScript: sus fichas sí se revisan, y salen mal."""
+    _, rev = correr(tienda({f"/products/p{i}": html('<div id="root">Cargando…</div>') for i in range(3)}))
+    assert rev["B3"].estado == "falla" and "0 de 3" in rev["B3"].hallazgo
