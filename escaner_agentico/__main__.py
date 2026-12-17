@@ -60,6 +60,10 @@ def main(argv: list[str] | None = None) -> int:
         except KeyboardInterrupt:
             print("\nInterrumpido.")
             break
+        except Exception as exc:  # una tienda rara no tira el lote: las demás siguen
+            print(f"    error interno: {type(exc).__name__}: {exc}")
+            filas.append(fila_error(url, f"error interno: {type(exc).__name__}"))
+            continue
         resultados.append(r)
         filas.append(fila_csv(r))
         nombre = _slug(urlsplit(r.url_final).netloc)

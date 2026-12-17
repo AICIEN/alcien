@@ -91,3 +91,35 @@ def test_m01_precio_imposible_no_tumba_el_escaneo(precio):
     assert rev["B4"].estado == "falla" and "precio en 1" in rev["B4"].hallazgo
     assert "el precio en 0 de 1" in rev["B6"].hallazgo
     assert not pg.precio_en_texto("1e400", "1 2 3")
+
+
+def test_m02_un_error_en_una_revision_no_tira_las_demas(monkeypatch):
+    from escaner_agentico.escaner import ERROR_INTERNO, _Escaneo
+
+    def truena(self):
+        raise RuntimeError("dato raro")
+    monkeypatch.setattr(_Escaneo, "_revisar_fichas", truena)
+    monkeypatch.setattr(_Escaneo, "_revisar_politicas", truena)
+    r, rev = correr(tienda())
+    assert len(r.revisiones) == 20 and r.puntaje > 0
+    for id_ in ("B3", "B4", "B5", "B6", "C1"):
+        assert rev[id_].estado == "no_evaluado" and rev[id_].hallazgo == ERROR_INTERNO
+    assert rev["D3"].estado == "ok" and r.errores
+
+
+def test_m02_una_tienda_rara_no_tira_el_lote(monkeypatch, tmp_path):
+    import csv
+
+    from escaner_agentico import __main__ as linea
+
+    def falso(url, **kw):
+        if "rara" in url:
+            raise ValueError("cannot convert float NaN to integer")
+        return escanear(BASE + "/", cliente=ClienteFalso(tienda()))
+    monkeypatch.setattr(linea, "escanear", falso)
+    lote = tmp_path / "lote.txt"
+    lote.write_text("https://a.mx\nhttps://rara.mx\nhttps://c.mx\n")
+    assert linea.main(["--lote", str(lote), "--salida", str(tmp_path / "s")]) == 0
+    with open(tmp_path / "s" / "resultados.csv", encoding="utf-8-sig") as f:
+        filas = list(csv.DictReader(f))
+    assert len(filas) == 3 and "error interno" in filas[1]["errores"]

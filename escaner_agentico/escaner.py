@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import html as html_lib
 import json
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -33,6 +34,32 @@ PILARES = {
     "confianza": "Confianza y políticas",
     "compra": "Capacidad de compra",
 }
+
+# Las 20 revisiones: id -> (pilar, nombre, peso). Las de peso 0 son informativas y no suman.
+REVISIONES = {
+    "A1": ("acceso", "robots.txt legible", 2),
+    "A2": ("acceso", "Bots de búsqueda de IA permitidos", 10),
+    "A3": ("acceso", "Tu sitio deja entrar a agentes que se identifican", 11),
+    "A4": ("acceso", "Bots de entrenamiento", 0),
+    "A5": ("acceso", "HTTPS y tiempo de respuesta", 3),
+    "B1": ("catalogo", "Sitemap disponible y sano", 4),
+    "B2": ("catalogo", "Sitemap actualizado", 4),
+    "B3": ("catalogo", "Datos estructurados de producto", 8),
+    "B4": ("catalogo", "Precio, moneda y disponibilidad legibles", 8),
+    "B5": ("catalogo", "Códigos de producto y marca", 4),
+    "B6": ("catalogo", "Ficha visible sin JavaScript", 8),
+    "B7": ("catalogo", "Envíos y devoluciones en datos estructurados", 4),
+    "C1": ("confianza", "Políticas de envíos y devoluciones", 7),
+    "C2": ("confianza", "Datos de la empresa y contacto", 4),
+    "C3": ("confianza", "Metadatos de las fichas", 3),
+    "C4": ("confianza", "Archivo llms.txt", 0),
+    "D1": ("compra", "Perfil de compra para agentes (UCP)", 5),
+    "D2": ("compra", "Carrito legible sin JavaScript", 6),
+    "D3": ("compra", "Botón de compra en el HTML", 5),
+    "D4": ("compra", "Sin CAPTCHA en el camino de compra", 4),
+}
+ERROR_INTERNO = "No se pudo evaluar por un error interno del escáner. No cuenta en tu puntaje."
+bitacora = logging.getLogger(__name__)
 
 # token, empresa, para qué lo usa, crítico para aparecer en respuestas
 BOTS = [
@@ -291,6 +318,7 @@ class _Escaneo:
         self.paginas: list[_Pagina] = []
         self.robots: Robots | None = None
         self.robots_estado = "no_leido"
+        self.resp_robots: Respuesta | None = None
         self.sitemap_url: str | None = None
         self.urls_sitemap: list[tuple[str, str | None]] = []
         self.urls_producto_sitemap: list[str] = []
@@ -324,23 +352,52 @@ class _Escaneo:
         self.inicio_legible = self.inicio.leible
 
         self._aviso("entrar", "Leyendo tu robots.txt", 0.08)
-        self._leer_robots()
+        self._proteger(self._leer_robots)
         if self.inicio_legible:
             self._aviso("entrar", "Buscando tu catálogo en el mapa del sitio", 0.13)
-            self._leer_sitemaps()
-            self._descubrir_productos()
-        self._revisar_acceso()
+            self._proteger(self._leer_sitemaps)
+            self._proteger(self._descubrir_productos)
+        self._proteger(self._revisar_robots, "A1")
+        self._proteger(self._revisar_bots_robots, "A2", "A4")
+        self._proteger(self._revisar_agentes_en_vivo, "A3")
+        self._proteger(self._revisar_https_velocidad, "A5")
         if self.inicio_legible:
             self._aviso("entender", "Revisando tu mapa del sitio y tus fichas de producto", 0.6)
-            self._revisar_catalogo()
+            self._proteger(self._revisar_sitemap, "B1", "B2")
+            self._proteger(self._revisar_fichas, "B3", "B4", "B5", "B6")
+            self._proteger(self._revisar_envios_schema, "B7")
             self._aviso("confiar", "Buscando tus políticas de envío y devoluciones", 0.74)
-            self._revisar_confianza()
+            self._proteger(self._revisar_politicas, "C1")
+            self._proteger(self._revisar_empresa, "C2")
+            self._proteger(self._revisar_metadatos, "C3")
+            self._proteger(self._revisar_llms, "C4")
             self._aviso("comprar", "Buscando tu perfil de compra para agentes", 0.86)
-            self._revisar_compra()
+            self._proteger(self._revisar_ucp, "D1")
+            self._proteger(self._revisar_carrito, "D2")
+            self._proteger(self._revisar_boton, "D3")
+            self._proteger(self._revisar_captcha, "D4")
         else:
+            self._proteger(self._revisar_ucp, "D1")
             self._marcar_no_evaluables()
         self._aviso("comprar", "Calculando tu puntaje", 0.98)
         return self._armar()
+
+    def _proteger(self, paso: Callable[[], None], *ids: str) -> None:
+        """Corre un paso del escaneo. Si truena, queda en la bitácora y sus revisiones salen como no evaluadas:
+        una página rara no deja a la tienda sin resultado."""
+        try:
+            paso()
+        except Exception as exc:
+            bitacora.exception("Error interno en %s al escanear %s", paso.__name__, self.url)
+            self.errores.append(f"Una parte del escaneo no se pudo completar ({type(exc).__name__}).")
+            hechas = {r.id for r in self.revisiones}
+            for id_ in ids:
+                if id_ not in hechas:
+                    self._no_evaluada(id_, ERROR_INTERNO)
+
+    def _no_evaluada(self, id_: str, motivo: str) -> None:
+        pilar, nombre, peso = REVISIONES[id_]
+        self._agregar(id_, pilar, nombre, peso, "no_evaluado" if peso else "info", 0, motivo)
 
     def _agregar(self, id_: str, pilar: str, nombre: str, peso: float, estado: str, fraccion: float,
                  hallazgo: str, recomendacion: str = "", impacto: str = "medio", esfuerzo: str = "medio"):
@@ -457,7 +514,7 @@ class _Escaneo:
 
     # ------------------------------------------------------------ pilar 1: acceso
 
-    def _revisar_acceso(self) -> None:
+    def _revisar_robots(self) -> None:
         r = self.resp_robots
         nombre = "robots.txt legible"
         if self.robots_estado == "ok":
@@ -487,10 +544,6 @@ class _Escaneo:
                 en_inicio = self.robots.permite(token, "/")
                 en_producto = self.robots.permite(token, ruta_producto) if ruta_producto else None
             self.bots.append(Bot(token, empresa, uso, critico, token in ENTRENAMIENTO, en_inicio, en_producto))
-
-        self._revisar_bots_robots()
-        self._revisar_agentes_en_vivo()
-        self._revisar_https_velocidad()
 
     def _revisar_bots_robots(self) -> None:
         nombre = "Bots de búsqueda de IA permitidos"
@@ -627,22 +680,7 @@ class _Escaneo:
 
     # ------------------------------------------------------------ pilar 2: catálogo
 
-    def _revisar_catalogo(self) -> None:
-        self._revisar_sitemap()
-        n = len(self.paginas)
-        nombres = {
-            "B3": ("Datos estructurados de producto", 8),
-            "B4": ("Precio, moneda y disponibilidad legibles", 8),
-            "B5": ("Códigos de producto y marca", 4),
-            "B6": ("Ficha visible sin JavaScript", 8),
-        }
-        if n == 0:
-            for id_, (nombre, peso) in nombres.items():
-                self._agregar(id_, "catalogo", nombre, peso, "no_evaluado", 0,
-                              "No encontré páginas de producto para revisar.")
-        else:
-            self._revisar_fichas(n, nombres)
-        self._revisar_envios_schema()
+
 
     def _revisar_sitemap(self) -> None:
         if not self.sitemap_url:
@@ -688,8 +726,14 @@ class _Escaneo:
                       f"La fecha más reciente de tu sitemap es del {reciente:%d/%m/%Y} (hace {dias} días).",
                       "Haz que el sitemap se regenere cuando cambian productos, precios o stock.", "medio", "bajo")
 
-    def _revisar_fichas(self, n: int, nombres: dict) -> None:
+    def _revisar_fichas(self) -> None:
         paginas = self.paginas
+        n = len(paginas)
+        if n == 0:
+            for id_ in ("B3", "B4", "B5", "B6"):
+                self._no_evaluada(id_, "No encontré páginas de producto para revisar.")
+            return
+        nombres = {id_: REVISIONES[id_][1:] for id_ in ("B3", "B4", "B5", "B6")}
         con_schema = sum(p.tiene_schema for p in paginas)
         fraccion = con_schema / n
         self._agregar("B3", "catalogo", *nombres["B3"], _estado(fraccion), fraccion,
@@ -757,7 +801,7 @@ class _Escaneo:
 
     # ------------------------------------------------------------ pilar 3: confianza
 
-    def _revisar_confianza(self) -> None:
+    def _revisar_politicas(self) -> None:
         fuentes = [(self.sopa_inicio, self.inicio.url_final)] + [(p.sopa, p.url) for p in self.paginas[:1]]
         patrones = {"envíos": PATRON_ENVIOS, "devoluciones": PATRON_DEVOLUCIONES}
         mejores: dict[str, tuple[int, str]] = {}
@@ -795,6 +839,7 @@ class _Escaneo:
                       "normal, con plazos, costos y condiciones claras. Es lo que un agente consulta antes de "
                       "recomendarte o comprarte.", "alto", "bajo")
 
+    def _revisar_empresa(self) -> None:
         empresa = pg.empresa_jsonld(self.nodos_inicio)
         con_nombre = bool(empresa and empresa.get("name"))
         contacto_schema = bool(empresa and any(empresa.get(k) for k in ("telephone", "email", "contactPoint", "address")))
@@ -814,8 +859,9 @@ class _Escaneo:
                       "WhatsApp, correo y dirección. Le da al agente evidencia de que eres un negocio real.",
                       "medio", "bajo")
 
+    def _revisar_metadatos(self) -> None:
         if not self.paginas:
-            self._agregar("C3", "confianza", "Metadatos de las fichas", 3, "no_evaluado", 0, "Sin fichas que revisar.")
+            self._no_evaluada("C3", "Sin fichas que revisar.")
         else:
             claves = ("titulo", "descripcion", "canonical", "og_imagen")
             valores = [sum(0.25 for c in claves if p.meta.get(c)) for p in self.paginas]
@@ -830,6 +876,7 @@ class _Escaneo:
                           "Cada ficha necesita título y descripción únicos, URL canónica e imagen (og:image).",
                           "bajo", "bajo")
 
+    def _revisar_llms(self) -> None:
         r = self.cli.obtener(self.base + "/llms.txt")
         tiene = r.leible and "<html" not in r.texto[:500].lower() and len(r.texto.strip()) > 20
         self._agregar("C4", "confianza", "Archivo llms.txt", 0, "info", 0,
@@ -839,11 +886,9 @@ class _Escaneo:
 
     # ------------------------------------------------------------ pilar 4: compra
 
-    def _revisar_compra(self) -> None:
-        self._revisar_ucp()
-        self._revisar_carrito()
+    def _revisar_boton(self) -> None:
         if not self.paginas:
-            self._agregar("D3", "compra", "Botón de compra en el HTML", 5, "no_evaluado", 0, "Sin fichas que revisar.")
+            self._no_evaluada("D3", "Sin fichas que revisar.")
         else:
             n = len(self.paginas)
             con_boton = sum(_tiene_boton_compra(p.sopa) for p in self.paginas)
@@ -852,7 +897,6 @@ class _Escaneo:
                           f"{con_boton} de {n} fichas traen el botón o formulario de compra en el HTML inicial.",
                           "El botón de «Agregar al carrito» debe existir en el HTML (un formulario con su acción), "
                           "no aparecer solo después de cargar JavaScript.", "medio", "medio")
-        self._revisar_captcha()
 
     def _revisar_ucp(self) -> None:
         r = self.cli.obtener(self.base + "/.well-known/ucp")
@@ -957,21 +1001,10 @@ class _Escaneo:
                       "carrito y checkout.", "medio", "bajo")
 
     def _marcar_no_evaluables(self) -> None:
-        motivo = "No se pudo evaluar porque el sitio no dejó leer la página de inicio."
-        pendientes = [
-            ("B1", "catalogo", "Sitemap disponible y sano", 4), ("B2", "catalogo", "Sitemap actualizado", 4),
-            ("B3", "catalogo", "Datos estructurados de producto", 8),
-            ("B4", "catalogo", "Precio, moneda y disponibilidad legibles", 8),
-            ("B5", "catalogo", "Códigos de producto y marca", 4), ("B6", "catalogo", "Ficha visible sin JavaScript", 8),
-            ("B7", "catalogo", "Envíos y devoluciones en datos estructurados", 4),
-            ("C1", "confianza", "Políticas de envíos y devoluciones", 7),
-            ("C2", "confianza", "Datos de la empresa y contacto", 4), ("C3", "confianza", "Metadatos de las fichas", 3),
-            ("D2", "compra", "Carrito legible sin JavaScript", 6), ("D3", "compra", "Botón de compra en el HTML", 5),
-            ("D4", "compra", "Sin CAPTCHA en el camino de compra", 4),
-        ]
-        for id_, pilar, nombre, peso in pendientes:
-            self._agregar(id_, pilar, nombre, peso, "no_evaluado", 0, motivo)
-        self._revisar_ucp()
+        hechas = {r.id for r in self.revisiones}
+        for id_, (_, _, peso) in REVISIONES.items():
+            if peso and id_ not in hechas:
+                self._no_evaluada(id_, "No se pudo evaluar porque el sitio no dejó leer la página de inicio.")
         self.errores.append("El sitio bloqueó la lectura automática de la página de inicio; el puntaje es parcial.")
 
     # ------------------------------------------------------------ resultado
