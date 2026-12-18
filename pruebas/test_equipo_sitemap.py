@@ -109,7 +109,7 @@ def test_script_arma_el_json_de_indexnow(sitio, monkeypatch, capsys):
     assert cuerpo == {"host": "alcien.test", "key": LLAVE, "keyLocation": f"https://alcien.test/{LLAVE}.txt",
                       "urlList": [f"https://alcien.test{r}" for r in web.PAGINAS]}
     assert pedidas == [f"https://alcien.test/{LLAVE}.txt", "https://alcien.test/sitemap.xml"]
-    assert "Mandé 7 URL" in capsys.readouterr().out
+    assert "Mandé 8 URL" in capsys.readouterr().out
 
     # --desde: solo las que cambiaron desde esa fecha
     assert indexnow.main(["--desde", "2026-12-18"]) == 0

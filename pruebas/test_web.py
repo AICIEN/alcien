@@ -566,7 +566,7 @@ def test_robots_sitemap_y_llms(cliente, buzon):
     assert [u.find("s:loc", ns).text for u in raiz.findall("s:url", ns)] == [
         "https://alcien.test/", "https://alcien.test/acerca", "https://alcien.test/metodologia",
         "https://alcien.test/estudio", "https://alcien.test/productos/reporte-completo",
-        "https://alcien.test/envios-y-devoluciones", "https://alcien.test/terminos"]
+        "https://alcien.test/envios-y-devoluciones", "https://alcien.test/terminos", "https://alcien.test/tablero"]
     hoy = datetime.now(timezone.utc).date().isoformat()  # primera vez: todas las páginas son nuevas
     assert all(u.find("s:lastmod", ns).text == hoy for u in raiz.findall("s:url", ns))
 

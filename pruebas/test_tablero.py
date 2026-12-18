@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import embudo
 import pagos
@@ -145,3 +146,37 @@ def test_compra_sin_escaneo_previo_avisa_sin_folio(cliente, buzon, monkeypatch):
     aviso, confirmacion = buzon
     assert "Folio: sin folio" in aviso["texto"] and confirmacion["para"] == "otra@y.mx"
     assert tablero.compras()[0]["folio"] is None
+
+
+# ---------- la página /tablero ----------
+
+def test_pagina_del_tablero(cliente, buzon, monkeypatch):
+    r = cliente.get("/tablero")
+    assert r.status_code == 200 and "X-Robots-Tag" not in r.headers
+    html = r.get_data(as_text=True)
+    assert "$1,000 MXN" in html and "IVA incluido" in html and 'href="/tablero/pagar"' in html
+    for parte in ("Tu ruta de arreglos, en orden", "Revisamos contigo cada cambio", "Volvemos a escanear hasta que suba",
+                  "30 días de acompañamiento", "te contactamos en un día hábil"):
+        assert parte in html, parte
+    # Es un servicio que hoy se entrega a mano: nada de panel, sesión ni escaneos automáticos, y nunca contraseñas
+    texto = re.sub(r"<(style|script)[^>]*>.*?</\1>", "", html, flags=re.S).lower()
+    for promesa in ("panel", "inicia sesión", "iniciar sesión", "inicio de sesión", "automátic", "garantiza"):
+        assert promesa not in texto, promesa
+    assert 'type="password"' not in html and "nunca te pedimos contraseñas ni accesos a tu tienda" in html
+    datos = json.loads(html.split('<script type="application/ld+json">')[1].split("</script>")[0])
+    assert datos["@type"] == "Service" and datos["offers"]["price"] == "1000.00"
+    assert datos["offers"]["priceCurrency"] == "MXN" and datos["provider"]["@id"] == "https://alcien.test/#organizacion"
+    assert '<link rel="canonical" href="https://alcien.test/tablero">' in html
+    # Precio y días salen de la configuración
+    monkeypatch.setattr(embudo.cfg, "tablero_dias", 45)
+    monkeypatch.setattr(embudo.cfg, "tablero_precio", 1200)
+    html = cliente.get("/tablero").get_data(as_text=True)
+    assert "45 días de acompañamiento" in html and "$1,200 MXN" in html
+
+
+def test_tablero_en_sitemap_y_robots(cliente, buzon):
+    assert "<loc>https://alcien.test/tablero</loc>" in cliente.get("/sitemap.xml").get_data(as_text=True)
+    from escaner_agentico.robots import analizar
+    robots = analizar(cliente.get("/robots.txt").get_data(as_text=True))
+    assert robots.permite("OAI-SearchBot", "/tablero") and not robots.permite("OAI-SearchBot", "/tablero/pagar")
+    assert 'href="/tablero"' in cliente.get("/productos/reporte-completo").get_data(as_text=True)

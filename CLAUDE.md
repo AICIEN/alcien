@@ -49,7 +49,12 @@ la encuentren, la entiendan y le compren. Este repo es la app web: landing, esc�
   niega si la cuenta no tiene puesto el límite de gasto (`TOPE_PESOS`). Para cambiar el plan, cambia `PLAN`, corre las
   pruebas y súbelo. La app de Meta «Al Cien panel» debe seguir publicada: con la app en desarrollo, Meta no deja crear
   anuncios.
-- `correos.py`: SMTP (Gmail con contraseña de aplicación). `pagos.py`: Stripe Checkout por API directa + webhook firmado.
+- `correos.py`: SMTP (Gmail con contraseña de aplicación). `pagos.py`: Stripe Checkout por API directa + webhook firmado. Cada sesión lleva
+  `metadata[producto]` («reporte» o «tablero»; sin él, reporte).
+- `tablero.py`: el Tablero guiado ($1,000, servicio acompañado que hoy se entrega a mano: no prometer panel ni
+  escaneos automáticos). Página `/tablero` (en el sitemap), pago en `/tablero/pagar`, regreso en `/tablero/gracias`.
+  Cada compra queda una vez en la tabla `tablero_compras`, con aviso al dueño «Cliente de Tablero guiado: contactar hoy»
+  y confirmación al cliente (lo contactamos en un día hábil).
 - `escaner_agentico/`: el escáner (18 revisiones en 4 pilares, puntaje de 0 a 100, más 2 informativas que no suman).
   En modo seguro (`red.py`) solo visita http(s) en los puertos 80 y 443 hacia IPs públicas, revisa la IP otra vez al
   abrir cada conexión (contra DNS rebinding) y tiene topes de tamaño, de tiempo por respuesta y de tiempo total.
@@ -90,6 +95,7 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
      `ESCANER_RESPONSABLE` (nombre o razón social) y `ESCANER_CORREO_PRIVACIDAD` (correo para derechos ARCO).
    - `ESCANER_URL_PUBLICA` (https del dominio, para las ligas de los correos), `ESCANER_PRECIO=199`,
      `ESCANER_PRECIO_ANTES=225` (sin la variable también sale 225: para quitar el tachado, ponla en `0`),
+     `ESCANER_TABLERO_PRECIO=1000` y `ESCANER_TABLERO_DIAS=30` (Tablero guiado),
      `ESCANER_AGENDA_URL` (Google Calendar).
    - Quién vende: `ESCANER_FUNDADOR` y `ESCANER_RESPONSABLE` (nombre), `ESCANER_DOMICILIO`, `ESCANER_CIUDAD`,
      `ESCANER_CORREO` (solo cuando ya recibe), `ESCANER_CORREO_FACTURAS`, `ESCANER_INSTAGRAM` y `ESCANER_FUNDADOR_BIO`.

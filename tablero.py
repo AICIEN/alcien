@@ -1,7 +1,8 @@
 """Tablero guiado: servicio acompañado de Al Cien, aparte del reporte completo. Hoy se entrega a mano.
 
 Rutas:
-  /tablero               la página del servicio, con el botón de pago (va en el sitemap).
+  /tablero               la página del servicio, con el botón de pago (va en el sitemap). Lo describe como lo que hoy
+                         es: un servicio acompañado que se entrega a mano, sin panel ni escaneos automáticos.
   /tablero/pagar         abre el pago en Stripe (sin Stripe, WhatsApp). Stripe pide el correo, la tienda y el nombre.
   /tablero/gracias       regreso de Stripe: confirma el pago contra la API y registra la compra.
 El webhook (web.stripe_webhook) es la segunda vía: llama a registrar_compra() con la sesión pagada.
@@ -70,6 +71,27 @@ def precio_txt() -> str:
 def _pagina(titulo: str, parrafos: list[str], codigo: int = 200):
     return render_template("pagina.html", marca=cfg.marca, titulo=titulo, parrafos=parrafos, botones=[],
                            formulario=None), codigo
+
+
+# ---------- la página ----------
+
+def servicio_jsonld() -> dict:
+    """El Tablero guiado como servicio con su oferta (schema.org), para buscadores y agentes de IA."""
+    base = embudo.url_base()
+    return {"@context": "https://schema.org", "@type": "Service", "name": f"{NOMBRE} de {cfg.marca}",
+            "serviceType": "Acompañamiento para preparar una tienda en línea para los agentes de IA",
+            "description": "Tu ruta de arreglos en orden, revisamos contigo cada cambio y volvemos a escanear tu "
+                           f"tienda hasta que suba su puntaje. {cfg.tablero_dias} días de acompañamiento.",
+            "provider": {"@id": f"{base}/#organizacion"}, "areaServed": "MX", "url": f"{base}/tablero",
+            "offers": {"@type": "Offer", "url": f"{base}/tablero", "price": f"{cfg.tablero_precio:.2f}",
+                       "priceCurrency": "MXN", "availability": "https://schema.org/InStock",
+                       "seller": {"@type": "Organization", "name": cfg.marca}}}
+
+
+@bp.get("/tablero")
+def pagina():
+    return render_template("tablero.html", **_ayudas["comunes"](), tablero_precio=precio_txt(),
+                           dias=cfg.tablero_dias, servicio_jsonld=servicio_jsonld())
 
 
 # ---------- la compra ----------

@@ -35,6 +35,7 @@ Variables de entorno (las de correo están en correos.py, las de Stripe en pagos
                              separadas por comas. Van con Instagram en el sameAs de los datos estructurados.
   ESCANER_PRECIO_HASTA       Fecha en que termina el precio de lanzamiento. Sin ella no sale el precio tachado.
   ESCANER_TABLERO_PRECIO     Precio del Tablero guiado en pesos, IVA incluido (1000). Ver tablero.py.
+  ESCANER_TABLERO_DIAS       Días de acompañamiento del Tablero guiado que promete su página /tablero (30).
   ESCANER_PERMITIR_LOCAL     "1" solo para pruebas: permite escanear IPs locales.
   ESCANER_INDEXNOW_LLAVE     Llave de IndexNow (8 a 128 letras, números o guiones). Con ella se sirve /<llave>.txt;
                              después de desplegar corre `railway run python indexnow.py` para avisarle a Bing.
@@ -775,7 +776,7 @@ def robots_txt():
 # Las páginas del sitemap. El aviso de privacidad lleva noindex y /ig apunta a / como canónica: no van aquí.
 PAGINAS = {"/": inicio, "/acerca": acerca, "/metodologia": metodologia, "/estudio": estudio,
            "/productos/reporte-completo": ficha_reporte, "/envios-y-devoluciones": envios_y_devoluciones,
-           "/terminos": terminos}
+           "/terminos": terminos, "/tablero": tablero.pagina}
 
 
 def _huellas() -> dict[str, str]:
