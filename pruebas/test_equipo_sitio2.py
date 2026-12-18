@@ -60,3 +60,58 @@ def test_estudio_como_articulo(cliente):
     assert a["headline"] == h1
     descripcion = re.search(r'<meta name="description" content="([^"]+)"', html).group(1)
     assert a["description"] == descripcion
+
+
+PUBLICAS = ("/", "/acerca", "/metodologia", "/estudio", "/productos/reporte-completo", "/envios-y-devoluciones",
+            "/terminos", "/privacidad", "/carrito")
+BLOQUE = re.compile(r"<script[^>]*\btype=[\"']application/ld\+json[\"'][^>]*>(.*?)</script>", re.S | re.I)
+
+
+def _revisa(nodo, camino: str, fallas: list[str]) -> None:
+    """Que no haya campos vacíos ni None, y que cada @id sea una URL absoluta del dominio."""
+    if nodo is None or nodo == "" or nodo == [] or nodo == {}:
+        fallas.append(f"{camino}: vacío")
+    elif isinstance(nodo, str) and not nodo.strip():
+        fallas.append(f"{camino}: solo espacios")
+    elif isinstance(nodo, dict):
+        if "@id" in nodo and not (isinstance(nodo["@id"], str) and nodo["@id"].startswith("https://alcien.test/")):
+            fallas.append(f"{camino}.@id: {nodo['@id']!r} no es URL absoluta del dominio")
+        for clave, valor in nodo.items():
+            _revisa(valor, f"{camino}.{clave}", fallas)
+    elif isinstance(nodo, list):
+        for i, valor in enumerate(nodo):
+            _revisa(valor, f"{camino}[{i}]", fallas)
+
+
+def _valida_paginas(cliente) -> int:
+    bloques = 0
+    for ruta in PUBLICAS:
+        r = cliente.get(ruta)
+        assert r.status_code == 200, ruta
+        for i, crudo in enumerate(BLOQUE.findall(r.get_data(as_text=True))):
+            bloques += 1
+            try:
+                datos = json.loads(crudo)
+            except ValueError as exc:
+                raise AssertionError(f"{ruta} bloque {i}: JSON inválido ({exc})") from exc
+            principales = datos if isinstance(datos, list) else [datos]
+            for d in principales:
+                assert d.get("@context") == "https://schema.org", f"{ruta} bloque {i}: @context"
+                assert d.get("@type"), f"{ruta} bloque {i}: sin @type"
+            fallas: list[str] = []
+            _revisa(datos, f"{ruta}[{i}]", fallas)
+            assert not fallas, fallas
+    return bloques
+
+
+def test_datos_estructurados_validos_sin_configurar(cliente):
+    assert _valida_paginas(cliente) >= 4  # Organization, WebSite, Article y Product
+
+
+def test_datos_estructurados_validos_con_todo_configurado(cliente, monkeypatch):
+    for k, v in dict(fundador="Persona de Prueba", fundador_bio="Bio de prueba.", fundador_foto="https://alcien.test/f.jpg",
+                     fundador_liga="https://www.linkedin.com/in/prueba", domicilio="Calle de Prueba 1",
+                     ciudad="Ciudad de México", correo="hola@alcien.test", instagram="https://www.instagram.com/prueba",
+                     perfiles=["https://www.linkedin.com/company/prueba", "no-es-liga", ""]).items():
+        monkeypatch.setattr(embudo.cfg, k, v)
+    assert _valida_paginas(cliente) >= 4
