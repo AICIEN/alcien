@@ -160,7 +160,7 @@ def _organizacion_jsonld() -> dict:
     """Quién es Al Cien, en datos que lee un agente de IA (schema.org Organization)."""
     base = embudo.url_base()
     datos = {"@context": "https://schema.org", "@type": "Organization", "name": cfg.marca, "url": f"{base}/",
-             "logo": f"{base}/static/logo-correo.png", "areaServed": "MX",
+             "logo": f"{base}/static/logo-cuadrado.png", "areaServed": "MX",
              "description": "Escáner de comercio agéntico para tiendas en línea de México: revisa si ChatGPT, Gemini y "
                             "Perplexity pueden encontrar, entender y comprarle a una tienda."}
     if cfg.contacto.startswith("https://"):

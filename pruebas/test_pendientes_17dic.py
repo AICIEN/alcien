@@ -91,3 +91,13 @@ def test_frases_precisas(cliente):
                 "claude:search"):
         assert mal not in paginas, mal
     assert "recomienda primero las tiendas que puede leer" in paginas
+
+
+def test_icono_y_logo_cuadrados_para_buscadores(cliente):
+    """Google pide un favicon cuadrado (múltiplo de 48 px) y un logo de al menos 112×112: los dos con el [100]."""
+    landing = cliente.get("/").get_data(as_text=True)
+    assert '<link rel="icon" href="/static/icono-192.png" sizes="192x192" type="image/png">' in landing
+    assert '/static/logo-cuadrado.png' in landing
+    for ruta in ("/static/icono-192.png", "/static/logo-cuadrado.png", "/static/icono.svg", "/favicon.ico"):
+        assert cliente.get(ruta).status_code == 200
+    assert 'data:image/svg+xml' not in cliente.get("/privacidad").get_data(as_text=True).split("</head>")[0]
