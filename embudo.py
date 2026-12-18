@@ -79,6 +79,7 @@ class Config:
         self.correo = e.get("ESCANER_CORREO", "").strip()           # hola@ del dominio, solo cuando ya recibe
         self.correo_facturas = e.get("ESCANER_CORREO_FACTURAS", "").strip()
         self.instagram = e.get("ESCANER_INSTAGRAM", "").strip()     # liga https del perfil
+        self.perfiles = [p.strip() for p in e.get("ESCANER_PERFILES", "").split(",") if p.strip()]  # otras ligas https
         # "Quién está detrás" en la landing y en /ig: sale solo si hay nombre. Nada inventado.
         self.fundador = e.get("ESCANER_FUNDADOR", "").strip()            # "David Razo"
         self.fundador_bio = e.get("ESCANER_FUNDADOR_BIO", "").strip()    # una o dos líneas de experiencia
