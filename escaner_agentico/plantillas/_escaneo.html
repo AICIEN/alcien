@@ -187,6 +187,24 @@
   // Si el navegador regresa a esta página desde la caché (botón Atrás), que no se quede la pantalla de espera.
   window.addEventListener('pageshow', e => { if (e.persisted) { campo('espera').classList.remove('activa'); campo('enviar').disabled = false; document.dispatchEvent(new CustomEvent('escaneo:cerrada')); } });
 
+  // Las ligas a #escanear (escanear, empezar) llevan el foco al campo de la tienda, no solo el scroll. Sin
+  // JavaScript basta el ancla. El navegador, al ir al ancla, deja el foco en la página: por eso el foco se pone
+  // justo después (setTimeout), sin mover el scroll que ya hizo el ancla. De otra página, al terminar de cargar.
+  const alCampo = () => setTimeout(() => campo('url').focus({preventScroll: true}), 0);
+  document.addEventListener('click', e => {
+    const liga = e.target.closest && e.target.closest('a[href="#escanear"], a[href="/#escanear"]');
+    if (!liga || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (new URL(liga.href, location.href).pathname === location.pathname) alCampo();
+  });
+  if (location.hash === '#escanear' && !form.querySelector('[autofocus]')) {
+    // Al llegar de otra página, el navegador termina de ir al ancla después de cargar y se lleva el foco a la
+    // página: si eso pasa en el primer segundo, el foco regresa una vez al campo.
+    const vuelve = e => { if (!e.relatedTarget) alCampo(); };
+    campo('url').addEventListener('blur', vuelve, {once: true});
+    setTimeout(() => campo('url').removeEventListener('blur', vuelve), 1000);
+    window.addEventListener('load', alCampo);
+  }
+
   form.addEventListener('submit', evento => {
     const url = campo('url').value.trim();
     if (!esUrl.test(url)) { evento.preventDefault(); error('Escribe la dirección de tu tienda, por ejemplo tutienda.com.mx.', 'url'); return; }
