@@ -36,11 +36,8 @@ def test_acerca_y_metodologia(cliente):
 
 
 def test_metodologia_dice_los_pesos_del_escaner():
-    from pathlib import Path
-    fuente = Path(web.__file__).with_name("escaner_agentico").joinpath("escaner.py").read_text(encoding="utf-8")
-    pesos = {i: int(p) for i, p in re.findall(r'_agregar\("([A-D]\d)", "\w+", (?:nombre|"[^"]+"), (\d+),', fuente)}
-    pesos.update({i: int(p) for i, p in re.findall(r'"(B[3-6])": \("[^"]+", (\d+)\)', fuente)})
-    por_parada = {letra: sum(p for i, p in pesos.items() if i[0] == letra) for letra in "ABCD"}
+    from escaner_agentico import escaner
+    por_parada = {letra: sum(v[-1] for i, v in escaner.REVISIONES.items() if i[0] == letra) for letra in "ABCD"}
     assert por_parada == {"A": 26, "B": 40, "C": 14, "D": 20}
 
 
