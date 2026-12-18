@@ -1,0 +1,4 @@
+{#- Perfiles oficiales en el pie: Instagram de Al Cien y LinkedIn del fundador, solo si están configurados (https).
+    rel="me" liga el perfil con este dominio. Sin íconos ni flechas. Necesita vendedor y fundador (_comunes). -#}
+{%- if vendedor and vendedor.instagram %}<a href="{{ vendedor.instagram }}" target="_blank" rel="me noopener">Instagram</a>{% endif -%}
+{%- if fundador and fundador.liga and "linkedin.com/" in fundador.liga %}<a href="{{ fundador.liga }}" target="_blank" rel="me noopener">LinkedIn</a>{% endif -%}

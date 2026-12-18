@@ -25,12 +25,12 @@ Variables de entorno (las de correo están en correos.py, las de Stripe en pagos
   ESCANER_FUNDADOR           Nombre de quien está detrás (bloque "Quién está detrás"; sin él no sale).
   ESCANER_FUNDADOR_BIO       Una o dos líneas de experiencia.
   ESCANER_FUNDADOR_FOTO      URL https de una foto cuadrada (opcional).
-  ESCANER_FUNDADOR_LIGA      LinkedIn u otra liga https (opcional).
+  ESCANER_FUNDADOR_LIGA      LinkedIn u otra liga https (opcional). Si es de LinkedIn, sale también en el pie.
   ESCANER_DOMICILIO          Domicilio de quien vende (pie, /carrito, /terminos, aviso). Sin él no sale.
   ESCANER_CIUDAD             Ciudad y estado para el pie ("Ciudad de México").
   ESCANER_CORREO             Correo de contacto del dominio (hola@). Ponlo solo cuando ya reciba.
   ESCANER_CORREO_FACTURAS    Correo para pedir factura (si falta, se usa ESCANER_CORREO).
-  ESCANER_INSTAGRAM          Liga https del perfil de Instagram (datos estructurados).
+  ESCANER_INSTAGRAM          Liga https del perfil de Instagram (datos estructurados y pie de página).
   ESCANER_PERFILES           Otros perfiles oficiales (LinkedIn, Google Business, Crunchbase...), ligas https
                              separadas por comas. Van con Instagram en el sameAs de los datos estructurados.
   ESCANER_PRECIO_HASTA       Fecha en que termina el precio de lanzamiento. Sin ella no sale el precio tachado.
