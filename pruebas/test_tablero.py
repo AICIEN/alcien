@@ -142,6 +142,7 @@ def test_al_pagar_el_tablero_avisa_al_duenio_y_confirma_al_cliente(cliente, buzo
         assert "contraseñas ni accesos" in confirmacion[parte]
         assert "Tu reporte completo va incluido: te llega en otro correo" in confirmacion[parte]
         assert "dentro de los 7 días siguientes a tu pago" in confirmacion[parte]
+        assert "Después ya no hay reembolso" in confirmacion[parte]
     # Stripe repite el evento: no salen otra vez
     webhook(cliente, monkeypatch, sesion_tablero())
     assert len(buzon) == 4
@@ -163,7 +164,7 @@ def test_pagina_del_tablero(cliente, buzon, monkeypatch):
     assert r.status_code == 200 and "X-Robots-Tag" not in r.headers
     html = r.get_data(as_text=True)
     assert "$1,000 MXN" in html and "IVA incluido" in html and 'href="/tablero/pagar"' in html
-    for parte in ("Tu reporte completo, incluido", "dentro de los 7 días siguientes a tu pago", "Tu ruta de arreglos, en orden", "Revisamos contigo cada cambio", "Volvemos a escanear hasta que suba",
+    for parte in ("Tu reporte completo, incluido", "dentro de los 7 días siguientes a tu pago", "ya no hay reembolso", "Tu ruta de arreglos, en orden", "Revisamos contigo cada cambio", "Volvemos a escanear hasta que suba",
                   "30 días de acompañamiento", "te contactamos en un día hábil"):
         assert parte in html, parte
     # Es un servicio que hoy se entrega a mano: nada de panel, sesión ni escaneos automáticos, y nunca contraseñas
@@ -207,3 +208,4 @@ def test_paginas_legales_hablan_de_los_dos_productos(cliente, buzon):
         assert "un solo producto" not in texto, ruta
         assert "Tablero guiado" in texto and "$1,000 MXN" in texto, ruta
         assert "7 días siguientes" in texto and "ncluye el reporte completo" in texto, ruta
+        assert "no hay reembolso" in texto, ruta

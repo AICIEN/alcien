@@ -27,7 +27,7 @@ from embudo import cfg
 
 bp = Blueprint("tablero", __name__)
 NOMBRE = "Tablero guiado"
-REEMBOLSO_DIAS = 7  # decisión del dueño (18 dic 2026): reembolso total dentro de 7 días desde el pago, aunque ya empezáramos
+REEMBOLSO_DIAS = 7  # decisión del dueño (18 dic 2026): reembolso total dentro de 7 días desde el pago, aunque ya empezáramos; después, ninguno
 _ayudas: dict = {}
 
 ESQUEMA = """
@@ -196,7 +196,7 @@ def _correo_cliente(compra: dict) -> None:
                                                              if compra["folio"] else
                                                              "te lo mandamos en cuanto escaneemos tu tienda."),
                       f"Si cambias de opinión, te devolvemos tu pago completo si lo pides dentro de los "
-                      f"{REEMBOLSO_DIAS} días siguientes a tu pago, aunque ya hayamos empezado.",
+                      f"{REEMBOLSO_DIAS} días siguientes a tu pago, aunque ya hayamos empezado. Después ya no hay reembolso.",
                       "Nunca te vamos a pedir contraseñas ni accesos a tu tienda."]},
         embudo._carta()]
     pie = [NOMBRE + (f" · folio {compra['folio']}" if compra["folio"] else ""),

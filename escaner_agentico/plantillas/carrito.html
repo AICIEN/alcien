@@ -13,7 +13,7 @@
   <li><b>Pide tu reporte completo</b> desde tu resultado y págalo en línea.</li>
   <li><b>Recíbelo por correo</b> en cuanto se confirma el pago. Si no te llega en 24 horas, te devolvemos tu pago completo (<a href="/envios-y-devoluciones">envíos y devoluciones</a>).</li>
 </ol>
-<p>Si quieres que te acompañemos a subir tu puntaje, el <a href="/tablero">Tablero guiado</a> cuesta {{ tablero_oferta.precio }} MXN, IVA incluido, y ya incluye el reporte completo. Se contrata y se paga en línea desde <a href="/tablero">su página</a>; te contactamos en un día hábil. Si lo pides dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes a tu pago, te devolvemos tu pago completo.</p>
+<p>Si quieres que te acompañemos a subir tu puntaje, el <a href="/tablero">Tablero guiado</a> cuesta {{ tablero_oferta.precio }} MXN, IVA incluido, y ya incluye el reporte completo. Se contrata y se paga en línea desde <a href="/tablero">su página</a>; te contactamos en un día hábil. Si lo pides dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes a tu pago, te devolvemos tu pago completo; después ya no hay reembolso.</p>
 {% if vendedor.nombre %}
 <h2>Quién te vende</h2>
 <p style="margin-top:10px">Al Cien es un proyecto de {{ vendedor.nombre }}.{% if vendedor.domicilio %} Domicilio: {{ vendedor.domicilio }}, México.{% endif %}{% if vendedor.telefono %} Teléfono y WhatsApp: {% if vendedor.whatsapp %}<a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">{{ vendedor.telefono }}</a>{% else %}{{ vendedor.telefono }}{% endif %}.{% endif %}{% if vendedor.correo %} Correo: <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>.{% endif %}</p>

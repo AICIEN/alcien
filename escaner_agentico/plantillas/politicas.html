@@ -1,7 +1,7 @@
 {#- Envíos (entrega digital) y devoluciones del reporte completo y del Tablero guiado. Políticas del dueño:
     reporte (12 de diciembre de 2026): reembolso completo si no se puede generar o no llega en 24 horas; ya entregado
     no se reembolsa, pero se revisa cualquier caso. Tablero guiado (18 de diciembre de 2026): incluye el reporte y se
-    reembolsa completo si se pide dentro de los 7 días siguientes al pago, aunque ya hayamos empezado.
+    reembolsa completo si se pide dentro de los 7 días siguientes al pago, aunque ya hayamos empezado; después, no.
     Si cambian, cámbialas aquí, en /terminos, en /tablero, en producto_jsonld y en llms.txt. -#}
 {% extends "_simple.html" %}
 {% block ruta %}/envios-y-devoluciones{% endblock %}
@@ -23,7 +23,7 @@
 <ul>
   <li><b>Si el reporte no se puede generar o no te llega en 24 horas</b> desde que pagaste, te devolvemos tu pago completo.</li>
   <li><b>Ya entregado, el reporte no se reembolsa</b>, porque es un producto digital que recibes al momento. Si algo no cuadra con tu tienda, escríbenos con tu folio y lo revisamos contigo.</li>
-  <li><b>Tablero guiado.</b> Si lo pides dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes a tu pago, te devolvemos tu pago completo, aunque ya hayamos empezado.</li>
+  <li><b>Tablero guiado.</b> Si lo pides dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes a tu pago, te devolvemos tu pago completo, aunque ya hayamos empezado. Pasados esos {{ tablero_oferta.reembolso_dias }} días ya no hay reembolso.</li>
   <li><b>Cómo pedir un reembolso.</b> Escríbenos con tu folio y el correo con el que pagaste. Lo devolvemos al mismo medio de pago; tu banco puede tardar algunos días en reflejarlo.</li>
 </ul>
 
