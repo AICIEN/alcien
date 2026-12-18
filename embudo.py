@@ -460,10 +460,32 @@ def procesar(ahora: datetime | None = None) -> int:
         return 0
     ahora = ahora or datetime.now(timezone.utc)
     mandados = 0
-    for lead in bd().todos():
+    leads = bd().todos()
+    # Un solo seguimiento por correo y tienda en 30 días, aunque haya pagado la misma tienda varias veces.
+    seguidos = {_clave_seguimiento(l) for l in leads
+                if l.get("seguimiento_en") and _reciente(l["seguimiento_en"], ahora, timedelta(days=30))}
+    for lead in leads:
         for campo in pendientes(lead, ahora):
+            if campo == "seguimiento_en":
+                if _clave_seguimiento(lead) in seguidos:
+                    continue
+                if enviar(lead["folio"], campo):
+                    seguidos.add(_clave_seguimiento(lead))
+                    mandados += 1
+                continue
             mandados += enviar(lead["folio"], campo)
     return mandados
+
+
+def _clave_seguimiento(lead: dict) -> tuple[str, str]:
+    return ((lead.get("correo") or "").strip().lower(), (lead.get("tienda") or "").strip().lower())
+
+
+def _reciente(cuando: str, ahora: datetime, ventana: timedelta) -> bool:
+    try:
+        return ahora - datos.a_fecha(cuando) < ventana
+    except (TypeError, ValueError):
+        return True  # una marca que no se entiende cuenta como enviada: mejor no repetir
 
 
 _hilo: threading.Thread | None = None

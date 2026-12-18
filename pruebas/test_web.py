@@ -278,6 +278,19 @@ def test_seguimiento_despues_de_pagar(buzon):
     assert embudo.bd().obtener(pago["folio"])["seguimiento_en"]
 
 
+def test_un_solo_seguimiento_por_correo_y_tienda(buzon):
+    hace = lambda h: (datetime.now(timezone.utc) - timedelta(hours=h)).isoformat(timespec="seconds")
+    pagado = dict(correo_reporte_en="x", aviso_pago_en="x")
+    a = nuevo_lead(horas=60, pagado_en=hace(50), **pagado)
+    b = nuevo_lead(horas=60, pagado_en=hace(49), **pagado)  # misma tienda y correo, otro pago
+    assert embudo.procesar() == 1 and len(buzon) == 1
+    assert sum(bool(embudo.bd().obtener(x["folio"])["seguimiento_en"]) for x in (a, b)) == 1
+    assert embudo.procesar() == 0  # en la siguiente vuelta tampoco
+    c = nuevo_lead(horas=60, pagado_en=hace(49), **pagado)
+    embudo.bd().poner(c["folio"], correo="OTRA@persona.mx")
+    assert embudo.procesar() == 1  # otro correo sí recibe el suyo
+
+
 def test_si_falla_el_correo_se_reintenta(buzon, monkeypatch):
     lead = nuevo_lead(horas=0.1, correo_puntaje_en=None, aviso_dueno_en="x")
     monkeypatch.setattr(correos, "enviar", lambda *a, **k: (_ for _ in ()).throw(OSError("sin red")))
