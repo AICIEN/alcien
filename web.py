@@ -511,6 +511,8 @@ def _escanear_y_guardar(datos: dict, visitante: str | None, avisar=None) -> dict
                                            avance=tramo(0.8, 0.97, True)))
             except EscaneoFallido:
                 pass  # el puntaje principal sigue siendo útil
+            except Exception:
+                app.logger.exception("Falló el escaneo de la competencia")  # el cliente recibe el suyo igual
     if avisar:
         avisar("comprar", "Armando tu resultado", 0.99)
 

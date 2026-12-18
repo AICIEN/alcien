@@ -14,7 +14,9 @@ más común, con las mismas revisiones de IP y de certificado.
 
 from __future__ import annotations
 
+import codecs
 import ipaddress
+import math
 import re
 import socket
 import ssl
@@ -31,6 +33,8 @@ from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
 from urllib3.util import connection as _conexion
 from urllib3.util.ssl_ import create_urllib3_context
+
+from .paginas import texto_visible
 
 UA_NAVEGADOR = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -58,11 +62,13 @@ CABECERAS_BASE = {
 # Señales de páginas de desafío (captcha / "verifica que eres humano") de los
 # proveedores de seguridad más comunes.
 MARCAS_RETO = (
-    "cf-chl", "cf_chl_opt", "<title>just a moment", "attention required! | cloudflare",
-    "captcha-delivery.com", "px-captcha", "_incapsula_resource",
-    "request unsuccessful. incapsula", "verify you are human", "verifica que eres humano",
-    "are you a robot",
+    "cf_chl_opt", "<title>just a moment", "attention required! | cloudflare",
+    "captcha-delivery.com", "px-captcha", "request unsuccessful. incapsula",
 )
+# Estas también salen en páginas normales (junto a un formulario de boletín o contacto): solo cuentan si la respuesta
+# trae un código de bloqueo o la página casi no dice nada más.
+FRASES_RETO = ("cf-chl", "verify you are human", "verifica que eres humano", "are you a robot")
+PALABRAS_DE_RETO = 120
 
 # Direcciones registradas pero sin tienda: solo muestran anuncios o un aviso de venta.
 MARCAS_ESTACIONADA = ("this domain is for sale",)
@@ -75,6 +81,8 @@ NOMBRES_INTERNOS = ("localhost", ".localhost", ".internal", ".local", ".lan", ".
 NAT64 = ipaddress.ip_network("64:ff9b::/96")
 NO_PERMITIDO = "destino no permitido"
 TARDO = "la respuesta tardó demasiado"
+SIN_PETICIONES = "se alcanzó el límite de peticiones del escaneo"
+SIN_TIEMPO = "se acabó el tiempo del escaneo"
 
 # Cómo falla una conexión segura. Un corte no dice nada del certificado: el servidor, o el firewall que tiene enfrente,
 # no quiso hablar con nosotros.
@@ -149,6 +157,7 @@ class Respuesta:
     segundos: float
     error: str | None = None
     redirecciones: list[str] = field(default_factory=list)
+    recortada: bool = False  # pesaba más que el tope y solo se leyó el principio
 
     @property
     def ok(self) -> bool:
@@ -157,7 +166,10 @@ class Respuesta:
     @property
     def es_reto(self) -> bool:
         muestra = self.texto[:30000].lower()
-        return any(marca in muestra for marca in MARCAS_RETO)
+        if any(marca in muestra for marca in MARCAS_RETO):
+            return True
+        return any(frase in muestra for frase in FRASES_RETO) and (
+            self.estado in (403, 429, 503) or len(texto_visible(self.texto).split()) < PALABRAS_DE_RETO)
 
     @property
     def bloqueada(self) -> bool:
@@ -208,31 +220,32 @@ class Cliente:
 
     def _obtener(self, url: str, ua: str) -> Respuesta:
         inicio = time.perf_counter()
+        dormido = 0.0  # pausas y esperas que pone el escáner: no son lentitud de la tienda
         actual = url
         redirecciones: list[str] = []
         cabeceras = dict(CABECERAS_BASE)
         cabeceras["User-Agent"] = ua
 
         def fallo(mensaje: str, estado: int | None = None) -> Respuesta:
-            return Respuesta(url, actual, estado, {}, b"", "", time.perf_counter() - inicio,
+            return Respuesta(url, actual, estado, {}, b"", "", max(0.0, time.perf_counter() - inicio - dormido),
                              error=mensaje, redirecciones=redirecciones)
 
         reintentos = 1
         rechazo: str | None = None  # cómo nos rechazó el servidor en el primer saludo
         if self._arranque is None:
             self._arranque = inicio
-        for _ in range(8):
-            antes = time.perf_counter()
+        for intento in range(8):
             if self.modo_seguro and not destino_permitido(actual):
                 return fallo(NO_PERMITIDO)
-            if self.peticiones >= self.max_peticiones:
-                return fallo("se alcanzó el límite de peticiones del escaneo")
+            if not intento and self.peticiones >= self.max_peticiones:
+                return fallo(SIN_PETICIONES)
             if time.perf_counter() - self._arranque > self.limite_total:
-                return fallo("se acabó el tiempo del escaneo")
+                return fallo(SIN_TIEMPO)
             if self.peticiones and self.pausa:
-                time.sleep(self.pausa)
-            self.peticiones += 1
+                dormido += _dormir(self.pausa)
+            self.peticiones += not intento  # una dirección que redirige cuenta como una sola petición
             espera = 0.0
+            antes = time.perf_counter()
             vigia = _Vigia(self.limite_respuesta)  # tope de tiempo para esta petición, aunque llegue gota a gota
             try:
                 try:
@@ -242,7 +255,8 @@ class Cliente:
                     error = TARDO if vigia.corto else _resumen_error(exc)
                     if error in (CORTADA, SIN_HTTPS) and exc.request is not None and self._otro_saludo(exc.request.url):
                         rechazo = error
-                        inicio += time.perf_counter() - antes + self.pausa  # no cuenta como lentitud de la tienda
+                        self.peticiones += 1
+                        dormido += time.perf_counter() - antes  # no cuenta como lentitud de la tienda
                         continue
                     return fallo(error if error in CERTIFICADOS else rechazo or error)
                 vigia.vigilar(r)
@@ -252,14 +266,15 @@ class Cliente:
                 if r.status_code == 429 and reintentos:
                     # Nos frenó por ir rápido (lo hace Shopify, entre otros): esperamos y probamos una vez más.
                     reintentos -= 1
-                    try:
-                        espera = min(max(float(r.headers.get("retry-after", "2")), 1.0), 6.0)
-                    except ValueError:
-                        espera = 2.0
+                    espera = _segundos_de_espera(r.headers.get("retry-after"))
                     r.close()
                 elif r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
-                    siguiente = urljoin(actual, r.headers["location"])
                     r.close()
+                    try:
+                        siguiente = urljoin(actual, r.headers["location"])
+                        urlsplit(siguiente).port
+                    except ValueError:
+                        return fallo("redirección inválida", r.status_code)
                     redirecciones.append(siguiente)
                     actual = siguiente
                 else:
@@ -279,7 +294,7 @@ class Cliente:
             finally:
                 vigia.parar()
             if espera:
-                time.sleep(espera)
+                dormido += _dormir(espera)
         else:
             return fallo("demasiadas redirecciones")
 
@@ -292,7 +307,8 @@ class Cliente:
         encabezados = {k.lower(): v for k, v in r.headers.items()}
         return Respuesta(url, actual, r.status_code, encabezados, datos,
                          _decodificar(datos, encabezados.get("content-type", "")),
-                         time.perf_counter() - inicio, redirecciones=redirecciones)
+                         max(0.0, time.perf_counter() - inicio - dormido), redirecciones=redirecciones,
+                         recortada=len(contenido) > self.max_bytes)
 
     def _otro_saludo(self, url: str) -> bool:
         """Prepara el segundo intento con un sitio https que nos rechazó al saludar. Es uno por sitio, y solo si nunca
@@ -304,6 +320,22 @@ class Cliente:
         return True
 
 
+def _dormir(segundos: float) -> float:
+    """Espera y devuelve cuánto esperó de verdad."""
+    antes = time.perf_counter()
+    time.sleep(segundos)
+    return time.perf_counter() - antes
+
+
+def _segundos_de_espera(pedido: str | None) -> float:
+    """Lo que pide Retry-After, entre 1 y 6 segundos. Si viene vacío, como fecha o como «NaN», 2 segundos."""
+    try:
+        segundos = float(pedido or "2")
+    except ValueError:
+        return 2.0
+    return min(max(segundos, 1.0), 6.0) if math.isfinite(segundos) else 2.0
+
+
 def _sitio(url: str) -> str:
     partes = urlsplit(url)
     return f"{partes.scheme}://{partes.netloc}/"
@@ -311,10 +343,10 @@ def _sitio(url: str) -> str:
 
 def destino_permitido(url: str) -> bool:
     """Solo http(s), puertos 80 y 443, hacia IPs públicas. Protege la versión web contra SSRF."""
-    partes = urlsplit(url)
-    if partes.scheme not in ("http", "https") or not partes.hostname:
-        return False
     try:
+        partes = urlsplit(url)
+        if partes.scheme not in ("http", "https") or not partes.hostname:
+            return False
         puerto = partes.port or (443 if partes.scheme == "https" else 80)
         direcciones_publicas(partes.hostname, puerto)
     except (OSError, UnicodeError, ValueError):
@@ -420,6 +452,11 @@ class _AdaptadorSeguroComun(_AdaptadorSeguro, _AdaptadorComun):  # la IP tambié
 
 
 def _decodificar(datos: bytes, content_type: str) -> str:
+    # Marca invisible de inicio (BOM), de archivos guardados en Windows: dice la codificación y no es parte del texto.
+    for marca, codificacion in ((codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"),
+                                (codecs.BOM_UTF16_BE, "utf-16-be")):
+        if datos.startswith(marca):
+            return datos[len(marca):].decode(codificacion, errors="replace")
     m = re.search(r"charset=['\"]?([\w-]+)", content_type or "", re.I)
     if m:
         try:

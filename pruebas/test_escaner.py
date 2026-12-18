@@ -83,7 +83,7 @@ def test_jsonld_graph_variantes_y_coma_sobrante():
     productos = pg.productos_jsonld(nodos)
     assert productos
     ofertas = pg.ofertas(productos[0])
-    assert pg.precio_de(ofertas[0]) == "199"
+    assert pg.precio_de(ofertas[0]) == 199
     assert pg.moneda_de(ofertas[0]) == "MXN"
 
 
