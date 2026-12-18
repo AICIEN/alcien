@@ -14,5 +14,6 @@ Disallow: /pagado/
 Disallow: /reporte/
 Disallow: /agenda/
 Disallow: /baja/
+Disallow: /tablero/
 
 Sitemap: {{ base }}/sitemap.xml

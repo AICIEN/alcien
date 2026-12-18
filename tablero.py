@@ -1,0 +1,158 @@
+"""Tablero guiado: servicio acompañado de Al Cien, aparte del reporte completo. Hoy se entrega a mano.
+
+Rutas:
+  /tablero               la página del servicio, con el botón de pago (va en el sitemap).
+  /tablero/pagar         abre el pago en Stripe (sin Stripe, WhatsApp). Stripe pide el correo, la tienda y el nombre.
+  /tablero/gracias       regreso de Stripe: confirma el pago contra la API y registra la compra.
+El webhook (web.stripe_webhook) es la segunda vía: llama a registrar_compra() con la sesión pagada.
+
+Cada compra se anota una sola vez en la tabla tablero_compras (misma base, alcien.db; se crea sola), aunque lleguen
+el regreso y el webhook juntos o Stripe repita el evento.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from contextlib import contextmanager
+
+from flask import Blueprint, redirect, render_template, request
+
+import embudo
+import pagos
+from datos import ahora
+from embudo import cfg
+
+bp = Blueprint("tablero", __name__)
+NOMBRE = "Tablero guiado"
+_ayudas: dict = {}
+
+ESQUEMA = """
+CREATE TABLE IF NOT EXISTS tablero_compras (
+  referencia TEXT PRIMARY KEY,    -- id de la sesión de Stripe (cs_...)
+  folio TEXT,                     -- el escaneo de ese cliente, si lo encontramos
+  tienda TEXT,
+  nombre TEXT,
+  correo TEXT,
+  centavos INTEGER,
+  moneda TEXT,
+  pagado_en TEXT NOT NULL
+);
+"""
+_listas: set[str] = set()  # bases que ya tienen la tabla (por ruta: en las pruebas cada una estrena base)
+
+
+@contextmanager
+def conexion():
+    ruta = str(embudo.bd().ruta)
+    c = sqlite3.connect(ruta, timeout=15, isolation_level=None)
+    c.row_factory = sqlite3.Row
+    try:
+        if ruta not in _listas:
+            c.executescript(ESQUEMA)
+            _listas.add(ruta)
+        yield c
+    finally:
+        c.close()
+
+
+def registrar(app, *, comunes) -> None:
+    """La única puerta desde web.py (no se importa aquí: sería circular). `comunes()` es lo que usan las páginas."""
+    _ayudas.update(comunes=comunes)
+    app.register_blueprint(bp)
+
+
+def precio_txt() -> str:
+    return embudo.pesos(cfg.tablero_precio)
+
+
+def _pagina(titulo: str, parrafos: list[str], codigo: int = 200):
+    return render_template("pagina.html", marca=cfg.marca, titulo=titulo, parrafos=parrafos, botones=[],
+                           formulario=None), codigo
+
+
+# ---------- la compra ----------
+
+def _campo(sesion: dict, clave: str) -> str:
+    for campo in sesion.get("custom_fields") or []:
+        if campo.get("key") == clave:
+            return ((campo.get("text") or {}).get("value") or "").strip()[:200]
+    return ""
+
+
+def _folio_por_correo(correo: str) -> dict | None:
+    """El escaneo más reciente hecho con ese correo: casi siempre escanearon antes de contratar."""
+    correo = correo.lower()
+    return next((l for l in reversed(embudo.bd().todos()) if (l.get("correo") or "").lower() == correo), None)
+
+
+def registrar_compra(sesion: dict) -> dict | None:
+    """Anota una sesión pagada del tablero. Regresa la compra solo la primera vez (luego None: ya estaba)."""
+    if pagos.producto_de(sesion) != "tablero" or not pagos.pagada(sesion) or not str(sesion.get("id", "")).startswith("cs_"):
+        return None
+    detalles = sesion.get("customer_details") or {}
+    correo = (detalles.get("email") or sesion.get("customer_email") or "").strip()[:200]
+    folio = ((sesion.get("metadata") or {}).get("folio") or "").upper()
+    lead = embudo.bd().obtener(folio) if folio else (_folio_por_correo(correo) if correo else None)
+    compra = dict(referencia=sesion["id"], folio=lead["folio"] if lead else None,
+                  tienda=_campo(sesion, "tienda") or (lead or {}).get("url") or "",
+                  nombre=_campo(sesion, "nombre") or (detalles.get("name") or "").strip()[:120] or (lead or {}).get("nombre") or "",
+                  correo=correo, centavos=sesion.get("amount_total"), moneda=(sesion.get("currency") or "").lower(),
+                  pagado_en=ahora())
+    with conexion() as c:
+        nueva = c.execute("INSERT OR IGNORE INTO tablero_compras (referencia, folio, tienda, nombre, correo, centavos, "
+                          "moneda, pagado_en) VALUES (:referencia, :folio, :tienda, :nombre, :correo, :centavos, "
+                          ":moneda, :pagado_en)", compra).rowcount == 1
+    if not nueva:
+        return None
+    embudo.log.info("Tablero guiado pagado (folio %s)", compra["folio"] or "sin folio")
+    if lead:  # quien ya contrató el tablero no recibe los recordatorios de «compra tu reporte»
+        for campo in ("recordatorio1_en", "recordatorio2_en"):
+            embudo.bd().reclamar(lead["folio"], campo)
+    return compra
+
+
+def compras() -> list[dict]:
+    with conexion() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM tablero_compras ORDER BY pagado_en DESC")]
+
+
+# ---------- el pago ----------
+
+@bp.get("/tablero/pagar")
+def pagar():
+    if pagos.configurado():
+        base = embudo.url_base()
+        try:
+            destino = pagos.crear_sesion_tablero(cfg.tablero_precio * 100,
+                                                 f"{base}/tablero/gracias?session_id=" + "{CHECKOUT_SESSION_ID}",
+                                                 f"{base}/tablero")
+        except pagos.ErrorDePago as exc:
+            embudo.log.error("Stripe (tablero): %s", exc)
+            return _pagina("No pudimos abrir el pago", ["Intenta de nuevo en un momento o escríbenos y lo resolvemos."],
+                           502)
+        return redirect(destino, 303)
+    respaldo = embudo.whatsapp(f"Hola, quiero contratar el {NOMBRE} de {cfg.marca}.")
+    if respaldo:
+        return redirect(respaldo)
+    return _pagina(f"Escríbenos para contratar el {NOMBRE}", ["Te decimos cómo pagarlo y empezamos."])
+
+
+@bp.get("/tablero/gracias")
+def gracias():
+    sesion_id = request.args.get("session_id", "")[:220]
+    confirmada = False
+    if sesion_id and pagos.configurado():
+        try:
+            sesion = pagos.leer_sesion(sesion_id)
+            if sesion and pagos.producto_de(sesion) == "tablero" and pagos.pagada(sesion):
+                registrar_compra(sesion)
+                confirmada = True
+        except pagos.ErrorDePago as exc:
+            embudo.log.error("Stripe al confirmar el tablero: %s", exc)
+    if confirmada:
+        return _pagina("Gracias, ya contrataste tu Tablero guiado",
+                       ["Te contactamos en un día hábil para empezar con tu ruta de arreglos.",
+                        "Te mandamos la confirmación a tu correo."])
+    return _pagina("Estamos confirmando tu pago",
+                   ["En cuanto Stripe lo confirme te llega un correo, y te contactamos en un día hábil. Si pagaste en "
+                    "efectivo (OXXO), puede tardar unas horas."])

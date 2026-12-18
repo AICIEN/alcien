@@ -1,4 +1,4 @@
-"""Cobro del reporte completo con Stripe Checkout (API directa, sin SDK).
+"""Cobro con Stripe Checkout (API directa, sin SDK): el reporte completo y el Tablero guiado.
 
 Variables de entorno (las pone el dueño en Railway; nunca en el código):
   STRIPE_SECRET_KEY      sk_test_... para pruebas, sk_live_... en producción.
@@ -7,6 +7,10 @@ Variables de entorno (las pone el dueño en Railway; nunca en el código):
 
 Flujo: /pagar/<folio> crea una sesión de Checkout y manda al cliente a Stripe. Al pagar, Stripe lo regresa a
 /pagado/<folio>?session_id=..., donde se confirma el pago contra la API. El webhook es la segunda vía.
+El Tablero guiado se paga desde /tablero/pagar y regresa a /tablero/gracias (tablero.py).
+
+Cada sesión lleva metadata[producto] («reporte» o «tablero»): así el webhook sabe qué entregar. Las sesiones
+creadas antes de este cambio no lo traen y cuentan como «reporte».
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import time
 
 import requests
@@ -50,15 +55,24 @@ def _pedir(metodo: str, ruta: str, datos: dict | None = None) -> dict:
     return cuerpo
 
 
+def _abrir(datos: dict) -> str:
+    sesion = _pedir("POST", "/checkout/sessions", datos)
+    if not sesion.get("url"):
+        raise ErrorDePago("Stripe no regresó la liga de pago.")
+    return sesion["url"]
+
+
 def crear_sesion(folio: str, correo: str | None, tienda: str, centavos: int, url_exito: str,
                  url_cancelar: str) -> str:
-    """Crea la sesión de Checkout y devuelve la URL de pago de Stripe."""
+    """Crea la sesión de Checkout del reporte completo y devuelve la URL de pago de Stripe."""
     datos = {
         "mode": "payment",
         "locale": "es-419",
         "client_reference_id": folio,
         "metadata[folio]": folio,
         "payment_intent_data[metadata][folio]": folio,
+        "metadata[producto]": "reporte",
+        "payment_intent_data[metadata][producto]": "reporte",
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": "mxn",
         "line_items[0][price_data][unit_amount]": str(centavos),
@@ -70,19 +84,60 @@ def crear_sesion(folio: str, correo: str | None, tienda: str, centavos: int, url
     }
     if correo:
         datos["customer_email"] = correo
-    sesion = _pedir("POST", "/checkout/sessions", datos)
-    if not sesion.get("url"):
-        raise ErrorDePago("Stripe no regresó la liga de pago.")
-    return sesion["url"]
+    return _abrir(datos)
+
+
+def crear_sesion_tablero(centavos: int, url_exito: str, url_cancelar: str) -> str:
+    """Sesión del Tablero guiado. Se compra desde su página, sin folio: Stripe pide el correo y aquí se piden la
+    dirección de la tienda y el nombre, para que el dueño pueda contactar al cliente."""
+    return _abrir({
+        "mode": "payment",
+        "locale": "es-419",
+        "metadata[producto]": "tablero",
+        "payment_intent_data[metadata][producto]": "tablero",
+        "line_items[0][quantity]": "1",
+        "line_items[0][price_data][currency]": "mxn",
+        "line_items[0][price_data][unit_amount]": str(centavos),
+        "line_items[0][price_data][product_data][name]": "Tablero guiado de Al Cien",
+        "line_items[0][price_data][product_data][description]":
+            "Servicio acompañado: tu ruta de arreglos en orden, revisamos contigo cada cambio y volvemos a escanear "
+            "hasta que suba tu puntaje.",
+        "custom_fields[0][key]": "tienda",
+        "custom_fields[0][label][type]": "custom",
+        "custom_fields[0][label][custom]": "Dirección de tu tienda en línea",
+        "custom_fields[0][type]": "text",
+        "custom_fields[1][key]": "nombre",
+        "custom_fields[1][label][type]": "custom",
+        "custom_fields[1][label][custom]": "Tu nombre",
+        "custom_fields[1][type]": "text",
+        "success_url": url_exito,
+        "cancel_url": url_cancelar,
+    })
+
+
+def producto_de(sesion: dict) -> str:
+    """El producto de una sesión de Checkout. Sin metadata[producto] (sesiones de antes) es el reporte."""
+    return (sesion.get("metadata") or {}).get("producto") or "reporte"
+
+
+def pagada(sesion: dict) -> bool:
+    return sesion.get("payment_status") in ("paid", "no_payment_required")
+
+
+def leer_sesion(sesion_id: str) -> dict | None:
+    """La sesión tal como la tiene Stripe (el navegador no la puede inventar). None si el id no es de una sesión."""
+    if not re.fullmatch(r"cs_[A-Za-z0-9_]{1,200}", sesion_id):
+        return None
+    return _pedir("GET", f"/checkout/sessions/{sesion_id}")
 
 
 def sesion_pagada(sesion_id: str, folio: str) -> bool:
-    """True si la sesión es de ese folio y ya está pagada (Stripe la confirma, no el navegador)."""
+    """True si la sesión es del reporte de ese folio y ya está pagada (Stripe la confirma, no el navegador)."""
     if not sesion_id.startswith("cs_"):
         return False
     sesion = _pedir("GET", f"/checkout/sessions/{sesion_id}")
-    return ((sesion.get("metadata") or {}).get("folio") == folio
-            and sesion.get("payment_status") in ("paid", "no_payment_required"))
+    return ((sesion.get("metadata") or {}).get("folio") == folio and producto_de(sesion) == "reporte"
+            and pagada(sesion))
 
 
 def leer_webhook(cuerpo: bytes, firma: str, secreto: str | None = None, ahora: float | None = None) -> dict | None:
@@ -109,11 +164,24 @@ def leer_webhook(cuerpo: bytes, firma: str, secreto: str | None = None, ahora: f
         return None
 
 
-def folio_pagado(evento: dict) -> tuple[str, str] | None:
-    """(folio, id de sesión) si el evento dice que una sesión de Checkout quedó pagada."""
-    if evento.get("type") not in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
+PAGADA = ("checkout.session.completed", "checkout.session.async_payment_succeeded")
+
+
+def sesion_del_evento(evento: dict) -> dict | None:
+    """La sesión de Checkout de un evento que dice que quedó pagada; None para cualquier otro evento."""
+    if evento.get("type") not in PAGADA:
         return None
     sesion = (evento.get("data") or {}).get("object") or {}
+    return sesion if pagada(sesion) else None
+
+
+def folio_pagado(evento: dict) -> tuple[str, str] | None:
+    """(folio, id de sesión) si el evento dice que una sesión del reporte completo quedó pagada."""
+    if evento.get("type") not in PAGADA:
+        return None
+    sesion = (evento.get("data") or {}).get("object") or {}
+    if producto_de(sesion) != "reporte":
+        return None
     folio = (sesion.get("metadata") or {}).get("folio") or sesion.get("client_reference_id")
     if folio and sesion.get("payment_status") in ("paid", "no_payment_required"):
         return folio, sesion.get("id", "")

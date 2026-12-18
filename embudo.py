@@ -86,6 +86,7 @@ class Config:
         self.fundador_bio = e.get("ESCANER_FUNDADOR_BIO", "").strip()    # una o dos líneas de experiencia
         self.fundador_foto = e.get("ESCANER_FUNDADOR_FOTO", "").strip()  # URL https de la foto (cuadrada)
         self.fundador_liga = e.get("ESCANER_FUNDADOR_LIGA", "").strip()  # LinkedIn u otra liga https
+        self.tablero_precio = _entero(e.get("ESCANER_TABLERO_PRECIO"), 1000)   # Tablero guiado, pesos con IVA
         self.asincrono = True                                     # en pruebas: False (manda en el mismo hilo)
         self.intervalo = 300                                      # segundos entre revisiones de recordatorios
 

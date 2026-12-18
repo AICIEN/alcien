@@ -34,6 +34,7 @@ Variables de entorno (las de correo están en correos.py, las de Stripe en pagos
   ESCANER_PERFILES           Otros perfiles oficiales (LinkedIn, Google Business, Crunchbase...), ligas https
                              separadas por comas. Van con Instagram en el sameAs de los datos estructurados.
   ESCANER_PRECIO_HASTA       Fecha en que termina el precio de lanzamiento. Sin ella no sale el precio tachado.
+  ESCANER_TABLERO_PRECIO     Precio del Tablero guiado en pesos, IVA incluido (1000). Ver tablero.py.
   ESCANER_PERMITIR_LOCAL     "1" solo para pruebas: permite escanear IPs locales.
   ESCANER_INDEXNOW_LLAVE     Llave de IndexNow (8 a 128 letras, números o guiones). Con ella se sirve /<llave>.txt;
                              después de desplegar corre `railway run python indexnow.py` para avisarle a Bing.
@@ -61,6 +62,7 @@ import embudo
 import indexnow
 import medicion
 import pagos
+import tablero
 import redes
 from datos import a_fecha
 from embudo import cfg
@@ -105,7 +107,8 @@ SEGURIDAD = {
         "base-uri 'self'", "object-src 'none'", "form-action 'self' https://checkout.stripe.com"]),
 }
 # Ligas personales (llevan token), el panel y el escaneo: ni caché, ni buscadores, ni la dirección a otros sitios.
-PRIVADAS = ("/resultado/", "/pagar/", "/pagado/", "/reporte/", "/agenda/", "/baja/", "/admin", "/escanear")
+PRIVADAS = ("/resultado/", "/pagar/", "/pagado/", "/reporte/", "/agenda/", "/baja/", "/admin", "/escanear",
+            "/tablero/")  # /tablero/pagar y /tablero/gracias; la página /tablero sí es pública
 
 
 class SinTurno(Exception):
@@ -709,7 +712,13 @@ def stripe_webhook():
     evento = pagos.leer_webhook(request.get_data(), request.headers.get("Stripe-Signature", ""))
     if evento is None:
         return {"error": "firma inválida"}, 400
-    pagado_ = pagos.folio_pagado(evento)
+    sesion = pagos.sesion_del_evento(evento)
+    if sesion and pagos.producto_de(sesion) == "tablero":
+        tablero.registrar_compra(sesion)
+        return {"ok": True}
+    if sesion and pagos.producto_de(sesion) != "reporte":
+        embudo.log.warning("Stripe: pago de un producto desconocido (%s)", pagos.producto_de(sesion))
+    pagado_ = pagos.folio_pagado(evento)  # solo sesiones del reporte (o de antes, sin producto)
     if pagado_:
         folio, sesion = pagado_
         if embudo.bd().obtener(folio):
@@ -1048,6 +1057,9 @@ def contactos():
     return Response(embudo.bd().csv(), mimetype="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="contactos-alcien.csv"',
                              "Cache-Control": "no-store"})
+
+
+tablero.registrar(app, comunes=_comunes)
 
 
 if __name__ == "__main__":
