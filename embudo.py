@@ -57,6 +57,12 @@ class Config:
         self.leads = Path(e.get("ESCANER_LEADS", "leads.csv"))    # la base y los reportes viven junto a este archivo
         # 30 por hora: en celular (Telcel, AT&T) mucha gente sale a internet con la misma IP
         self.limite_hora = _entero(e.get("ESCANER_LIMITE_HORA"), 30)
+        # Una misma tienda: cuántas veces al día se escanea (la quinta vez ya no aporta nada nuevo).
+        self.limite_tienda_dia = _entero(e.get("ESCANER_LIMITE_TIENDA_DIA"), 3)
+        # Un mismo correo: cuántas tiendas distintas en 30 días (quien maneja varias tiendas, hasta 3).
+        self.tiendas_por_correo = _entero(e.get("ESCANER_TIENDAS_POR_CORREO"), 3)
+        # Correos sin estos dos topes (el del dueño, para probar), separados por comas.
+        self.sin_limite = {c.strip().lower() for c in e.get("ESCANER_SIN_LIMITE", "").split(",") if c.strip()}
         self.simultaneos = max(1, _entero(e.get("ESCANER_SIMULTANEOS"), 4) or 1)  # escaneos a la vez por proceso
         self.correo_seguridad = e.get("ESCANER_CORREO_SEGURIDAD", "").strip()   # para /.well-known/security.txt
         self.permitir_local = e.get("ESCANER_PERMITIR_LOCAL") == "1"

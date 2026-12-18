@@ -23,7 +23,7 @@ CIFRAS = [
     {"cifra": "+693%", "texto": "creció el tráfico que llega a tiendas en línea desde herramientas de IA en la "
                                  "temporada navideña 2025, y esas visitas compran 31% más.",
      "fuente": "Adobe Analytics, EE.UU."},
-    {"cifra": "10–20%", "texto": "del comercio electrónico de EE.UU. pasará por agentes de IA en 2030.",
+    {"cifra": "10–20%", "texto": "del comercio electrónico de EE.UU. podría pasar por agentes de IA en 2030.",
      "fuente": "Morgan Stanley"},
 ]
 
@@ -76,7 +76,7 @@ def contexto() -> dict:
     redondo = int(round(ultimo["agentes"] / 10.0) * 10)
     return {
         "titulo": TITULO, "analogia": ANALOGIA, "antes_ahora": ANTES_AHORA, "cifras": CIFRAS, "serie": filas,
-        "grafica_titulo": "Compras en línea en México que pasarán por un agente de IA",
+        "grafica_titulo": "Compras en línea en México que podrían pasar por un agente de IA",
         "grafica_subtitulo": "Miles de millones de pesos al año. Estimación de Al Cien con datos de la AMVO y Morgan Stanley.",
         "conclusion": (f"En {ultimo['anio']}, cerca de {round(ultimo['parte'] * 100)} de cada 100 pesos que se "
                        f"gasten en línea en México podrían pasar por un agente de IA: unos ${redondo} mil "

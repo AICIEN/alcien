@@ -25,9 +25,9 @@
 {# Las tres cifras que más pegan: firewall, fichas sin precio legible y sin perfil de compra para agentes. #}
 {% macro cifras(e) %}
 <div class="est-datos">
-  <div class="est-dato"><b>{{ e.firewall.frase }}</b><p>bloquea a ChatGPT, Perplexity o Claude en su firewall. En {{ e.firewall_robots_ok.n }} de esas {{ e.firewall.n }}, su robots.txt sí los deja pasar: casi seguro no lo saben.</p><small>{{ e.firewall.n }} de {{ e.firewall.de }} tiendas que respondieron</small></div>
+  <div class="est-dato"><b>{{ e.firewall.frase }}</b><p>no dejó pasar a un visitante identificado como ChatGPT, Perplexity o Claude. En {{ e.firewall_robots_ok.n }} de esas {{ e.firewall.n }}, su robots.txt sí los deja pasar: casi seguro no lo saben.</p><small>{{ e.firewall.n }} de {{ e.firewall.de }} tiendas que respondieron</small></div>
   <div class="est-dato"><b>{{ e.oferta.pct }}%</b><p>no deja leer completos el precio, la moneda o las existencias de sus productos.</p><small>{{ e.oferta.n }} de {{ e.oferta.de }} tiendas con fichas que pudimos leer</small></div>
-  <div class="est-dato"><b>{{ e.sin_ucp.pct }}%</b><p>no tiene perfil de compra para agentes (UCP), el estándar con el que un agente arma un carrito.</p><small>{{ e.sin_ucp.n }} de {{ e.sin_ucp.de }} tiendas revisadas</small></div>
+  <div class="est-dato"><b>{{ e.sin_ucp.pct }}%</b><p>no tiene perfil de compra para agentes (UCP), un estándar con el que un agente arma un carrito.</p><small>{{ e.sin_ucp.n }} de {{ e.sin_ucp.de }} tiendas revisadas</small></div>
 </div>
 {% endmacro %}
 

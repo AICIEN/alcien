@@ -6,9 +6,9 @@
 {% import "_meta.html" as m %}
 {% set e = estudio %}
 {{ m.meta(base, "/estudio", "Estudio Al Cien: " ~ e.tiendas ~ " tiendas en línea de México y los agentes de IA (" ~ e.mes ~ ")",
-          "Escaneamos " ~ e.tiendas ~ " tiendas en línea grandes de México. Solo " ~ e.listas ~ " están listas para los agentes de IA. " ~ e.firewall.frase ~ " bloquea a ChatGPT o Perplexity en su firewall. Cifras, método y límites.",
+          "Escaneamos " ~ e.tiendas ~ " tiendas en línea grandes de México. Solo " ~ e.listas ~ " están listas para los agentes de IA. " ~ e.firewall.frase ~ " no dejó pasar a ChatGPT o Perplexity. Cifras, método y límites.",
           "Solo " ~ e.listas ~ " de " ~ e.tiendas ~ " tiendas en línea grandes de México están listas para los agentes de IA",
-          "Estudio Al Cien, " ~ e.mes ~ ": " ~ e.firewall.frase ~ " bloquea a ChatGPT o Perplexity sin saberlo. Cifras, método y límites.") }}
+          "Estudio Al Cien, " ~ e.mes ~ ": " ~ e.firewall.frase ~ " no deja pasar a ChatGPT o Perplexity sin saberlo. Cifras, método y límites.") }}
 {% include "_cimientos.html" %}
 {% import "_estudio.html" as est %}
 {{ est.estilos() }}
@@ -136,6 +136,8 @@
   <div class="pie-in">
     <span>© 2026 {{ marca }}. {% if vendedor.nombre %}Un proyecto de {{ vendedor.nombre }}. {% endif %}{% if vendedor.ciudad %}{{ vendedor.ciudad }}, {% endif %}México.{% if vendedor.correo %} <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% endif %}</span>
     <a href="/">Inicio</a>
+    <a href="/acerca">Qué es Al Cien</a>
+    <a href="/metodologia">Cómo calificamos</a>
     <a href="/terminos">Términos</a>
     <a href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a>
   </div>

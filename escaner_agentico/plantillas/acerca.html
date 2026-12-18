@@ -1,0 +1,48 @@
+{#- Qué es Al Cien (/acerca). Una página que contesta sin rodeos qué es, para quién, qué hace y quién está detrás,
+    para personas y para que buscadores y asistentes de IA no confundan la marca. Solo datos que ya publica el sitio. -#}
+{% extends "_simple.html" %}
+{% block ruta %}/acerca{% endblock %}
+{% block titulo %}Qué es Al Cien: escáner de comercio agéntico para tiendas en línea de México{% endblock %}
+{% block descripcion %}Al Cien revisa si ChatGPT, Gemini y Perplexity pueden encontrar, entender y comprarle a tu tienda en línea. Qué hace, para quién es, cuánto cuesta y quién está detrás.{% endblock %}
+{% block estilos %}
+.datos{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:10px 24px;margin-top:20px;max-width:820px}
+.datos dt{font-weight:700}
+.datos dd{margin:0}
+@media (max-width:560px){.datos{grid-template-columns:1fr}.datos dd{margin-bottom:8px}}
+{% endblock %}
+{% block cuerpo %}
+<h1>Qué es {{ marca }}</h1>
+<p class="lead">{{ marca }} es un escáner hecho en México que revisa si una tienda en línea está lista para el comercio agéntico: que asistentes de IA como ChatGPT, Gemini y Perplexity puedan encontrarla, entender su catálogo, confiar en ella y comprarle.</p>
+
+<dl class="datos">
+  <dt>Nombre</dt><dd>{{ marca }}, con ele, como en «estar al cien». Nuestro dominio es aicien.com.mx y hay quien lee el logo como «AI CIEN»: es la misma marca.</dd>
+  <dt>Qué es</dt><dd>Un escáner de comercio agéntico para tiendas en línea.</dd>
+  <dt>Para quién</dt><dd>Tiendas en línea de México, en Shopify, WooCommerce, Tiendanube, PrestaShop, VTEX o desarrollo propio.</dd>
+  <dt>Qué entrega</dt><dd>Un puntaje gratis del 0 al 100 en uno o dos minutos, y un reporte completo de {{ precio }} MXN con IVA, con cada revisión y el orden para arreglarla.</dd>
+  <dt>Dónde opera</dt><dd>México{% if vendedor.ciudad %}, desde {{ vendedor.ciudad }}{% endif %}.</dd>
+  {% if vendedor.nombre or fundador.nombre %}<dt>Quién está detrás</dt><dd>{{ fundador.nombre or vendedor.nombre }}, fundador.{% if fundador.liga %} <a href="{{ fundador.liga }}" target="_blank" rel="noopener">Su perfil</a>.{% endif %}</dd>{% endif %}
+  {% if vendedor.correo %}<dt>Contacto</dt><dd><a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a></dd>{% endif %}
+</dl>
+
+<h2>Qué problema resuelve</h2>
+<p>Cada vez más gente le pide a un asistente de IA que le recomiende dónde comprar. Para recomendar una tienda, el asistente tiene que poder entrar, leer los productos con su precio y existencias, saber quién vende y llegar al carrito. Muchas tiendas fallan en alguno de esos pasos sin saberlo, por ejemplo con un firewall que bloquea a los agentes o con fichas que no traen sus datos de producto.</p>
+
+<h2>Cómo funciona</h2>
+<ol>
+  <li>Escribes la dirección de tu tienda.</li>
+  <li>La recorremos como lo haría un agente de compras: solo páginas públicas, sin iniciar sesión ni comprar.</li>
+  <li>Te damos tu puntaje y tu nivel. El reporte completo trae las 18 revisiones y qué arreglar primero.</li>
+</ol>
+<p>Todo el método, con el peso de cada revisión, está en <a href="/metodologia">cómo calificamos</a>.</p>
+
+<h2>Qué no hace</h2>
+<ul>
+  <li>No garantiza que un asistente de IA te recomiende ni un nivel de ventas.</li>
+  <li>No es una certificación: es una foto del momento del escaneo.</li>
+  <li>No pide contraseñas ni acceso a tu tienda para el escaneo.</li>
+</ul>
+
+<h2>El estudio</h2>
+<p>Con este mismo escáner revisamos {{ estudio.tiendas }} tiendas en línea grandes de México. Las cifras, el método y los límites están en <a href="/estudio">el estudio</a>.</p>
+<p><a class="btn" href="/#escanear">Escanear mi tienda gratis</a></p>
+{% endblock %}

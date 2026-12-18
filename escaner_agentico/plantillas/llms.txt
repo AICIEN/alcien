@@ -23,8 +23,10 @@ Servicio para tiendas en línea de México; el sitio está en español de Méxic
 
 [Estudio completo, con método y límites]({{ base }}/estudio). Medido con este mismo escáner.
 
+[Qué es {{ marca }}]({{ base }}/acerca): se escribe con ele, como en «estar al cien»; el dominio es aicien.com.mx. [Cómo calificamos]({{ base }}/metodologia): las 18 revisiones con su peso y los cinco niveles.
+
 - Solo {{ estudio.listas }} de {{ estudio.tiendas }} sacaron 85 de 100 o más (listas para los agentes de IA). Promedio de las {{ estudio.evaluadas }} evaluadas completas: {{ estudio.promedio }}.
-- {{ estudio.firewall.frase }} bloquea a ChatGPT, Perplexity o Claude en su firewall ({{ estudio.firewall.n }} de {{ estudio.firewall.de }}); en {{ estudio.firewall_robots_ok.n }} de esas {{ estudio.firewall.n }}, su robots.txt sí los deja pasar.
+- {{ estudio.firewall.frase }} no dejó pasar a un visitante identificado como ChatGPT, Perplexity o Claude ({{ estudio.firewall.n }} de {{ estudio.firewall.de }}); en {{ estudio.firewall_robots_ok.n }} de esas {{ estudio.firewall.n }}, su robots.txt sí los deja pasar.
 - {{ estudio.sin_ucp.pct }}% no tiene perfil de compra para agentes (UCP) ({{ estudio.sin_ucp.n }} de {{ estudio.sin_ucp.de }}).
 - {{ estudio.oferta.pct }}% no deja leer completos el precio, la moneda o las existencias ({{ estudio.oferta.n }} de {{ estudio.oferta.de }}).
 - {{ estudio.politicas.frase }} no tiene sus políticas de envío y devolución donde un agente las encuentre ({{ estudio.politicas.n }} de {{ estudio.politicas.de }}).

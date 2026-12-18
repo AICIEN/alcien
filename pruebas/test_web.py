@@ -43,7 +43,7 @@ def buzon(tmp_path, monkeypatch):
     for k, v in dict(leads=tmp_path / "datos" / "leads.csv", permitir_local=True, contacto="https://wa.me/525500000000",
                      agenda_url=AGENDA, url_publica="https://alcien.test", admin_clave="s3creta", asincrono=False,
                      marca="Al Cien", precio=199, precio_antes=225, precio_hasta="31 de enero de 2027",
-                     limite_hora=100, cta=None, correo_privacidad="", responsable="", fundador="", fundador_bio="",
+                     limite_hora=100, limite_tienda_dia=0, tiendas_por_correo=0, sin_limite=set(), cta=None, correo_privacidad="", responsable="", fundador="", fundador_bio="",
                      fundador_foto="", fundador_liga="", fundador_firma="", domicilio="", ciudad="", correo="", correo_facturas="",
                      instagram="").items():
         monkeypatch.setattr(c, k, v)
@@ -125,7 +125,7 @@ def test_escaneo_guarda_todo_y_manda_correos(cliente, buzon, tiendas):
     assert '<s class="antes">$225</s><span>$199 MXN</span>' in gratis and "también te lo mandamos a ana@x.mx" in gratis
     # Marca, analogía con Google, gráfica de México y el llamado con costos y tiempos
     assert 'aria-label="Al Cien"' in gratis and "Lo que fue Google hace 20 años" in gratis
-    assert "Compras en línea en México que pasarán por un agente de IA" in gratis and "2030" in gratis
+    assert "Compras en línea en México que podrían pasar por un agente de IA" in gratis and "2030" in gratis
     assert "desglosamos costos y tiempos" in gratis
 
     lead = embudo.bd().listar()[0]
@@ -362,7 +362,7 @@ def test_salud_privacidad_y_landing(cliente, buzon):
     assert "Escanear mi tienda" in inicio and "<s>$225</s> $199 MXN" in inicio
     # Sección "Por qué importa": analogía, datos, gráfica y llamado con la agenda
     assert 'id="importa"' in inicio and 'href="#importa"' in inicio and "Lo que fue Google hace 20 años" in inicio
-    assert "Compras en línea en México que pasarán por un agente de IA" in inicio and "Adyen" in inicio
+    assert "Compras en línea en México que podrían pasar por un agente de IA" in inicio and "Adyen" in inicio
     assert "desglosamos costos y tiempos" in inicio
     embudo.cfg.agenda_url = "https://calendar.app.google/prueba"
     assert 'href="https://calendar.app.google/prueba"' in cliente.get("/").get_data(as_text=True)
@@ -551,7 +551,8 @@ def test_robots_sitemap_y_llms(cliente, buzon):
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     raiz = ElementTree.fromstring(r.get_data())
     assert [u.find("s:loc", ns).text for u in raiz.findall("s:url", ns)] == [
-        "https://alcien.test/", "https://alcien.test/estudio", "https://alcien.test/productos/reporte-completo",
+        "https://alcien.test/", "https://alcien.test/acerca", "https://alcien.test/metodologia",
+        "https://alcien.test/estudio", "https://alcien.test/productos/reporte-completo",
         "https://alcien.test/envios-y-devoluciones", "https://alcien.test/terminos"]
     assert all(u.find("s:lastmod", ns).text == web.ARRANQUE for u in raiz.findall("s:url", ns))
 

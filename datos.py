@@ -175,6 +175,11 @@ class Base:
             r = c.execute("SELECT * FROM leads WHERE folio = ?", (folio.upper(),)).fetchone()
         return dict(r) if r else None
 
+    def escaneos_desde(self, desde: str) -> list[dict]:
+        """Correo y tienda de cada escaneo desde una fecha (ISO), para los topes por tienda y por correo."""
+        with self._conexion() as c:
+            return [dict(r) for r in c.execute("SELECT fecha, correo, url FROM leads WHERE fecha >= ?", (desde,))]
+
     def listar(self, limite: int = 500) -> list[dict]:
         with self._conexion() as c:
             return [dict(r) for r in c.execute("SELECT * FROM leads ORDER BY fecha DESC LIMIT ?", (limite,))]

@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="claude:search" content="Landing page de Al Cien, un escáner gratuito que revisa si una tienda en línea está lista para que los agentes de IA la encuentren, la entiendan y le compren. Se escribe la dirección de la tienda y se pide el diagnóstico. Fondo claro color alabastro, texto negro, bandas de color rojo grana, amarillo cempasúchil y verde agave, y un marco de cuatro esquinas que recorre la página encuadrando lo que se mide. Arriba, el escaneo real de aicien.com.mx se repite parada por parada hasta llegar a 94 de 100.">
 {% import "_meta.html" as m %}
 {{ m.meta(base, "/", "Escaneo gratis de Al Cien: ¿tu tienda está lista para que ChatGPT le compre?",
           "Escanea gratis tu tienda en línea y descubre si ChatGPT, Gemini y Perplexity pueden encontrarte, entenderte y comprarte. Puntaje del 0 al 100 en uno o dos minutos.",
@@ -11,6 +10,7 @@
           "Escanéala gratis: puntaje del 0 al 100 en uno o dos minutos. Para tiendas en línea de México.") }}
 {% include "_cimientos.html" %}
 <script type="application/ld+json">{{ organizacion_jsonld|tojson }}</script>
+<script type="application/ld+json">{{ sitio_jsonld|tojson }}</script>
 <style>
 /* El marco que recorre la página (static/marco.js). Sin JavaScript se ven los marcos fijos de cada sección. */
 .marco-capa{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0}
@@ -132,7 +132,7 @@
     <div>
       <h1 class="entra">¿Tu tienda está lista para que ChatGPT le compre?</h1>
       <p class="hero-sub entra" style="--d:.12s">Escanéala gratis. En uno o dos minutos ves su puntaje del 0 al 100 para ChatGPT, Gemini y Perplexity.</p>
-      {% set porque = "Revísala hoy, porque el agente solo recomienda las tiendas que puede leer." %}
+      {% set porque = "Revísala hoy, porque el agente recomienda primero las tiendas que puede leer." %}
       {% include "_escaneo.html" %}
     </div>
     <figure class="demo campo-color" id="demo" data-nivel="agave">
@@ -572,7 +572,7 @@
       <li><b>Nunca iniciamos sesión ni compramos</b>No pedimos contraseñas ni agregamos productos al carrito.</li>
       <li><b>Máximo 60 peticiones por escaneo</b>Un tope para no cargar tu servidor.</li>
       <li><b>Probamos con la identificación de los agentes</b>Entramos como ChatGPT, Perplexity y Claude para ver si tu sitio los deja pasar.</li>
-      <li id="privacidad"><b>Tus datos, solo para tu reporte</b>Tu nombre y contacto sirven para mandarte el resultado y darle seguimiento. <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a></li>
+      <li id="privacidad"><b>Tus datos, para tu reporte y su seguimiento</b>Tu nombre y contacto sirven para mandarte el resultado y darle seguimiento. <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a></li>
       <li class="foto">El reporte es una foto del momento, no una certificación. Si algo no cuadra, escríbenos y lo revisamos.</li>
     </ul>
   </div>
@@ -675,7 +675,7 @@
   <div class="pie-in">
     <svg viewBox="0 0 661 106" style="--lp:#F7F4EC;--lm:#F4C430" role="img" aria-label="Al Cien"><use href="#al-logo"/></svg>
     <p>Comercio agéntico para tiendas en línea de México.</p>
-    <nav aria-label="Pie de página"><a href="/estudio">Estudio de {{ estudio.tiendas }} tiendas</a><a href="/productos/reporte-completo">El reporte completo</a><a href="/envios-y-devoluciones">Envíos y devoluciones</a><a href="/carrito">Compra paso a paso</a><a href="#como-escaneamos">Nuestro método</a><a href="/terminos">Términos</a><a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a><a href="#preguntas">Preguntas</a></nav>
+    <nav aria-label="Pie de página"><a href="/estudio">Estudio de {{ estudio.tiendas }} tiendas</a><a href="/productos/reporte-completo">El reporte completo</a><a href="/envios-y-devoluciones">Envíos y devoluciones</a><a href="/carrito">Compra paso a paso</a><a href="/acerca">Qué es Al Cien</a><a href="/metodologia">Cómo calificamos</a><a href="/terminos">Términos</a><a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a><a href="#preguntas">Preguntas</a></nav>
     <p class="pie-copy">© 2026 Al Cien. {% if vendedor.nombre %}Un proyecto de {{ vendedor.nombre }}. {% endif %}{% if vendedor.ciudad %}{{ vendedor.ciudad }}, {% endif %}México.{% if vendedor.correo %} <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% endif %}</p>
   </div>
 </footer>

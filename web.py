@@ -17,6 +17,9 @@ Variables de entorno (las de correo están en correos.py, las de Stripe en pagos
   ESCANER_ADMIN_CLAVE        Clave del panel /admin (usuario cualquiera). Sin ella, el panel no existe.
   ESCANER_LEADS              /data/leads.csv en Railway: la base (alcien.db) y los reportes viven en esa carpeta.
   ESCANER_LIMITE_HORA        Escaneos por IP por hora (30).
+  ESCANER_LIMITE_TIENDA_DIA  Veces al día que se puede escanear una misma tienda (3). 0 = sin tope.
+  ESCANER_TIENDAS_POR_CORREO Tiendas distintas por correo en 30 días (3). 0 = sin tope.
+  ESCANER_SIN_LIMITE         Correos sin esos dos topes, separados por comas (el del dueño, para probar).
   ESCANER_SIMULTANEOS        Escaneos a la vez por proceso (4; gunicorn corre 2). Los demás esperan turno.
   ESCANER_CORREO_SEGURIDAD   Correo para reportar fallas de seguridad (sale en /.well-known/security.txt).
   ESCANER_FUNDADOR           Nombre de quien está detrás (bloque "Quién está detrás"; sin él no sale).
@@ -46,7 +49,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 from flask import (Flask, Response, abort, copy_current_request_context, jsonify, redirect, render_template,
-                   render_template_string, request, send_file)
+                   render_template_string, request, send_file, send_from_directory)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import correos
@@ -145,7 +148,7 @@ def _comunes() -> dict:
     """Lo que usan la landing, /ig, /estudio y las páginas de la tienda (ficha, envíos y carrito)."""
     return dict(marca=cfg.marca, aviso=cfg.aviso, contacto=cfg.contacto, base=embudo.url_base(), estudio=ESTUDIO,
                 precio=embudo.precio_txt(), precio_antes=embudo.precio_antes_txt(), agenda=_agenda_general(),
-                fundador=_fundador(), organizacion_jsonld=_organizacion_jsonld(),
+                fundador=_fundador(), organizacion_jsonld=_organizacion_jsonld(), sitio_jsonld=_sitio_jsonld(),
                 precio_hasta=cfg.precio_hasta, vendedor=embudo.vendedor())
 
 
@@ -176,7 +179,23 @@ def _organizacion_jsonld() -> dict:
         datos["founder"] = persona
     if v["instagram"]:
         datos["sameAs"] = [v["instagram"]]
+    datos["@id"] = f"{base}/#organizacion"
+    # Cómo nos escriben quienes nos confunden: el logo y el dominio se leen «AI CIEN» o «aicien».
+    datos["alternateName"] = ALIAS
+    datos["knowsAbout"] = ["Comercio agéntico", "Agentic commerce", "Agentes de compra con IA",
+                           "Preparación de tiendas en línea para agentes de IA"]
     return datos
+
+
+ALIAS = ["AI CIEN", "Al 100", "aicien", "aicien.com.mx"]
+
+
+def _sitio_jsonld() -> dict:
+    """El nombre del sitio para Google (schema.org WebSite), para que no lo muestre como «aicien»."""
+    base = embudo.url_base()
+    return {"@context": "https://schema.org", "@type": "WebSite", "@id": f"{base}/#sitio", "name": cfg.marca,
+            "alternateName": ALIAS, "url": f"{base}/", "inLanguage": "es-MX",
+            "publisher": {"@id": f"{base}/#organizacion"}}
 
 
 def _producto_jsonld() -> dict:
@@ -325,6 +344,29 @@ def estudio():
     return render_template("estudio.html", **_comunes())
 
 
+@app.get("/estudio/")
+def estudio_con_diagonal():
+    return redirect("/estudio", 301)
+
+
+@app.get("/favicon.ico")
+def favicon():
+    """Quien pide /favicon.ico (buscadores, lectores de RSS) recibe el mismo ícono de static/icono.svg."""
+    return send_from_directory(app.static_folder, "icono.svg", mimetype="image/svg+xml", max_age=86400)
+
+
+@app.get("/metodologia")
+def metodologia():
+    """Cómo calificamos: las cuatro paradas, las 18 revisiones con su peso, los niveles y los límites."""
+    return render_template("metodologia.html", **_comunes())
+
+
+@app.get("/acerca")
+def acerca():
+    """Qué es Al Cien, en una página: para personas y para que los buscadores y las IA no nos confundan."""
+    return render_template("acerca.html", **_comunes())
+
+
 # ---------- la tienda de Al Cien: su único producto, cómo se entrega y cómo se compra ----------
 
 @app.get("/productos/reporte-completo")
@@ -372,8 +414,42 @@ def _problema(datos: dict) -> tuple[str, str, int] | None:
         return "Correo con error", "Revisa tu correo.", 400
     if request.form.get("acepto") != "1":
         return "No aceptó el aviso de privacidad", "Necesitamos que aceptes el aviso de privacidad.", 400
+    tope = _tope_de_tienda_o_correo(datos)
+    if tope:
+        return tope
     if not _permitido(_ip()):
         return "Límite de escaneos por hora", "Llegaste al límite de escaneos por hora. Intenta más tarde.", 429
+    return None
+
+
+def _dominio(url: str) -> str:
+    """El dominio de una tienda sin «www.», para contar escaneos de la misma tienda aunque cambie cómo se escribió."""
+    url = url.strip()
+    if "://" not in url:
+        url = "https://" + url
+    host = (urlsplit(url).hostname or "").lower().rstrip(".")
+    return host[4:] if host.startswith("www.") else host
+
+
+def _tope_de_tienda_o_correo(datos: dict) -> tuple[str, str, int] | None:
+    """Que una misma tienda no se escanee 40 veces al día y que un correo no junte tiendas sin fin.
+    Volver a escanear la misma tienda con el mismo correo no cuenta como tienda nueva."""
+    correo, dominio = datos["correo"].lower(), _dominio(datos["url"])
+    if not dominio or correo in cfg.sin_limite or not (cfg.limite_tienda_dia or cfg.tiendas_por_correo):
+        return None
+    ahora = datetime.now(timezone.utc)
+    filas = embudo.bd().escaneos_desde((ahora - timedelta(days=30)).isoformat(timespec="seconds"))
+    hace_un_dia = (ahora - timedelta(days=1)).isoformat(timespec="seconds")
+    hoy = sum(1 for f in filas if f["fecha"] >= hace_un_dia and _dominio(f["url"] or "") == dominio)
+    if cfg.limite_tienda_dia and hoy >= cfg.limite_tienda_dia:
+        return ("Tope de escaneos de la misma tienda",
+                f"Esta tienda ya se escaneó {hoy} veces en las últimas 24 horas. El resultado más reciente está en "
+                "el correo de quien la escaneó; puedes volver a escanearla mañana.", 429)
+    tiendas = {_dominio(f["url"] or "") for f in filas if (f["correo"] or "").lower() == correo}
+    if cfg.tiendas_por_correo and dominio not in tiendas and len(tiendas) >= cfg.tiendas_por_correo:
+        return ("Tope de tiendas por correo",
+                f"Con este correo ya escaneaste {len(tiendas)} tiendas distintas este mes. Si manejas más tiendas, "
+                "escríbenos y lo vemos contigo.", 429)
     return None
 
 
@@ -646,7 +722,8 @@ def sitemap_xml():
     base = embudo.url_base()
     # el aviso de privacidad lleva noindex y /ig apunta a / como canónica: no van aquí
     urls = [{"loc": f"{base}{ruta}", "lastmod": ARRANQUE}
-            for ruta in ("/", "/estudio", "/productos/reporte-completo", "/envios-y-devoluciones", "/terminos")]
+            for ruta in ("/", "/acerca", "/metodologia", "/estudio", "/productos/reporte-completo",
+                          "/envios-y-devoluciones", "/terminos")]
     return _archivo(render_template("sitemap.xml", urls=urls), "application/xml")
 
 

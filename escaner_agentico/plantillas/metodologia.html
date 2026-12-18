@@ -1,0 +1,87 @@
+{#- Cómo calificamos (/metodologia). Los pesos salen de escaner.py: si cambian allá, cámbialos aquí (la prueba
+    test_metodologia_suma_100 avisa si las paradas ya no suman 100). -#}
+{% extends "_simple.html" %}
+{% block ruta %}/metodologia{% endblock %}
+{% block titulo %}Cómo calificamos tu tienda: las 18 revisiones de Al Cien{% endblock %}
+{% block descripcion %}Así calcula Al Cien el puntaje de 0 a 100: cuatro paradas, 18 revisiones con su peso, los cinco niveles y lo que el puntaje no mide.{% endblock %}
+{% block estilos %}
+.tabla{width:100%;max-width:820px;border-collapse:collapse;margin-top:16px;font-size:16px}
+.tabla th,.tabla td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+.tabla th{font-weight:700}
+.tabla td.n,.tabla th.n{text-align:right;white-space:nowrap}
+.tabla tr.parada td{font-weight:800;padding-top:22px}
+{% endblock %}
+{% block cuerpo %}
+<h1>Cómo calificamos tu tienda</h1>
+<p class="lead">El puntaje de {{ marca }} va de 0 a 100 y mide qué tan fácil es para un agente de IA encontrar tu tienda, entender tu catálogo, confiar en ella y llegar a comprar. Aquí está completo cómo se calcula.</p>
+
+<h2>Cuatro paradas, 100 puntos</h2>
+<p>Revisamos tu tienda en el mismo orden en que la recorre un agente. Cada parada pesa según qué tanto decide que te recomiende.</p>
+<table class="tabla">
+  <thead><tr><th scope="col">Parada</th><th scope="col">Qué se pregunta el agente</th><th scope="col" class="n">Puntos</th></tr></thead>
+  <tbody>
+    <tr><td>Entrar</td><td>¿Me deja pasar este sitio?</td><td class="n">26</td></tr>
+    <tr><td>Entender</td><td>¿Puedo leer su catálogo sin adivinar?</td><td class="n">40</td></tr>
+    <tr><td>Confiar</td><td>¿Sé quién vende y cuáles son sus reglas?</td><td class="n">14</td></tr>
+    <tr><td>Comprar</td><td>¿Puedo llegar hasta el carrito?</td><td class="n">20</td></tr>
+  </tbody>
+</table>
+
+<h2>Las 18 revisiones y su peso</h2>
+<table class="tabla">
+  <thead><tr><th scope="col">Revisión</th><th scope="col">Qué buscamos</th><th scope="col" class="n">Puntos</th></tr></thead>
+  <tbody>
+    <tr class="parada"><td colspan="3">Entrar</td></tr>
+    <tr><td>Tu robots.txt se puede leer</td><td>Que exista el archivo con las reglas para robots y no tenga errores.</td><td class="n">2</td></tr>
+    <tr><td>Los buscadores de IA tienen permiso</td><td>Que tus reglas no cierren el paso a los robots de búsqueda de ChatGPT, Perplexity, Google y Bing.</td><td class="n">10</td></tr>
+    <tr><td>Entran los agentes que se identifican</td><td>Que tu sitio no bloquee ni ponga retos a quien entra diciendo que es ChatGPT, Perplexity o Claude.</td><td class="n">11</td></tr>
+    <tr><td>HTTPS y tiempo de respuesta</td><td>Conexión segura y que la página responda rápido.</td><td class="n">3</td></tr>
+    <tr class="parada"><td colspan="3">Entender</td></tr>
+    <tr><td>Mapa del sitio disponible</td><td>Un sitemap que se pueda leer y que lleve a tus productos.</td><td class="n">4</td></tr>
+    <tr><td>Mapa del sitio al día</td><td>Fechas recientes en el sitemap.</td><td class="n">4</td></tr>
+    <tr><td>Datos estructurados de producto</td><td>Que cada ficha diga en formato schema.org qué es el producto.</td><td class="n">8</td></tr>
+    <tr><td>Precio, moneda y existencias legibles</td><td>Precio como número, la moneda y si hay disponibilidad, en esos mismos datos.</td><td class="n">8</td></tr>
+    <tr><td>Códigos de producto y marca</td><td>Código de barras o SKU y la marca de cada producto.</td><td class="n">4</td></tr>
+    <tr><td>Ficha visible sin JavaScript</td><td>Que el nombre y el precio estén en la página aunque no corra JavaScript.</td><td class="n">8</td></tr>
+    <tr><td>Envíos y devoluciones en los datos</td><td>Costo de envío y política de devolución dentro de los datos de producto.</td><td class="n">4</td></tr>
+    <tr class="parada"><td colspan="3">Confiar</td></tr>
+    <tr><td>Políticas de envío y devolución</td><td>Páginas de envíos y de devoluciones enlazadas desde tu sitio.</td><td class="n">7</td></tr>
+    <tr><td>Datos de la empresa y contacto</td><td>Quién vende y cómo contactarlo.</td><td class="n">4</td></tr>
+    <tr><td>Descripción de cada ficha</td><td>Título, descripción, dirección canónica e imagen para compartir en cada ficha.</td><td class="n">3</td></tr>
+    <tr class="parada"><td colspan="3">Comprar</td></tr>
+    <tr><td>Perfil de compra para agentes (UCP)</td><td>Un perfil publicado con UCP, un estándar para que un agente sepa cómo comprarte.</td><td class="n">5</td></tr>
+    <tr><td>Carrito legible sin JavaScript</td><td>Que la página del carrito se pueda leer.</td><td class="n">6</td></tr>
+    <tr><td>Botón de compra en la página</td><td>Un botón de agregar al carrito o comprar en el HTML de la ficha.</td><td class="n">5</td></tr>
+    <tr><td>Sin CAPTCHA al comprar</td><td>Que no haya un reto de «no soy un robot» en el camino de compra.</td><td class="n">4</td></tr>
+  </tbody>
+</table>
+<p>Además revisamos dos cosas que no suman puntos y solo te informamos: si permites los robots que entrenan modelos de IA y si tienes un archivo llms.txt.</p>
+
+<h2>Cómo sale el número</h2>
+<ul>
+  <li>Cada revisión da sus puntos completos, una parte (si se cumple en algunas fichas y en otras no) o cero.</li>
+  <li>Lo que no pudimos revisar no te resta: el puntaje se calcula solo sobre lo que sí se pudo revisar, y el reporte dice cuánto fue.</li>
+  <li>Si no encontramos ninguna ficha de producto, el puntaje no pasa de 69, porque no pudimos ver lo que más pesa.</li>
+</ul>
+
+<h2>Los cinco niveles</h2>
+<table class="tabla">
+  <thead><tr><th scope="col">Nivel</th><th scope="col" class="n">Puntaje</th></tr></thead>
+  <tbody>
+    <tr><td>Al Cien Macizo</td><td class="n">85 a 100</td></tr>
+    <tr><td>Casi al Tiro</td><td class="n">70 a 84</td></tr>
+    <tr><td>A Medio Gas</td><td class="n">50 a 69</td></tr>
+    <tr><td>Con la Lengua de Fuera</td><td class="n">30 a 49</td></tr>
+    <tr><td>En las Últimas</td><td class="n">0 a 29</td></tr>
+  </tbody>
+</table>
+
+<h2>Lo que el puntaje no mide</h2>
+<ul>
+  <li>No mide ventas ni garantiza que un asistente de IA te recomiende: cada asistente decide con sus propias reglas, y las cambia sin aviso.</li>
+  <li>Es una foto del momento del escaneo. Si cambias tu tienda, vuelve a escanearla.</li>
+  <li>Solo leemos páginas públicas: inicio, fichas, el carrito vacío, robots.txt y el mapa del sitio. No iniciamos sesión ni compramos, y hacemos como máximo 60 peticiones por escaneo.</li>
+</ul>
+<p>Con esta misma regla hicimos el <a href="/estudio">estudio de {{ estudio.tiendas }} tiendas de México</a>. Si algo de tu resultado no cuadra con tu tienda, escríbenos y lo revisamos.</p>
+<p><a class="btn" href="/#escanear">Escanear mi tienda gratis</a></p>
+{% endblock %}
