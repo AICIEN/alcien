@@ -180,7 +180,7 @@ def texto_plano(titulo: str, secciones: list[dict], pie: list[str] | None = None
         for p in s.get("parrafos", []):
             partes += [p, ""]
         if s.get("carta"):
-            partes += [x for x in (s.get("firma"), s.get("cargo"), s.get("correo"),
+            partes += [x for x in (s.get("correo"),
                                    f"WhatsApp: {s.get('telefono') or s.get('whatsapp')}" if s.get("whatsapp") else None)
                        if x] + [""]
         if s.get("precio") and precio:

@@ -1033,3 +1033,11 @@ def test_perfiles_oficiales_en_same_as(cliente, monkeypatch):
     monkeypatch.setattr(embudo.cfg, "instagram", "")
     monkeypatch.setattr(embudo.cfg, "perfiles", ["http://g.page/alcien"])
     assert same_as() is None    # solo ligas descartadas: tampoco hay sameAs
+
+
+def test_correos_sin_firma(monkeypatch):
+    """David pidió quitar la firma (nombre y cargo) de los correos: solo quedan los canales de contacto."""
+    monkeypatch.setattr(embudo.cfg, "fundador", "Ana Pruebas")
+    carta = embudo._carta()
+    assert "firma" not in carta and "cargo" not in carta
+    assert "Ana Pruebas" not in str(carta)

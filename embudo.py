@@ -234,8 +234,7 @@ def _carta() -> dict:
                         "personalmente.")
     parrafos.append("Queremos que cualquier comercio, chico o grande, pueda venderle a la gente que ya compra con "
                     "ayuda de la inteligencia artificial. Para eso estamos, y nos da gusto que tu tienda sea parte.")
-    return {"carta": True, "parrafos": parrafos, "firma": cfg.fundador or None,
-            "cargo": f"Fundador de {cfg.marca}" if cfg.fundador else None, "correo": correo or None,
+    return {"carta": True, "parrafos": parrafos, "correo": correo or None,
             "whatsapp": whatsapp or None, "telefono": telefono()}
 
 
