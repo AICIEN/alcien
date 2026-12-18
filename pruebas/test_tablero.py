@@ -119,3 +119,29 @@ def test_regreso_de_stripe_confirma_solo_sesiones_del_tablero(cliente, buzon, mo
     assert len(tablero.compras()) == 1
     assert r.headers["Cache-Control"] == "no-store" and "noindex" in r.headers["X-Robots-Tag"]
     assert cliente.get("/tablero/gracias?session_id=../../v1/charges").status_code == 200
+
+
+# ---------- avisos al pagar el tablero ----------
+
+def test_al_pagar_el_tablero_avisa_al_duenio_y_confirma_al_cliente(cliente, buzon, monkeypatch):
+    lead = nuevo_lead()
+    webhook(cliente, monkeypatch, sesion_tablero())
+    aviso, confirmacion = buzon
+    assert aviso["para"] == "dueno@gmail.com" and aviso["asunto"].startswith("Cliente de Tablero guiado: contactar hoy")
+    assert aviso["responder_a"] == "ana@x.mx"
+    for dato in (f"Folio: {lead['folio']}", "Tienda: https://tienda.mx", "Correo: ana@x.mx", "Nombre: Ana López"):
+        assert dato in aviso["texto"], dato
+    assert confirmacion["para"] == "ana@x.mx" and "día hábil" in confirmacion["asunto"]
+    for parte in ("texto", "html"):
+        assert "Te contactamos en un día hábil" in confirmacion[parte]
+        assert "contraseñas ni accesos" in confirmacion[parte]
+    # Stripe repite el evento: no salen otra vez
+    webhook(cliente, monkeypatch, sesion_tablero())
+    assert len(buzon) == 2
+
+
+def test_compra_sin_escaneo_previo_avisa_sin_folio(cliente, buzon, monkeypatch):
+    webhook(cliente, monkeypatch, sesion_tablero("cs_nuevo", correo="otra@y.mx"))
+    aviso, confirmacion = buzon
+    assert "Folio: sin folio" in aviso["texto"] and confirmacion["para"] == "otra@y.mx"
+    assert tablero.compras()[0]["folio"] is None

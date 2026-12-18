@@ -13,10 +13,12 @@ el regreso y el webhook juntos o Stripe repita el evento.
 from __future__ import annotations
 
 import sqlite3
+import threading
 from contextlib import contextmanager
 
 from flask import Blueprint, redirect, render_template, request
 
+import correos
 import embudo
 import pagos
 from datos import ahora
@@ -108,7 +110,64 @@ def registrar_compra(sesion: dict) -> dict | None:
     if lead:  # quien ya contrató el tablero no recibe los recordatorios de «compra tu reporte»
         for campo in ("recordatorio1_en", "recordatorio2_en"):
             embudo.bd().reclamar(lead["folio"], campo)
+    avisar(compra)
     return compra
+
+
+# ---------- avisos: al dueño, para contactarlo hoy, y al cliente, la confirmación ----------
+
+def avisar(compra: dict) -> None:
+    """Los dos correos de una compra nueva, en segundo plano como los del embudo. Si uno falla queda en el log."""
+    if not correos.configurado():
+        return
+
+    def trabajo():
+        for envio in (_aviso_dueno, _correo_cliente):
+            try:
+                envio(compra)
+            except Exception:
+                embudo.log.exception("tablero: no se pudo mandar %s (sesión %s)", envio.__name__, compra["referencia"])
+
+    if cfg.asincrono:
+        threading.Thread(target=trabajo, daemon=True).start()
+    else:
+        trabajo()
+
+
+def _aviso_dueno(compra: dict) -> None:
+    base = embudo.url_base()
+    botones = [embudo._boton("Abrir el panel", f"{base}/admin", True)]
+    if compra["folio"]:
+        botones.append(embudo._boton("Ver su reporte completo", f"{base}/admin/reportes/{compra['folio']}"))
+    pesos = embudo.pesos((compra["centavos"] or 0) // 100) or "—"
+    embudo._al_dueno(
+        f"Cliente de {NOMBRE}: contactar hoy · {compra['tienda'] or compra['correo']}",
+        f"Cliente de {NOMBRE}: contactar hoy",
+        [f"Folio: {compra['folio'] or 'sin folio (no encontramos un escaneo con ese correo)'}",
+         f"Tienda: {compra['tienda'] or '—'}", f"Correo: {compra['correo'] or '—'}", f"Nombre: {compra['nombre'] or '—'}",
+         f"Pagó {pesos} {compra['moneda'].upper()} con Stripe (sesión {compra['referencia']}).",
+         "Le dijimos que lo contactamos en un día hábil. Responde este correo para escribirle directo."],
+        botones, responder_a=compra["correo"] or None)
+
+
+def _correo_cliente(compra: dict) -> None:
+    if not compra["correo"]:
+        return
+    titulo = f"{(compra['nombre'] or '').split(' ')[0] or 'Hola'}, recibimos tu pago del {NOMBRE}"
+    secciones = [
+        {"parrafos": [f"Gracias por contratar el {NOMBRE} de {cfg.marca}"
+                      + (f" para {compra['tienda']}" if compra["tienda"] else "") + ".",
+                      "Te contactamos en un día hábil para empezar. Vemos contigo tu ruta de arreglos en orden, "
+                      "revisamos cada cambio que hagas y volvemos a escanear tu tienda hasta que suba tu puntaje.",
+                      "Nunca te vamos a pedir contraseñas ni accesos a tu tienda."]},
+        embudo._carta()]
+    pie = [NOMBRE + (f" · folio {compra['folio']}" if compra["folio"] else ""),
+           f"Recibes este correo porque contrataste el {NOMBRE} de {cfg.marca}."]
+    html = correos.html_correo(marca=cfg.marca, titulo=titulo, secciones=secciones, pie=pie, baja=None, puntaje=None,
+                               **embudo._identidad())
+    correos.enviar(compra["correo"], f"Recibimos tu pago del {NOMBRE}: te contactamos en un día hábil",
+                   correos.texto_plano(titulo, secciones, pie), html, marca=cfg.marca,
+                   responder_a=embudo.correo_de_contacto() or correos.AVISOS or None)
 
 
 def compras() -> list[dict]:
