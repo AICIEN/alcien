@@ -70,8 +70,8 @@ MARCAS_RETO = (
 FRASES_RETO = ("cf-chl", "verify you are human", "verifica que eres humano", "are you a robot")
 PALABRAS_DE_RETO = 120
 
-# Direcciones registradas pero sin tienda: solo muestran anuncios o un aviso de venta.
-MARCAS_ESTACIONADA = ("this domain is for sale",)
+# Direcciones registradas pero sin tienda: solo muestran anuncios o un aviso de venta. La segunda es la de GoDaddy.
+MARCAS_ESTACIONADA = ("this domain is for sale", 'window.location.href="/lander"')
 
 ESTADOS_BLOQUEO = {401, 403, 406, 429, 451, 503}
 
@@ -210,15 +210,18 @@ class Cliente:
         self._cache: dict[tuple[str, str], Respuesta] = {}
         self._contestaron: set[str] = set()  # sitios que ya nos dejaron entrar
 
-    def obtener(self, url: str, ua: str = UA_NAVEGADOR, usar_cache: bool = True) -> Respuesta:
+    def obtener(self, url: str, ua: str = UA_NAVEGADOR, usar_cache: bool = True,
+                abrir_en: float | None = None) -> Respuesta:
+        """Pide una página. `abrir_en`: segundos para abrir la conexión, si hay que esperar menos que de costumbre."""
         clave = (url, ua)
         if usar_cache and clave in self._cache:
             return self._cache[clave]
-        respuesta = self._obtener(url, ua)
+        respuesta = self._obtener(url, ua, abrir_en) if abrir_en else self._obtener(url, ua)
         self._cache[clave] = respuesta
         return respuesta
 
-    def _obtener(self, url: str, ua: str) -> Respuesta:
+    def _obtener(self, url: str, ua: str, abrir_en: float | None = None) -> Respuesta:
+        abrir_en = abrir_en or self.timeout
         inicio = time.perf_counter()
         dormido = 0.0  # pausas y esperas que pone el escáner: no son lentitud de la tienda
         actual = url
@@ -249,7 +252,7 @@ class Cliente:
             vigia = _Vigia(self.limite_respuesta)  # tope de tiempo para esta petición, aunque llegue gota a gota
             try:
                 try:
-                    r = self.sesion.get(actual, headers=cabeceras, timeout=self.timeout,
+                    r = self.sesion.get(actual, headers=cabeceras, timeout=(abrir_en, self.timeout),
                                         allow_redirects=False, stream=True)
                 except requests.RequestException as exc:
                     error = TARDO if vigia.corto else _resumen_error(exc)
@@ -388,6 +391,14 @@ def direcciones_publicas(host: str, puerto: int) -> list[str]:
     return ips
 
 
+def _espera_por_ip(espera, cuantas: int):
+    """La espera para abrir se reparte entre las IPs: si ninguna contesta, tardan juntas casi lo que tardaría una.
+    Cada una tiene al menos 2 segundos (o toda la espera, si es menos)."""
+    if not isinstance(espera, (int, float)) or cuantas <= 1:
+        return espera
+    return max(espera / cuantas, min(espera, 2.0))
+
+
 def _conectar(conexion: HTTPConnection):
     """Abre el socket a una IP que se acaba de revisar (y no a una segunda resolución del nombre)."""
     try:
@@ -399,9 +410,10 @@ def _conectar(conexion: HTTPConnection):
     error: Exception | None = None
     for ip in ips:
         try:
-            sock = _conexion.create_connection((ip, conexion.port), conexion.timeout,
+            sock = _conexion.create_connection((ip, conexion.port), _espera_por_ip(conexion.timeout, len(ips)),
                                                source_address=conexion.source_address,
                                                socket_options=conexion.socket_options)
+            sock.settimeout(conexion.timeout if isinstance(conexion.timeout, (int, float)) else None)
             abiertos = _sockets_del_hilo()
             abiertos[:] = [s for s in abiertos if s.fileno() != -1]
             abiertos.append(sock)

@@ -193,6 +193,8 @@ CAPTCHA_INVISIBLE = re.compile(r"recaptcha/(\w+\.)?(api|enterprise)\.js\?[^\"'\s
 
 CLAVES_SKU = ("sku", "mpn", "productID")
 ORDEN_IMPACTO = {"alto": 0, "medio": 1, "bajo": 2}
+ESQUEMA = re.compile(r"^https?://", re.I)
+ESPERA_HTTPS = 5  # segundos para conectar por https antes de probar por http; una tienda sana tarda menos de uno
 
 
 # Qué le decimos a quien maneja la tienda cuando no abrió y sabemos por qué.
@@ -287,14 +289,15 @@ def escanear(url: str, productos: list[str] | None = None, max_productos: int = 
              cliente: Cliente | None = None, avance: Aviso | None = None) -> Resultado:
     """Escanea una tienda y regresa el resultado completo. `avance` recibe cada paso real del escaneo."""
     cli = cliente or Cliente(modo_seguro=modo_seguro)
-    return _Escaneo(normalizar_url(url), cli, productos, max_productos, probar_agentes, avance).ejecutar()
+    return _Escaneo(normalizar_url(url), cli, productos, max_productos, probar_agentes, avance,
+                    sin_esquema=not ESQUEMA.match((url or "").strip())).ejecutar()
 
 
 def normalizar_url(url: str) -> str:
     url = (url or "").strip()
     if not url:
         raise EscaneoFallido("Escribe la dirección de la tienda.")
-    if not re.match(r"^https?://", url, re.I):
+    if not ESQUEMA.match(url):
         url = "https://" + url
     try:
         partes = urlsplit(url)
@@ -465,8 +468,10 @@ class _Pagina:
 
 class _Escaneo:
     def __init__(self, url: str, cli: Cliente, productos: list[str] | None,
-                 max_productos: int, probar_agentes: bool, avance: Aviso | None = None):
+                 max_productos: int, probar_agentes: bool, avance: Aviso | None = None, sin_esquema: bool = False):
         self.url = url
+        self.sin_esquema = sin_esquema      # escribieron «tienda.mx», sin https://
+        self.sin_https: str | None = None   # por qué no abrió por https, si entramos por http
         self._avance = avance
         self.cli = cli
         self.productos_dados = [normalizar_url(p) for p in (productos or [])]
@@ -500,9 +505,34 @@ class _Escaneo:
             except Exception:
                 pass
 
+    def _abrir(self) -> Respuesta:
+        """Abre la portada como un navegador: si escribieron la dirección sin https:// y así no abre, prueba por http.
+        Muchas direcciones secundarias (el .com.mx de una tienda .mx, por ejemplo) solo por http mandan a la tienda."""
+        if not self.sin_esquema or not self.url.startswith("https://"):
+            return self._pedir(self.url)
+        segura = self.cli.obtener(self.url, abrir_en=ESPERA_HTTPS)
+        if segura.estado is not None:
+            return self._pedir(self.url) if segura.estado in ESTADOS_PASAJEROS else segura
+        self._aviso("entrar", "Probando otra entrada a tu tienda", 0.04)
+        otra = self.cli.obtener("http://" + self.url.removeprefix("https://"))
+        salto = _salto_inmediato(otra)
+        if salto:  # así manda a la tienda más de un registrador de dominios
+            otra = self.cli.obtener(salto)
+        con_https = otra.url_final.startswith("https://")
+        if otra.estado is None:
+            # Si http nos llevó a otra dirección y sabemos por qué no abrió, eso dice más que el primer error.
+            return otra if con_https and otra.error in NO_ABRIO else segura
+        if not (con_https or otra.estacionada or _parece_sitio(otra)):
+            return segura  # por http tampoco hay una tienda que revisar
+        self.sin_https = segura.error
+        self.errores.append(f"{urlsplit(self.url).hostname} no abre con https ({segura.error}), y un agente de IA que "
+                            f"la pida así puede quedarse afuera. Por http sí llega a {otra.url_final}, y esa es la que "
+                            "revisamos. Pide a tu proveedor de hosting que también conteste por https.")
+        return otra
+
     def ejecutar(self) -> Resultado:
         self._aviso("entrar", "Abriendo tu tienda", 0.02)
-        self.inicio = self._pedir(self.url)
+        self.inicio = self._abrir()
         salto = _salto_inmediato(self.inicio)
         if salto and pg.mismo_sitio(salto, self.inicio.url_final):
             siguiente = self._pedir(salto)
@@ -1030,7 +1060,9 @@ class _Escaneo:
         estado = "ok" if fraccion == 1 else "falla" if fraccion == 0 else "parcial"
         consejos = []
         if not https:
-            consejos.append("Activa HTTPS en todo el sitio y redirige http → https.")
+            consejos.append(f"Tu tienda no abre con HTTPS ({self.sin_https}). Pide a tu proveedor de hosting que lo "
+                            "arregle y que mande de http a https." if self.sin_https else
+                            "Activa HTTPS en todo el sitio y redirige http → https.")
         if velocidad < 1:
             consejos.append("Apunta a menos de 2.5 s para el HTML (caché, CDN, menos redirecciones): las "
                             "respuestas lentas hacen más probable que un agente o rastreador se rinda.")
@@ -1747,6 +1779,16 @@ def _clasificar(r: Respuesta, base: Respuesta) -> str:
         normal, agente = (len(pg.texto_visible(x.texto).split()) for x in (base, r))
         return "recortada" if normal < 50 or agente < 0.3 * normal else "ok"
     return "ok"
+
+
+def _parece_sitio(r: Respuesta) -> bool:
+    """La portada de una tienda lleva a otras páginas suyas. Un aviso del hosting, una dirección sin tienda o una
+    página vacía, no. («?C=» son las ligas para ordenar un listado de archivos)."""
+    if not r.leible:
+        return False
+    propias = {u for u, _ in pg.enlaces(pg.sopa(r.texto), r.url_final)
+               if pg.mismo_sitio(u, r.url_final) and "?C=" not in u}
+    return len(propias - {r.url_final}) >= 3
 
 
 def _salto_inmediato(r: Respuesta) -> str | None:
