@@ -9,10 +9,10 @@ Todo lo demás se queda quieto y callado para que el marco sea lo único que se 
 | Token | Valor | Uso |
 |---|---|---|
 | `--bg` Alabaster | `#F7F4EC` | Fondo de todas las páginas |
-| `--ink` Carbón | `#111111` | Texto, botones, foco, barras de datos |
+| `--ink` Carbón | `#111111` | Texto, foco, barras de datos |
 | `--arena` | fondo de banda | Bandas alternas (lectura, qué revisamos, preguntas) |
 | `--carbon` | banda oscura | "Prepara tu tienda", servicios, pie |
-| `--grana` | `#9E1B1B` | Nivel 0 a 49 |
+| `--grana` | `#9E1B1B` | Nivel 0 a 49 y botones principales (`--grana2` `#7F1515` al pasar el mouse) |
 | `--cempa` | `#F4C430` | Nivel 50 a 84. Nunca como texto sobre Alabaster: va de bloque detrás de texto Carbón |
 | `--agave` | `#1E6B4B` | Nivel 85 a 100 |
 
@@ -52,7 +52,10 @@ resaltada en otro color. Los números grandes solo en el estudio (el 6 de 100).
 
 ## Piezas
 
-- Botón: Carbón con texto Alabaster, radio 10 px, se hunde a `scale(.97)` al presionar; hover solo con mouse.
+- Botón principal (escanear, ver el puntaje, pagar, agendar): Grana con texto Alabaster (7.3:1), radio 10 px, se hunde
+  a `scale(.97)` al presionar; hover solo con mouse, en Grana oscuro `#7F1515` (9.5:1). Deshabilitado: gris suave
+  `#4A463F` con texto Alabaster (8.5:1), sin opacidad. Cambio N-05 (18 dic 2026). Los correos usan el
+  mismo Grana con texto blanco (8:1).
   En bandas oscuras: `btn-claro` (Alabaster con texto Carbón).
 - Pastillas: `pild-grana` para lo que el agente no ve; `pild-neutra` (contorno) para lo que sí lee.
 - Cifras del estudio: filas apiladas (cifra a la izquierda, explicación a la derecha), nunca tarjetas en fila.
