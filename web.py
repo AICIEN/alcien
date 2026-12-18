@@ -205,6 +205,25 @@ def _sitio_jsonld() -> dict:
             "publisher": {"@id": f"{base}/#organizacion"}}
 
 
+def _estudio_jsonld() -> dict:
+    """El estudio como artículo (schema.org Article). Título y descripción son los mismos de la página (estudio.html:
+    el h1 y la meta descripción); si cambian allá, cambian aquí. Fecha de la corrida: 10 dic 2026."""
+    base, e = embudo.url_base(), ESTUDIO
+    organizacion = {"@type": "Organization", "@id": f"{base}/#organizacion", "name": cfg.marca}
+    return {
+        "@context": "https://schema.org", "@type": "Article", "@id": f"{base}/estudio#articulo",
+        "headline": f"Escaneamos {e['tiendas']} tiendas en línea grandes de México. "
+                    f"Solo {e['listas']} están listas para los agentes de IA.",
+        "description": f"Escaneamos {e['tiendas']} tiendas en línea grandes de México. Solo {e['listas']} están listas "
+                       f"para los agentes de IA. {e['firewall']['frase']} no dejó pasar a ChatGPT o Perplexity. "
+                       "Cifras, método y límites.",
+        "datePublished": "2026-12-10", "inLanguage": "es-MX", "url": f"{base}/estudio",
+        "image": f"{base}/static/compartir.png",
+        "mainEntityOfPage": {"@type": "WebPage", "@id": f"{base}/estudio"},
+        "author": organizacion, "publisher": organizacion,
+    }
+
+
 def _producto_jsonld() -> dict:
     """El reporte completo como producto (schema.org Product), con su oferta, la entrega digital y la devolución."""
     base = embudo.url_base()
@@ -348,7 +367,7 @@ def landing_corta():
 
 @app.get("/estudio")
 def estudio():
-    return render_template("estudio.html", **_comunes())
+    return render_template("estudio.html", **_comunes(), estudio_jsonld=_estudio_jsonld())
 
 
 @app.get("/estudio/")

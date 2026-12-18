@@ -10,6 +10,7 @@
           "Solo " ~ e.listas ~ " de " ~ e.tiendas ~ " tiendas en línea grandes de México están listas para los agentes de IA",
           "Estudio Al Cien, " ~ e.mes ~ ": " ~ e.firewall.frase ~ " no deja pasar a ChatGPT o Perplexity sin saberlo. Cifras, método y límites.") }}
 {% include "_cimientos.html" %}
+{% if estudio_jsonld %}<script type="application/ld+json">{{ estudio_jsonld|tojson }}</script>{% endif %}
 {% import "_estudio.html" as est %}
 {{ est.estilos() }}
 <style>
