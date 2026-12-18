@@ -1,10 +1,15 @@
 {# Formulario de escaneo en dos pasos + pantalla de espera. Lo usan la landing (/) y la página corta (/ig).
-   Necesita: error, datos, aviso. Los estilos base (--grana, .btn, .oculto…) vienen de la página que lo incluye. #}
+   Necesita: error, datos, aviso. Con campo_error (url, correo, nombre o acepto) el error sale junto a ese campo,
+   con aria-invalid y aria-describedby, y el foco va ahí (autofocus sin JavaScript); sin él, el error sale arriba. Los estilos base (--grana, .btn, .oculto…) vienen de la página que lo incluye. #}
 <style>
 .escaner{margin-top:28px;max-width:760px}
-.paso1{display:flex;gap:10px}
+.paso1{display:flex;gap:10px;align-items:flex-start}
+.campo-url{flex:1}
 .escaner input[type=text],.escaner input[type=email],.escaner input[type=tel]{width:100%;min-height:52px;padding:0 16px;border:2px solid var(--ink);border-radius:10px;background:var(--papel);color:var(--ink);font:500 16px/1.2 'Plus Jakarta Sans',system-ui,sans-serif}
-.paso1 input{flex:1;font-size:17px!important}
+.paso1 input{font-size:17px!important}
+.escaner input[aria-invalid=true]{border-color:var(--grana)}
+.error-campo{margin-top:6px;font-size:15px;font-weight:600;line-height:1.35;color:var(--grana2)}
+.error-campo[hidden]{display:none}
 .escaner input::placeholder{color:#6E6A62}
 .paso2{margin-top:18px;padding:24px;border-radius:14px;background:var(--arena)}
 .js .paso2{display:none}
@@ -48,14 +53,17 @@
 .espera p+p{margin-top:12px}
 .espera .dato{margin-top:22px;padding:14px 16px;border-radius:10px;border:1px solid #3A3631}
 .espera .dato a{color:var(--bg)}
-@media (max-width:560px){.paso1{flex-direction:column}.campos{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.paso1{flex-direction:column;align-items:stretch}.campos{grid-template-columns:minmax(0,1fr)}}
 </style>
 <form id="escanear" class="escaner{% if error %} abierto{% endif %}" action="/escanear" method="post" novalidate>
-  {% if error %}<p class="aviso-form error" role="alert">{{ error }}</p>{% endif %}
+  {%- set ce = campo_error if error else None %}
+  {%- macro err(id) %}<p class="error-campo" id="{{ id }}-error"{% if ce != id %} hidden{% endif %}>{% if ce == id %}{{ error }}{% endif %}</p>{% endmacro %}
+  {%- macro inv(id) %} aria-describedby="{{ id }}-error"{% if ce == id %} aria-invalid="true" autofocus{% endif %}{% endmacro %}
+  {%- if error and not ce %}<p class="aviso-form error" role="alert">{{ error }}</p>{% endif %}
   {% if desde %}<input type="hidden" name="desde" value="{{ desde }}">{% endif %}
   <div class="paso1">
     <label class="oculto" for="url">Dirección de tu tienda</label>
-    <input id="url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="tutienda.com.mx" value="{{ datos.url or '' }}" required>
+    <div class="campo-url"><input id="url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="tutienda.com.mx" value="{{ datos.url or '' }}" required{{ inv('url') }}>{{ err('url') }}</div>
     <button class="btn" type="submit">Escanear mi tienda gratis</button>
   </div>
   {% if porque %}<p class="porque">{{ porque }}</p>{% endif %}
@@ -63,11 +71,12 @@
     <p class="paso2-tit">Último paso: ¿a dónde te mandamos tu resultado?</p>
     <p class="paso2-dest">Vamos a escanear <b id="destino">{{ datos.url or 'tu tienda' }}</b>. <button type="button" id="cambiar">Cambiar la dirección</button></p>
     <div class="campos">
-      <div class="campo"><label for="correo">Tu correo</label><input id="correo" name="correo" type="email" autocomplete="email" placeholder="nombre@tumarca.com" value="{{ datos.correo or '' }}" required></div>
-      <div class="campo"><label for="nombre">Tu nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" value="{{ datos.nombre or '' }}" required></div>
+      <div class="campo"><label for="correo">Tu correo</label><input id="correo" name="correo" type="email" autocomplete="email" placeholder="nombre@tumarca.com" value="{{ datos.correo or '' }}" required{{ inv('correo') }}>{{ err('correo') }}</div>
+      <div class="campo"><label for="nombre">Tu nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" value="{{ datos.nombre or '' }}" required{{ inv('nombre') }}>{{ err('nombre') }}</div>
       <div class="campo"><label for="whatsapp">WhatsApp <span>(opcional, para mandarte el resultado por ahí)</span></label><input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel" value="{{ datos.whatsapp or '' }}"></div>
     </div>
-    <label class="acepto"><input id="acepto" name="acepto" type="checkbox" value="1" required><span>Acepto el <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">aviso de privacidad</a> de Al Cien{% if vendedor and vendedor.nombre %} (responsable: {{ vendedor.nombre }}){% endif %} y que me contacten sobre el resultado.</span></label>
+    <label class="acepto"><input id="acepto" name="acepto" type="checkbox" value="1" required{{ inv('acepto') }}><span>Acepto el <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">aviso de privacidad</a> de Al Cien{% if vendedor and vendedor.nombre %} (responsable: {{ vendedor.nombre }}){% endif %} y que me contacten sobre el resultado.</span></label>
+    {{ err('acepto') }}
     <button class="btn" type="submit" id="enviar">Ver mi puntaje gratis</button>
     <p class="tarda">Tarda uno o dos minutos. Si cierras la página, igual te llega a tu correo.</p>
   </div>
@@ -104,9 +113,28 @@
     aviso.className = 'aviso-form' + (tipo ? ' ' + tipo : '');
     aviso.textContent = texto;
   };
-  const error = (texto, id) => { decir(texto, 'error'); if (id) campo(id).focus(); };
+  // El error de un campo sale junto a él (aria-invalid y aria-describedby) y el foco va ahí; los demás, abajo.
+  const CAMPOS = ['url', 'correo', 'nombre', 'acepto'];
+  const limpia_campo = id => {
+    const msj = campo(id + '-error');
+    if (!msj || msj.hidden) return;
+    campo(id).removeAttribute('aria-invalid');
+    msj.textContent = '';
+    msj.hidden = true;
+  };
+  const error = (texto, id) => {
+    CAMPOS.forEach(limpia_campo);
+    const msj = id && campo(id + '-error');
+    if (!msj) { decir(texto, 'error'); return; }
+    decir('');
+    msj.textContent = texto;
+    msj.hidden = false;
+    campo(id).setAttribute('aria-invalid', 'true');
+    campo(id).focus();
+  };
+  form.addEventListener('input', e => { if (CAMPOS.includes(e.target.id)) limpia_campo(e.target.id); });
 
-  if (aviso.textContent.trim() || document.querySelector('.escaner .error')) form.classList.add('abierto');
+  if (aviso.textContent.trim() || document.querySelector('.escaner .error, .escaner [aria-invalid=true]')) form.classList.add('abierto');
 
   campo('cambiar').addEventListener('click', () => { form.classList.remove('abierto'); campo('url').focus(); campo('url').select(); });
 
@@ -130,11 +158,11 @@
     campo('espera').classList.add('activa');
     document.dispatchEvent(new CustomEvent('escaneo:espera'));  // la landing hace crecer su marco hasta aquí
   };
-  const cerrarEspera = texto => {
+  const cerrarEspera = (texto, id) => {
     campo('espera').classList.remove('activa');
     document.dispatchEvent(new CustomEvent('escaneo:cerrada'));
     campo('enviar').disabled = false;
-    if (texto) error(texto);
+    if (texto) error(texto, CAMPOS.includes(id) ? id : null);
   };
   const seguir = ruta => {
     fetch(ruta, {cache: 'no-store', credentials: 'same-origin'})
@@ -152,7 +180,7 @@
       .then(r => r.json().then(cuerpo => ({r, cuerpo})))
       .then(({r, cuerpo}) => {
         if (r.status === 202 && cuerpo.estado) { seguir(cuerpo.estado); return; }
-        cerrarEspera(cuerpo.error || 'No pudimos empezar el escaneo. Vuelve a intentarlo.');
+        cerrarEspera(cuerpo.error || 'No pudimos empezar el escaneo. Vuelve a intentarlo.', cuerpo.campo);
       })
       .catch(() => { campo('espera').classList.remove('activa'); document.dispatchEvent(new CustomEvent('escaneo:cerrada')); form.submit(); });  // sin conexión con la API: envío normal
   };
@@ -167,6 +195,7 @@
       campo('destino').textContent = limpia(url);
       form.classList.add('abierto');
       decir('');
+      limpia_campo('url');
       campo('correo').focus();
       return;
     }

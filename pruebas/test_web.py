@@ -721,7 +721,7 @@ def test_escaneo_en_segundo_plano(cliente, buzon, tiendas, monkeypatch):
     monkeypatch.setattr(bd, "actualizar_trabajo", lambda id_, **v: (anotados.append(v), original(id_, **v)))
     # Los errores llegan como JSON para mostrarlos en el formulario, sin escanear ni guardar nada
     r = cliente.post("/escanear", data={"url": tiendas[0], "nombre": "Ana", "correo": "malo"}, headers=VIVO)
-    assert r.status_code == 400 and r.get_json() == {"error": "Revisa tu correo."}
+    assert r.status_code == 400 and r.get_json() == {"error": "Revisa tu correo.", "campo": "correo"}
     assert bd.listar() == [] and buzon == []
 
     r = cliente.post("/escanear", data={"url": tiendas[0], "nombre": "Ana López", "correo": "ana@x.mx",

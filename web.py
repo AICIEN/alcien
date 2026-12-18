@@ -259,10 +259,11 @@ def _fundador() -> dict:
             "liga": https(cfg.fundador_liga)}
 
 
-def _formulario(error: str | None = None, datos: dict | None = None, codigo: int = 200):
+def _formulario(error: str | None = None, datos: dict | None = None, codigo: int = 200, campo: str | None = None):
     # Si el error viene de /ig, se queda en /ig (el formulario manda de dónde vino).
+    # Con `campo` (url, correo, nombre o acepto) el error sale junto a ese campo y el foco va ahí; sin él, arriba.
     plantilla = "landing_corta.html" if request.form.get("desde") == "ig" else None
-    contexto = dict(_comunes(), error=error, datos=datos or {},
+    contexto = dict(_comunes(), error=error, datos=datos or {}, campo_error=campo,
                     topes=dict(tienda_dia=cfg.limite_tienda_dia, tiendas_correo=cfg.tiendas_por_correo))
     if plantilla:
         return render_template(plantilla, **contexto), codigo
@@ -427,15 +428,17 @@ def medir():
     return medicion.recibir(_ip())
 
 
-def _fallo(motivo: str, mensaje: str, datos: dict, codigo: int):
+def _fallo(motivo: str, mensaje: str, datos: dict, codigo: int, campo: str | None = None):
     medicion.evento("escaneo", motivo)
-    return _formulario(mensaje, datos, codigo)
+    return _formulario(mensaje, datos, codigo, campo)
 
 
 def _problema(datos: dict) -> tuple[str, str, int] | None:
     """(motivo para la medición, mensaje para el visitante, código HTTP) si no se puede escanear; None si sí."""
-    if not datos["url"] or not datos["nombre"]:
-        return "Faltó la tienda o el nombre", "Escribe la dirección de tu tienda y tu nombre.", 400
+    if not datos["url"]:
+        return "Faltó la tienda o el nombre", "Escribe la dirección de tu tienda, por ejemplo tutienda.com.mx.", 400
+    if not datos["nombre"]:
+        return "Faltó la tienda o el nombre", "Escribe tu nombre.", 400
     if not CORREO.match(datos["correo"]):
         return "Correo con error", "Revisa tu correo.", 400
     if request.form.get("acepto") != "1":
@@ -445,6 +448,19 @@ def _problema(datos: dict) -> tuple[str, str, int] | None:
         return tope
     if not _permitido(_ip()):
         return "Límite de escaneos por hora", "Llegaste al límite de escaneos por hora. Intenta más tarde.", 429
+    return None
+
+
+def _campo_con_error(datos: dict) -> str | None:
+    """El campo que falló en _problema, para poner el error junto a él. None si el error no es de un campo (topes)."""
+    if not datos["url"]:
+        return "url"
+    if not datos["nombre"]:
+        return "nombre"
+    if not CORREO.match(datos["correo"]):
+        return "correo"
+    if request.form.get("acepto") != "1":
+        return "acepto"
     return None
 
 
@@ -488,10 +504,11 @@ def escanear_tienda():
     problema = _problema(datos)
     if problema:
         motivo, mensaje, codigo = problema
+        campo = _campo_con_error(datos)
         if vivo:
             medicion.evento("escaneo", motivo)
-            return jsonify(error=mensaje), codigo
-        return _fallo(motivo, mensaje, datos, codigo)
+            return jsonify({"error": mensaje, **({"campo": campo} if campo else {})}), codigo
+        return _fallo(motivo, mensaje, datos, codigo, campo)
     visitante = medicion.visitante()
 
     if vivo:

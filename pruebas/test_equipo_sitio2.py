@@ -115,3 +115,23 @@ def test_datos_estructurados_validos_con_todo_configurado(cliente, monkeypatch):
                      perfiles=["https://www.linkedin.com/company/prueba", "no-es-liga", ""]).items():
         monkeypatch.setattr(embudo.cfg, k, v)
     assert _valida_paginas(cliente) >= 4
+
+
+def test_error_del_formulario_junto_al_campo_sin_javascript(cliente, monkeypatch):
+    r = cliente.post("/escanear", data={"url": "tienda.mx", "nombre": "", "correo": "ana@x.mx", "acepto": "1"})
+    html = r.get_data(as_text=True)
+    assert r.status_code == 400
+    nombre = re.search(r'<input id="nombre"[^>]*>', html).group(0)
+    assert 'aria-invalid="true"' in nombre and 'aria-describedby="nombre-error"' in nombre and "autofocus" in nombre
+    assert '<p class="error-campo" id="nombre-error">Escribe tu nombre.</p>' in html
+    assert 'class="aviso-form error"' not in html  # no se repite arriba
+    correo = re.search(r'<input id="correo"[^>]*>', html).group(0)
+    assert "aria-invalid" not in correo and "autofocus" not in correo
+    # Un error que no es de un campo (un tope) sigue saliendo arriba, como aviso. Con el tope en 0 no se escanea nada.
+    monkeypatch.setattr(embudo.cfg, "limite_hora", 0)
+    r = cliente.post("/escanear", data={"url": "tienda.mx", "nombre": "Ana", "correo": "ana@x.mx", "acepto": "1"},
+                     headers={"X-Escaneo-Vivo": "1"})
+    assert r.status_code == 429 and "campo" not in r.get_json()
+    r = cliente.post("/escanear", data={"url": "tienda.mx", "nombre": "Ana", "correo": "ana@x.mx", "acepto": "1"})
+    assert r.status_code == 429 and 'class="aviso-form error" role="alert"' in r.get_data(as_text=True)
+    assert 'aria-invalid="true"' not in r.get_data(as_text=True)
