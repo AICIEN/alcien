@@ -359,15 +359,28 @@ def error_interno(_):
 
 # ---------- público ----------
 
+# Dirección de tienda que puede venir en la liga (?tienda=mitienda.com.mx), p. ej. desde un correo:
+# solo un dominio con ruta opcional, hasta 200 caracteres. Cualquier otra cosa se ignora.
+TIENDA_EN_LIGA = re.compile(r"(?:https?://)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?:/[\w./%-]*)?", re.I)
+
+
+def _tienda_de_liga() -> dict:
+    """{"url": ...} con la tienda de ?tienda= si es válida, para dejarla escrita en el formulario; {} si no."""
+    tienda = (request.args.get("tienda") or "").strip()
+    if len(tienda) > 200 or not TIENDA_EN_LIGA.fullmatch(tienda):
+        return {}
+    return {"url": tienda}
+
+
 @app.get("/")
 def inicio():
-    return _formulario()
+    return _formulario(datos=_tienda_de_liga())
 
 
 @app.get("/ig")
 def landing_corta():
     """Página corta para quien llega de un reel (liga de la bio y stickers, con UTM)."""
-    return render_template("landing_corta.html", **_comunes(), error=None, datos={})
+    return render_template("landing_corta.html", **_comunes(), error=None, datos=_tienda_de_liga())
 
 
 @app.get("/estudio")
