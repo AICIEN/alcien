@@ -6,13 +6,14 @@
 {% block descripcion %}Al Cien no usa carrito: el reporte completo ({{ precio }} MXN) se pide y se paga desde el resultado del escaneo gratis de tu tienda.{% endblock %}
 {% block cuerpo %}
 <h1>Tu carrito</h1>
-<p class="lead">Aquí no hay carrito que llenar. Al Cien vende un solo producto, el <a href="/productos/reporte-completo">reporte completo</a> de tu tienda, por {{ precio }} MXN, IVA incluido{% if precio_antes %} (precio de lanzamiento hasta el {{ precio_hasta }}; antes {{ precio_antes }}){% endif %}, y se compra así:</p>
+<p class="lead">Aquí no hay carrito que llenar. El <a href="/productos/reporte-completo">reporte completo</a> de tu tienda cuesta {{ precio }} MXN, IVA incluido{% if precio_antes %} (precio de lanzamiento hasta el {{ precio_hasta }}; antes {{ precio_antes }}){% endif %}, y se compra así:</p>
 <ol>
   <li><b>Escanea tu tienda gratis</b> en la <a href="/#escanear">página de inicio</a>: dirección de tu tienda, tu correo y tu nombre.</li>
   <li><b>Ve tu puntaje</b> del 0 al 100 en pantalla. También te llega por correo.</li>
   <li><b>Pide tu reporte completo</b> desde tu resultado y págalo en línea.</li>
   <li><b>Recíbelo por correo</b> en cuanto se confirma el pago. Si no te llega en 24 horas, te devolvemos tu pago completo (<a href="/envios-y-devoluciones">envíos y devoluciones</a>).</li>
 </ol>
+<p>Si quieres que te acompañemos a subir tu puntaje, el <a href="/tablero">Tablero guiado</a> cuesta {{ tablero_oferta.precio }} MXN, IVA incluido, y ya incluye el reporte completo. Se contrata y se paga en línea desde <a href="/tablero">su página</a>; te contactamos en un día hábil. Si lo pides dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes a tu pago, te devolvemos tu pago completo.</p>
 {% if vendedor.nombre %}
 <h2>Quién te vende</h2>
 <p style="margin-top:10px">Al Cien es un proyecto de {{ vendedor.nombre }}.{% if vendedor.domicilio %} Domicilio: {{ vendedor.domicilio }}, México.{% endif %}{% if vendedor.telefono %} Teléfono y WhatsApp: {% if vendedor.whatsapp %}<a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">{{ vendedor.telefono }}</a>{% else %}{{ vendedor.telefono }}{% endif %}.{% endif %}{% if vendedor.correo %} Correo: <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>.{% endif %}</p>

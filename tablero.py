@@ -1,4 +1,4 @@
-"""Tablero guiado: servicio acompañado de Al Cien, aparte del reporte completo. Hoy se entrega a mano.
+"""Tablero guiado: servicio acompañado de Al Cien que incluye el reporte completo. Hoy se entrega a mano.
 
 Rutas:
   /tablero               la página del servicio, con el botón de pago (va en el sitemap). Lo describe como lo que hoy
@@ -27,6 +27,7 @@ from embudo import cfg
 
 bp = Blueprint("tablero", __name__)
 NOMBRE = "Tablero guiado"
+REEMBOLSO_DIAS = 7  # decisión del dueño (18 dic 2026): reembolso total dentro de 7 días desde el pago, aunque ya empezáramos
 _ayudas: dict = {}
 
 ESQUEMA = """
@@ -66,6 +67,11 @@ def registrar(app, *, comunes) -> None:
 
 def precio_txt() -> str:
     return embudo.pesos(cfg.tablero_precio)
+
+
+def oferta() -> dict:
+    """Lo que dicen del tablero las páginas legales, /carrito y llms.txt: precio, días y días para el reembolso."""
+    return {"precio": precio_txt(), "dias": cfg.tablero_dias, "reembolso_dias": REEMBOLSO_DIAS}
 
 
 def _pagina(titulo: str, parrafos: list[str], codigo: int = 200):
@@ -133,6 +139,8 @@ def registrar_compra(sesion: dict) -> dict | None:
         for campo in ("recordatorio1_en", "recordatorio2_en"):
             embudo.bd().reclamar(lead["folio"], campo)
     avisar(compra)
+    if lead and not lead.get("pagado_en"):  # el tablero incluye el reporte completo: se libera y se manda ya
+        embudo.registrar_pago(lead["folio"], "tablero", compra["referencia"])
     return compra
 
 
@@ -168,6 +176,9 @@ def _aviso_dueno(compra: dict) -> None:
         [f"Folio: {compra['folio'] or 'sin folio (no encontramos un escaneo con ese correo)'}",
          f"Tienda: {compra['tienda'] or '—'}", f"Correo: {compra['correo'] or '—'}", f"Nombre: {compra['nombre'] or '—'}",
          f"Pagó {pesos} {compra['moneda'].upper()} con Stripe (sesión {compra['referencia']}).",
+         "El tablero incluye el reporte completo: ya se le liberó y se le manda solo." if compra["folio"] else
+         "El tablero incluye el reporte completo. Cuando escanee su tienda, márcalo como pagado en el panel y se le "
+         "manda solo.",
          "Le dijimos que lo contactamos en un día hábil. Responde este correo para escribirle directo."],
         botones, responder_a=compra["correo"] or None)
 
@@ -181,6 +192,11 @@ def _correo_cliente(compra: dict) -> None:
                       + (f" para {compra['tienda']}" if compra["tienda"] else "") + ".",
                       "Te contactamos en un día hábil para empezar. Vemos contigo tu ruta de arreglos en orden, "
                       "revisamos cada cambio que hagas y volvemos a escanear tu tienda hasta que suba tu puntaje.",
+                      "Tu reporte completo va incluido: " + ("te llega en otro correo en unos minutos."
+                                                             if compra["folio"] else
+                                                             "te lo mandamos en cuanto escaneemos tu tienda."),
+                      f"Si cambias de opinión, te devolvemos tu pago completo si lo pides dentro de los "
+                      f"{REEMBOLSO_DIAS} días siguientes a tu pago, aunque ya hayamos empezado.",
                       "Nunca te vamos a pedir contraseñas ni accesos a tu tienda."]},
         embudo._carta()]
     pie = [NOMBRE + (f" · folio {compra['folio']}" if compra["folio"] else ""),

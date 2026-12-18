@@ -1,5 +1,8 @@
 {#- Página del Tablero guiado (tablero.py). Es un servicio acompañado que hoy se entrega a mano: no prometer panel,
-    inicio de sesión ni escaneos automáticos. Precio y días salen de ESCANER_TABLERO_PRECIO y ESCANER_TABLERO_DIAS. -#}
+    inicio de sesión ni escaneos automáticos. Precio y días salen de ESCANER_TABLERO_PRECIO y ESCANER_TABLERO_DIAS.
+    Decisiones del dueño (18 de diciembre de 2026): incluye el reporte completo, y reembolso total si se pide dentro de
+    los 7 días siguientes al pago, aunque ya hayamos empezado (tablero.REEMBOLSO_DIAS). Si cambian, cámbialas también en
+    /terminos, /envios-y-devoluciones, /carrito y llms.txt. -#}
 {% extends "_simple.html" %}
 {% block ruta %}/tablero{% endblock %}
 {% block titulo %}Tablero guiado de Al Cien: te acompañamos a subir el puntaje de tu tienda{% endblock %}
@@ -31,6 +34,7 @@
 
 <h2>Qué incluye</h2>
 <ul class="incluye">
+  <li><b>Tu reporte completo, incluido</b><span>Las 18 revisiones de tu tienda por escrito, que por separado cuesta {{ precio }} MXN. Si ya escaneaste tu tienda, te llega por correo en cuanto pagas.</span></li>
   <li><b>Tu ruta de arreglos, en orden</b><span>Lo que le falta a tu tienda, primero lo que más puntos suma, con los pasos para tu plataforma.</span></li>
   <li><b>Revisamos contigo cada cambio</b><span>Cuando hagas uno, nos escribes y lo vemos juntos. Si algo no quedó, te decimos qué falta.</span></li>
   <li><b>Volvemos a escanear hasta que suba</b><span>Escaneamos tu tienda otra vez después de tus cambios, con las mismas 18 revisiones del escaneo gratis, para comprobar que tu puntaje subió.</span></li>
@@ -48,12 +52,15 @@
 <h2>Qué no incluye</h2>
 <p>No hacemos los cambios por ti y nunca te pedimos contraseñas ni accesos a tu tienda: el escáner solo lee lo que cualquier visitante ve. Tampoco incluye el costo de apps, plugins o de tu desarrollador, ni nada fuera de las 18 revisiones (SEO, anuncios, diseño).</p>
 
+<h2>Si cambias de opinión</h2>
+<p>Si lo pides dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes a tu pago, te devolvemos tu pago completo, aunque ya hayamos empezado. Escríbenos con el correo con el que pagaste. El detalle está en <a href="/envios-y-devoluciones">envíos y devoluciones</a>.</p>
+
 <h2>Lo que prometemos y lo que no</h2>
 <p>Prometemos el camino: tu ruta en orden y para tu plataforma, una persona que revisa contigo cada cambio y los escaneos para comprobarlo. No prometemos ventas, ni que ChatGPT, Gemini o Perplexity recomienden tu tienda, ni un puntaje fijo: el puntaje es una foto del momento del escaneo, no una certificación.</p>
 
 <div class="cierre">
   <h2>¿Todavía no escaneas tu tienda?</h2>
-  <p style="margin-top:10px">Empieza gratis: en uno o dos minutos ves tu puntaje del 0 al 100. Si solo quieres el diagnóstico por escrito, el <a href="/productos/reporte-completo">reporte completo</a> cuesta {{ precio }} MXN.</p>
+  <p style="margin-top:10px">Empieza gratis: en uno o dos minutos ves tu puntaje del 0 al 100. Si solo quieres el diagnóstico por escrito, sin acompañamiento, el <a href="/productos/reporte-completo">reporte completo</a> cuesta {{ precio }} MXN.</p>
   <p style="margin-top:20px"><a class="btn" href="/#escanear">Escanear mi tienda gratis</a></p>
 </div>
 {% endblock %}

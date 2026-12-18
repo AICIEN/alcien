@@ -157,7 +157,8 @@ def _comunes() -> dict:
     return dict(marca=cfg.marca, aviso=cfg.aviso, contacto=cfg.contacto, base=embudo.url_base(), estudio=ESTUDIO,
                 precio=embudo.precio_txt(), precio_antes=embudo.precio_antes_txt(), agenda=_agenda_general(),
                 fundador=_fundador(), organizacion_jsonld=_organizacion_jsonld(), sitio_jsonld=_sitio_jsonld(),
-                precio_hasta=cfg.precio_hasta, vendedor=embudo.vendedor())
+                precio_hasta=cfg.precio_hasta, vendedor=embudo.vendedor(),
+                tablero_oferta=tablero.oferta())
 
 
 def _organizacion_jsonld() -> dict:
@@ -411,7 +412,7 @@ def acerca():
     return render_template("acerca.html", **_comunes())
 
 
-# ---------- la tienda de Al Cien: su único producto, cómo se entrega y cómo se compra ----------
+# ---------- la tienda de Al Cien: sus productos, cómo se entregan y cómo se compran ----------
 
 @app.get("/productos/reporte-completo")
 def ficha_reporte():
@@ -836,7 +837,8 @@ def llms_txt():
     return _archivo(render_template(
         "llms.txt", base=embudo.url_base(), marca=cfg.marca, precio=embudo.precio_txt(), estudio=ESTUDIO,
         precio_antes=embudo.precio_antes_txt(), agenda=_agenda_general(), precio_hasta=cfg.precio_hasta,
-        vendedor=embudo.vendedor(), contacto=cfg.contacto if cfg.contacto.startswith("https://") else None))
+        vendedor=embudo.vendedor(), contacto=cfg.contacto if cfg.contacto.startswith("https://") else None,
+        tablero_oferta=tablero.oferta()))
 
 
 @app.get("/.well-known/security.txt")

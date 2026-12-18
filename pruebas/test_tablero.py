@@ -85,7 +85,9 @@ def test_webhook_distingue_reporte_y_tablero(cliente, buzon, monkeypatch):
     assert (compra["referencia"], compra["folio"], compra["centavos"]) == ("cs_t", lead["folio"], 100000)
     assert (compra["tienda"], compra["nombre"], compra["correo"]) == ("https://tienda.mx", "Ana López", "ana@x.mx")
     lead = embudo.bd().obtener(lead["folio"])
-    assert not lead["pagado_en"] and lead["recordatorio1_en"]  # el tablero no entrega el reporte ni lo recuerda
+    # El tablero incluye el reporte: queda pagado por el tablero, con su sesión, y ya no se le recuerda
+    assert lead["pagado_en"] and lead["pago_origen"] == "tablero" and lead["stripe_sesion"] == "cs_t"
+    assert lead["recordatorio1_en"]
     # El mismo evento otra vez no se anota dos veces
     webhook(cliente, monkeypatch, sesion_tablero())
     assert len(tablero.compras()) == 1
@@ -112,12 +114,12 @@ def test_regreso_de_stripe_confirma_solo_sesiones_del_tablero(cliente, buzon, mo
     r = cliente.get("/tablero/gracias?session_id=cs_test_t")
     assert "Estamos confirmando tu pago" in r.get_data(as_text=True) and tablero.compras() == []
     stripe_falso(monkeypatch, sesion_tablero("cs_test_t", metadata={"producto": "tablero"}))
-    # Una sesión del tablero no desbloquea el reporte de $199
+    # /pagado solo acepta sesiones del reporte; el tablero libera el reporte por su propio regreso
     cliente.get(f"/pagado/{q(lead)}&session_id=cs_test_t")
     assert not embudo.bd().obtener(lead["folio"])["pagado_en"]
     r = cliente.get("/tablero/gracias?session_id=cs_test_t")
     assert r.status_code == 200 and "Te contactamos en un día hábil" in r.get_data(as_text=True)
-    assert len(tablero.compras()) == 1
+    assert len(tablero.compras()) == 1 and embudo.bd().obtener(lead["folio"])["pago_origen"] == "tablero"
     assert r.headers["Cache-Control"] == "no-store" and "noindex" in r.headers["X-Robots-Tag"]
     assert cliente.get("/tablero/gracias?session_id=../../v1/charges").status_code == 200
 
@@ -127,7 +129,9 @@ def test_regreso_de_stripe_confirma_solo_sesiones_del_tablero(cliente, buzon, mo
 def test_al_pagar_el_tablero_avisa_al_duenio_y_confirma_al_cliente(cliente, buzon, monkeypatch):
     lead = nuevo_lead()
     webhook(cliente, monkeypatch, sesion_tablero())
-    aviso, confirmacion = buzon
+    aviso, confirmacion, reporte, aviso_pago = buzon  # el tablero incluye el reporte: también sale, con su aviso
+    assert reporte["para"] == "ana@x.mx" and aviso_pago["para"] == "dueno@gmail.com"
+    assert "ya se le liberó" in aviso["texto"]
     assert aviso["para"] == "dueno@gmail.com" and aviso["asunto"].startswith("Cliente de Tablero guiado: contactar hoy")
     assert aviso["responder_a"] == "ana@x.mx"
     for dato in (f"Folio: {lead['folio']}", "Tienda: https://tienda.mx", "Correo: ana@x.mx", "Nombre: Ana López"):
@@ -136,16 +140,20 @@ def test_al_pagar_el_tablero_avisa_al_duenio_y_confirma_al_cliente(cliente, buzo
     for parte in ("texto", "html"):
         assert "Te contactamos en un día hábil" in confirmacion[parte]
         assert "contraseñas ni accesos" in confirmacion[parte]
+        assert "Tu reporte completo va incluido: te llega en otro correo" in confirmacion[parte]
+        assert "dentro de los 7 días siguientes a tu pago" in confirmacion[parte]
     # Stripe repite el evento: no salen otra vez
     webhook(cliente, monkeypatch, sesion_tablero())
-    assert len(buzon) == 2
+    assert len(buzon) == 4
 
 
 def test_compra_sin_escaneo_previo_avisa_sin_folio(cliente, buzon, monkeypatch):
     webhook(cliente, monkeypatch, sesion_tablero("cs_nuevo", correo="otra@y.mx"))
     aviso, confirmacion = buzon
     assert "Folio: sin folio" in aviso["texto"] and confirmacion["para"] == "otra@y.mx"
-    assert tablero.compras()[0]["folio"] is None
+    assert "márcalo como pagado en el panel" in aviso["texto"]
+    assert "te lo mandamos en cuanto escaneemos tu tienda" in confirmacion["texto"]
+    assert tablero.compras()[0]["folio"] is None and len(buzon) == 2  # sin folio no truena y no manda reporte
 
 
 # ---------- la página /tablero ----------
@@ -155,7 +163,7 @@ def test_pagina_del_tablero(cliente, buzon, monkeypatch):
     assert r.status_code == 200 and "X-Robots-Tag" not in r.headers
     html = r.get_data(as_text=True)
     assert "$1,000 MXN" in html and "IVA incluido" in html and 'href="/tablero/pagar"' in html
-    for parte in ("Tu ruta de arreglos, en orden", "Revisamos contigo cada cambio", "Volvemos a escanear hasta que suba",
+    for parte in ("Tu reporte completo, incluido", "dentro de los 7 días siguientes a tu pago", "Tu ruta de arreglos, en orden", "Revisamos contigo cada cambio", "Volvemos a escanear hasta que suba",
                   "30 días de acompañamiento", "te contactamos en un día hábil"):
         assert parte in html, parte
     # Es un servicio que hoy se entrega a mano: nada de panel, sesión ni escaneos automáticos, y nunca contraseñas
@@ -180,3 +188,22 @@ def test_tablero_en_sitemap_y_robots(cliente, buzon):
     robots = analizar(cliente.get("/robots.txt").get_data(as_text=True))
     assert robots.permite("OAI-SearchBot", "/tablero") and not robots.permite("OAI-SearchBot", "/tablero/pagar")
     assert 'href="/tablero"' in cliente.get("/productos/reporte-completo").get_data(as_text=True)
+
+
+def test_un_cliente_que_ya_pago_su_reporte_no_lo_recibe_dos_veces(cliente, buzon, monkeypatch):
+    lead = nuevo_lead()
+    embudo.registrar_pago(lead["folio"], "stripe", "cs_r")
+    buzon.clear()
+    webhook(cliente, monkeypatch, sesion_tablero())
+    lead = embudo.bd().obtener(lead["folio"])
+    assert lead["pago_origen"] == "stripe" and lead["stripe_sesion"] == "cs_r" and len(buzon) == 2
+
+
+# ---------- textos legales: dos productos y el reembolso del tablero ----------
+
+def test_paginas_legales_hablan_de_los_dos_productos(cliente, buzon):
+    for ruta in ("/terminos", "/envios-y-devoluciones", "/carrito", "/llms.txt"):
+        texto = cliente.get(ruta).get_data(as_text=True)
+        assert "un solo producto" not in texto, ruta
+        assert "Tablero guiado" in texto and "$1,000 MXN" in texto, ruta
+        assert "7 días siguientes" in texto and "ncluye el reporte completo" in texto, ruta
