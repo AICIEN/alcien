@@ -26,7 +26,6 @@ Variables de entorno (las de correo están en correos.py, las de Stripe en pagos
   ESCANER_FUNDADOR_BIO       Una o dos líneas de experiencia.
   ESCANER_FUNDADOR_FOTO      URL https de una foto cuadrada (opcional).
   ESCANER_FUNDADOR_LIGA      LinkedIn u otra liga https (opcional).
-  ESCANER_FUNDADOR_FIRMA     Firma bajo su texto, archivo de /static (p. ej. /static/firma-david.png).
   ESCANER_DOMICILIO          Domicilio de quien vende (pie, /carrito, /terminos, aviso). Sin él no sale.
   ESCANER_CIUDAD             Ciudad y estado para el pie ("Ciudad de México").
   ESCANER_CORREO             Correo de contacto del dominio (hola@). Ponlo solo cuando ya reciba.
@@ -237,9 +236,8 @@ def _producto_jsonld() -> dict:
 
 def _fundador() -> dict:
     https = lambda liga: liga if liga.startswith("https://") else ""  # noqa: E731
-    firma = cfg.fundador_firma if re.fullmatch(r"/static/[\w.-]+\.(png|svg)", cfg.fundador_firma) else ""
     return {"nombre": cfg.fundador, "bio": cfg.fundador_bio, "foto": https(cfg.fundador_foto),
-            "liga": https(cfg.fundador_liga), "firma": firma}
+            "liga": https(cfg.fundador_liga)}
 
 
 def _formulario(error: str | None = None, datos: dict | None = None, codigo: int = 200):

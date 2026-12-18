@@ -85,7 +85,6 @@ class Config:
         self.fundador_bio = e.get("ESCANER_FUNDADOR_BIO", "").strip()    # una o dos líneas de experiencia
         self.fundador_foto = e.get("ESCANER_FUNDADOR_FOTO", "").strip()  # URL https de la foto (cuadrada)
         self.fundador_liga = e.get("ESCANER_FUNDADOR_LIGA", "").strip()  # LinkedIn u otra liga https
-        self.fundador_firma = e.get("ESCANER_FUNDADOR_FIRMA", "").strip()  # /static/firma-david.png
         self.asincrono = True                                     # en pruebas: False (manda en el mismo hilo)
         self.intervalo = 300                                      # segundos entre revisiones de recordatorios
 

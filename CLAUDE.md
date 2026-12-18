@@ -92,8 +92,8 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
      `ESCANER_PRECIO_ANTES=225` (sin la variable también sale 225: para quitar el tachado, ponla en `0`),
      `ESCANER_AGENDA_URL` (Google Calendar).
    - Quién vende: `ESCANER_FUNDADOR` y `ESCANER_RESPONSABLE` (nombre), `ESCANER_DOMICILIO`, `ESCANER_CIUDAD`,
-     `ESCANER_CORREO` (solo cuando ya recibe), `ESCANER_CORREO_FACTURAS`, `ESCANER_INSTAGRAM`, `ESCANER_FUNDADOR_BIO` y `ESCANER_FUNDADOR_FIRMA`
-     (`/static/firma-david.svg`).
+     `ESCANER_CORREO` (solo cuando ya recibe), `ESCANER_CORREO_FACTURAS`, `ESCANER_INSTAGRAM` y `ESCANER_FUNDADOR_BIO`.
+     Sin firma dibujada: David pidió quitarla (18 dic).
    - Precio tachado: solo sale con `ESCANER_PRECIO_HASTA` (fecha en que termina el precio de lanzamiento).
      Todos los precios dicen «IVA incluido».
    - Opcionales: `ESCANER_SIMULTANEOS` (escaneos a la vez por proceso, 4) y `ESCANER_CORREO_SEGURIDAD`.

@@ -317,7 +317,6 @@
 #estudio .est-dato small{color:rgba(247,244,236,.75)}
 #quien .quien{max-width:none}
 #quien .quien p+p{margin-top:12px}
-#quien .quien-firma{display:block;width:auto;height:78px;margin:18px 0 0 -4px;border-radius:0;object-fit:contain;overflow:visible}
 @media (min-width:901px){.est-num{position:sticky;top:120px}}
 @media (max-width:900px){.est-grid{grid-template-columns:minmax(0,1fr)}.est-num{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:22px}.marco-6{--b:40px;--s:5px;width:clamp(150px,40vw,200px)}.marco-6 b{font-size:clamp(110px,30vw,150px)}}
 </style>
@@ -592,7 +591,6 @@
         <p>Por eso el escaneo es gratis y el estudio es público: para que sepas cómo está tu tienda antes de gastar un peso.</p>
         {% if vendedor.correo %}<p>Si algo no cuadra con tu resultado, escríbeme a <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% if vendedor.whatsapp %} o por <a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}.</p>
         {% elif vendedor.whatsapp %}<p>Si algo no cuadra con tu resultado, escríbeme por <a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>.</p>{% endif %}
-        {% if fundador.firma %}<img class="quien-firma" src="{{ fundador.firma }}" alt="Firma de {{ vendedor.nombre }}" width="142" height="64" loading="lazy" decoding="async">{% endif %}
         {% if fundador.liga %}<p><a href="{{ fundador.liga }}" target="_blank" rel="noopener">Ver mi perfil</a></p>{% endif %}
       </div>
     </div>

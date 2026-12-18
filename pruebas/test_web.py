@@ -44,7 +44,7 @@ def buzon(tmp_path, monkeypatch):
                      agenda_url=AGENDA, url_publica="https://alcien.test", admin_clave="s3creta", asincrono=False,
                      marca="Al Cien", precio=199, precio_antes=225, precio_hasta="31 de enero de 2027",
                      limite_hora=100, limite_tienda_dia=0, tiendas_por_correo=0, sin_limite=set(), cta=None, correo_privacidad="", responsable="", fundador="", fundador_bio="",
-                     fundador_foto="", fundador_liga="", fundador_firma="", domicilio="", ciudad="", correo="", correo_facturas="",
+                     fundador_foto="", fundador_liga="", domicilio="", ciudad="", correo="", correo_facturas="",
                      instagram="", perfiles=[]).items():
         monkeypatch.setattr(c, k, v)
     monkeypatch.setattr(embudo, "_bases", {})
@@ -607,11 +607,7 @@ def test_estudio_y_pagina_corta(cliente, buzon, monkeypatch):
     assert 'id="quien"' in inicio and "<h3>Ana Pruebas</h3>" in inicio and "Diez años vendiendo en línea." in inicio
     assert "Quién está detrás" in inicio and "javascript:" not in inicio and "foto.mx" not in inicio
     assert "firma-david" not in inicio
-    monkeypatch.setattr(embudo.cfg, "fundador_firma", "https://otro.mx/firma.png")
-    assert "otro.mx" not in cliente.get("/").get_data(as_text=True)
-    monkeypatch.setattr(embudo.cfg, "fundador_firma", "/static/firma-david.svg")
-    assert 'class="quien-firma" src="/static/firma-david.svg"' in cliente.get("/").get_data(as_text=True)
-    assert cliente.get("/static/firma-david.svg").status_code == 200
+    assert "quien-firma" not in inicio and cliente.get("/static/firma-david.svg").status_code == 404
 
     # Un error en el formulario de /ig regresa a /ig, no a la landing larga
     r = cliente.post("/escanear", data={"url": "tienda.mx", "correo": "ana@x.mx", "desde": "ig"})
