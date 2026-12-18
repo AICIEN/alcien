@@ -2,7 +2,9 @@
 
 Todo vive en la misma base SQLite (tablas visitas y eventos de datos.py), sin servicios de terceros.
 
-- El navegador manda cada página vista, cada clic y cada sección que alcanza a ver (static/medir.js → POST /m).
+- El navegador manda cada página vista, cada clic y cada sección que alcanza a ver (static/medir.js → POST /m),
+  y hasta qué paso llega en el formulario de escaneo (tipo "formulario", PASOS_FORMULARIO): solo el nombre del
+  paso, nunca la tienda, el correo ni el nombre que se escriben.
 - El servidor anota los pasos del embudo que no dependen del navegador: intento de escaneo, apertura del pago
   y clic en la agenda desde un correo.
 - Los bots y agentes de IA (GPTBot, ClaudeBot, Googlebot…) casi nunca corren JavaScript: se anotan desde el
@@ -43,6 +45,11 @@ _ID = re.compile(r"^[A-Za-z0-9_-]{16,40}$")
 _FOLIO_EN_RUTA = re.compile(r"^/(resultado|pagar|pagado|reporte|agenda|baja)/([A-Fa-f0-9]{6})(?:/|$)")
 _RUTAS_DE_CORREO = re.compile(r"^/(resultado|pagar|pagado|reporte|agenda|baja)/")
 _SIN_MEDIR = ("/static/", "/salud", "/admin", "/m", "/stripe/")
+# Pasos del formulario de escaneo, en orden. Solo se aceptan estos nombres: nada de lo que la persona escribe.
+PASOS_FORMULARIO = [("vio", "Vieron el formulario"), ("tienda", "Escribieron su tienda"),
+                    ("paso2", "Pasaron al paso 2 (correo y nombre)"), ("acepto", "Aceptaron el aviso de privacidad"),
+                    ("envio", "Enviaron el formulario")]
+_PASOS = {p for p, _ in PASOS_FORMULARIO}
 
 # ---------- bots y agentes de IA ----------
 
@@ -404,7 +411,9 @@ def recibir(ip: str):
         if not isinstance(datos_, dict) or robot(ua, ip) or not _a_tiempo(ip):
             return respuesta
         tipo = datos_.get("tipo")
-        if tipo not in ("vista", "clic", "seccion"):
+        if tipo not in ("vista", "clic", "seccion", "formulario"):
+            return respuesta
+        if tipo == "formulario" and datos_.get("objetivo") not in _PASOS:
             return respuesta
         v = visitante() or secrets.token_urlsafe(16)
         bd = _bd()
@@ -416,7 +425,8 @@ def recibir(ip: str):
             bd.anotar("eventos", {
                 "fecha": _iso(ahora), "visitante": v, "sesion": _sesion_actual(bd, v, ahora), "tipo": tipo,
                 "ruta": ruta, "objetivo": _texto(datos_.get("objetivo"), 80),
-                "destino": destino_limpio(datos_.get("destino"), _propios()), "folio": _folio(ruta),
+                "destino": None if tipo == "formulario" else destino_limpio(datos_.get("destino"), _propios()),
+                "folio": _folio(ruta),
             })
         respuesta.set_cookie(COOKIE, v, max_age=DURACION_COOKIE, httponly=True, samesite="Lax",
                              secure=request.is_secure, path="/")
@@ -582,6 +592,17 @@ def resumen(bd: datos.Base, dias: int = 30) -> dict:
     embudo_ = [dict(etiqueta=e, n=n, pct=_pct(n, total) if i else "", ancho=round(100 * n / tope))
                for i, (e, n) in enumerate(embudo_)]
 
+    # El formulario de escaneo, paso por paso (visitantes distintos; el porcentaje es sobre quienes lo vieron)
+    por_paso: dict = defaultdict(set)
+    for e in eventos:
+        if e["tipo"] == "formulario":
+            por_paso[e["objetivo"]].add(e["visitante"] or e["id"])
+    vio = len(por_paso.get("vio", ()))
+    tope_f = max([len(s) for s in por_paso.values()] + [1])
+    formulario = [dict(etiqueta=et, n=len(por_paso.get(p, ())), pct=_pct(len(por_paso.get(p, ())), vio) if i else "",
+                       ancho=round(100 * len(por_paso.get(p, ())) / tope_f))
+                  for i, (p, et) in enumerate(PASOS_FORMULARIO)]
+
     # Visitantes por día (hora del centro de México)
     hoy = ahora.astimezone(MEXICO).date()
     dias_ = [hoy - timedelta(days=i) for i in range(dias - 1, -1, -1)]
@@ -689,7 +710,8 @@ def resumen(bd: datos.Base, dias: int = 30) -> dict:
     return dict(
         dias=dias, total=total, visitas=len(sesiones), paginas_vistas=len(personas), escaneos=len(nuevos),
         conversion=_pct(len(nuevos), total), pagos=len(pagos), agenda=len(agenda), vuelven=vuelven,
-        hay_datos=bool(personas or bots), embudo=embudo_, serie=serie, fuentes=fuentes, campanas=campanas,
+        hay_datos=bool(personas or bots), embudo=embudo_, formulario=formulario, hay_formulario=bool(por_paso),
+        serie=serie, fuentes=fuentes, campanas=campanas,
         paginas=paginas, clics=clics, secciones=secciones, en_inicio=len(en_inicio),
         dispositivos=reparto("dispositivo"), navegadores=reparto("navegador"), sistemas=reparto("sistema"),
         zonas=reparto("zona", zona_legible), bots=lista_bots, bots_total=len(bots),

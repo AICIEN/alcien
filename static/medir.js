@@ -1,6 +1,7 @@
 /* Al Cien · estadísticas propias del sitio (se guardan en nuestra base, sin servicios de terceros).
    Manda: cada página vista (de dónde llegó, campaña, zona horaria, ancho de pantalla), cada clic en ligas y botones,
-   y las secciones que la persona alcanza a ver. Nunca manda lo que escribes en los formularios ni los tokens de las ligas. */
+   las secciones que la persona alcanza a ver y hasta qué paso llega en el formulario de escaneo (solo el nombre del
+   paso). Nunca manda lo que escribes en los formularios ni los tokens de las ligas. */
 (function () {
   if (!window.fetch || navigator.webdriver) return;
   function enviar(datos) {
@@ -25,7 +26,25 @@
     enviar({ tipo: 'clic', objetivo: nombre.replace(/\s+/g, ' ').trim().slice(0, 80), destino: destino });
   }, true);
 
+  // Pasos del formulario de escaneo (_escaneo.html avisa con el evento formulario:paso). Uno de cada uno por página.
+  var pasos = {};
+  function paso(nombre) {
+    if (!nombre || pasos[nombre]) return;
+    pasos[nombre] = 1;
+    enviar({ tipo: 'formulario', objetivo: nombre });
+  }
+  document.addEventListener('formulario:paso', function (ev) { paso(String(ev.detail || '')); });
+
   if (!('IntersectionObserver' in window)) return;
+  var formulario = document.getElementById('escanear');
+  if (formulario && formulario.tagName === 'FORM') {
+    var verForm = new IntersectionObserver(function (entradas) {
+      if (!entradas.some(function (en) { return en.isIntersecting; })) return;
+      verForm.disconnect();
+      paso('vio');
+    }, { threshold: 0.5 });
+    verForm.observe(formulario);
+  }
   var vistas = {};
   var mirar = new IntersectionObserver(function (entradas) {
     entradas.forEach(function (en) {

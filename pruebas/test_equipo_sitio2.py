@@ -135,3 +135,37 @@ def test_error_del_formulario_junto_al_campo_sin_javascript(cliente, monkeypatch
     r = cliente.post("/escanear", data={"url": "tienda.mx", "nombre": "Ana", "correo": "ana@x.mx", "acepto": "1"})
     assert r.status_code == 429 and 'class="aviso-form error" role="alert"' in r.get_data(as_text=True)
     assert 'aria-invalid="true"' not in r.get_data(as_text=True)
+
+
+def test_embudo_del_formulario_por_paso(cliente):
+    from pruebas.test_web import ADMIN, IPHONE
+    iphone = {"User-Agent": IPHONE}
+    for objetivo in ("vio", "tienda", "paso2", "acepto", "envio", "tienda"):
+        r = cliente.post("/m", json={"tipo": "formulario", "ruta": "/", "objetivo": objetivo,
+                                     "destino": "https://otro.mx/?correo=ana@x.mx", "correo": "ana@x.mx"}, headers=iphone)
+        assert r.status_code == 204
+    # Nada que no sea el nombre de un paso: ni lo que se escribe ni pasos inventados
+    for objetivo in ("ana@x.mx", "tienda.mx", "", None):
+        cliente.post("/m", json={"tipo": "formulario", "ruta": "/", "objetivo": objetivo}, headers=iphone)
+    cliente.post("/m", json={"tipo": "formulario", "ruta": "/ig", "objetivo": "vio"}, headers={"User-Agent": "GPTBot/1.0"})
+    eventos = embudo.bd().consultar("SELECT * FROM eventos WHERE tipo = 'formulario' ORDER BY id")
+    assert [e["objetivo"] for e in eventos] == ["vio", "tienda", "paso2", "acepto", "envio", "tienda"]
+    assert all(e["destino"] is None and e["folio"] is None and e["ruta"] == "/" for e in eventos)
+    assert len({e["visitante"] for e in eventos}) == 1
+    crudo = json.dumps(eventos)
+    assert "ana@x.mx" not in crudo and "otro.mx" not in crudo
+
+    panel = cliente.get("/admin/analitica?dias=7", headers=ADMIN).get_data(as_text=True)
+    assert "El formulario, paso por paso" in panel and "Pasaron al paso 2 (correo y nombre)" in panel
+
+
+def test_el_formulario_avisa_cada_paso_sin_datos():
+    from pathlib import Path
+    raiz = Path(embudo.__file__).parent
+    medir = (raiz / "static" / "medir.js").read_text(encoding="utf-8")
+    assert "enviar({ tipo: 'formulario', objetivo: nombre })" in medir and "paso('vio')" in medir
+    forma = (raiz / "escaner_agentico" / "plantillas" / "_escaneo.html").read_text(encoding="utf-8")
+    pasos = re.findall(r"paso\('(\w+)'\)", forma)
+    assert sorted(set(pasos)) == ["acepto", "envio", "paso2", "tienda"]
+    assert "formulario:paso" in forma and "hasta qué paso del formulario" in (
+        raiz / "escaner_agentico" / "plantillas" / "privacidad.html").read_text(encoding="utf-8")

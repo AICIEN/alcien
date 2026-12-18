@@ -24,7 +24,7 @@ la encuentren, la entiendan y le compren. Este repo es la app web: landing, esc�
 - `embudo.py`: configuración, ligas, los correos del embudo y los recordatorios automáticos (hilo cada 5 min que
   arranca `gunicorn.conf.py`). Cada correo se "reclama" en la base antes de mandarse: nunca sale dos veces.
 - `datos.py`: SQLite en `/data/alcien.db` (importa el `leads.csv` viejo una vez). Reportes en `/data/reportes/`.
-- `medicion.py`: estadísticas propias (sin terceros). `static/medir.js` manda vistas, clics y secciones a `POST /m`;
+- `medicion.py`: estadísticas propias (sin terceros). `static/medir.js` manda vistas, clics, secciones y los pasos del formulario de escaneo (`PASOS_FORMULARIO`, solo el nombre del paso) a `POST /m`;
   el servidor anota bots/agentes de IA y los pasos del embudo. Tablas `visitas` y `eventos`; cookie `ac_v`, sin IP.
   Lo que llega desde la red de Meta (`RED_META`, AS32934) cuenta como bot: sus revisores de anuncios corren
   JavaScript y se hacen pasar por teléfonos (24 «visitas» falsas al activar los anuncios el 16 dic 2026).

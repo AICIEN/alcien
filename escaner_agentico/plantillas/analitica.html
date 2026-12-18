@@ -111,6 +111,13 @@
     <div class="paso"><span>{{ p.etiqueta }}</span><span class="riel"><i style="width: {{ p.ancho }}%"></i></span>
       <span class="v"><b>{{ p.n }}</b>{% if p.pct %} <span class="gris">· {{ p.pct }}</span>{% endif %}</span></div>
     {% endfor %}
+    {% if d.hay_formulario %}
+    <h3 class="sub" style="margin-top:18px">El formulario, paso por paso (sobre quienes lo vieron; solo con JavaScript)</h3>
+    {% for p in d.formulario %}
+    <div class="paso"><span>{{ p.etiqueta }}</span><span class="riel"><i style="width: {{ p.ancho }}%"></i></span>
+      <span class="v"><b>{{ p.n }}</b>{% if p.pct %} <span class="gris">· {{ p.pct }}</span>{% endif %}</span></div>
+    {% endfor %}
+    {% endif %}
     {% if d.fallidos %}<p class="nota">Escaneos que no salieron: {% for motivo, n in d.fallidos %}{{ motivo }} ({{ n }}){% if not loop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
   </section>
 

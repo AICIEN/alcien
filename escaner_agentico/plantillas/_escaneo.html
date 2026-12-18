@@ -134,6 +134,11 @@
   };
   form.addEventListener('input', e => { if (CAMPOS.includes(e.target.id)) limpia_campo(e.target.id); });
 
+  // Medición del embudo (static/medir.js): solo el nombre del paso, nunca lo que se escribe.
+  const paso = nombre => document.dispatchEvent(new CustomEvent('formulario:paso', {detail: nombre}));
+  campo('url').addEventListener('input', () => { if (campo('url').value.trim()) paso('tienda'); });
+  campo('acepto').addEventListener('change', () => { if (campo('acepto').checked) paso('acepto'); });
+
   if (aviso.textContent.trim() || document.querySelector('.escaner .error, .escaner [aria-invalid=true]')) form.classList.add('abierto');
 
   campo('cambiar').addEventListener('click', () => { form.classList.remove('abierto'); campo('url').focus(); campo('url').select(); });
@@ -214,6 +219,7 @@
       form.classList.add('abierto');
       decir('');
       limpia_campo('url');
+      paso('paso2');
       campo('correo').focus();
       return;
     }
@@ -228,6 +234,7 @@
       aviso.append('Vista previa: en la página publicada aquí empieza el escaneo de ', fuerte, '.');
       return;
     }
+    paso('envio');
     campo('enviar').disabled = true;
     abrirEspera(url, campo('correo').value.trim());
     if (window.fetch && window.FormData) { evento.preventDefault(); escanearEnVivo(); }
