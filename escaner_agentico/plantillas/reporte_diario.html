@@ -21,14 +21,14 @@
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;line-height:1.35">
       <tr>
         <td style="padding:0 0 6px"></td>
-        <td align="right" valign="bottom" style="padding:0 0 6px 8px;font-size:12px;color:{{ P.suave }}">Ayer</td>
-        <td align="right" valign="bottom" style="padding:0 0 6px 12px;font-size:12px;color:{{ P.suave }}">Desde el {{ d.inicio }}</td>
+        <td align="right" valign="bottom" style="padding:0 0 6px 8px;font-size:14px;color:{{ P.suave }}">Ayer</td>
+        <td align="right" valign="bottom" style="padding:0 0 6px 12px;font-size:14px;color:{{ P.suave }}">Desde el {{ d.inicio }}</td>
       </tr>
       {% for k in d.kpis %}
       <tr>
         <td valign="top" style="padding:8px 0;border-top:1px solid {{ P.arena }}">{{ k.etiqueta }}</td>
-        <td align="right" valign="top" style="padding:8px 0 8px 8px;border-top:1px solid {{ P.arena }};color:{{ P.suave }};white-space:nowrap">{{ k.ayer }}{% if k.ayer_extra %}<div style="font-size:11px">{{ k.ayer_extra }}</div>{% endif %}</td>
-        <td align="right" valign="top" style="padding:8px 0 8px 12px;border-top:1px solid {{ P.arena }};white-space:nowrap"><b>{{ k.acum }}</b>{% if k.acum_extra %}<div style="font-size:11px;color:{{ P.suave }}">{{ k.acum_extra }}</div>{% endif %}</td>
+        <td align="right" valign="top" style="padding:8px 0 8px 8px;border-top:1px solid {{ P.arena }};color:{{ P.suave }};white-space:nowrap">{{ k.ayer }}{% if k.ayer_extra %}<div style="font-size:14px">{{ k.ayer_extra }}</div>{% endif %}</td>
+        <td align="right" valign="top" style="padding:8px 0 8px 12px;border-top:1px solid {{ P.arena }};white-space:nowrap"><b>{{ k.acum }}</b>{% if k.acum_extra %}<div style="font-size:14px;color:{{ P.suave }}">{{ k.acum_extra }}</div>{% endif %}</td>
       </tr>
       {% endfor %}
     </table>
@@ -41,7 +41,7 @@
       <tr>
         <td style="padding:7px 0;border-top:1px solid {{ P.arena }}">{{ e.etiqueta }}</td>
         <td align="right" style="padding:7px 0 7px 8px;border-top:1px solid {{ P.arena }};font-weight:700;white-space:nowrap">{{ e.n_txt }}</td>
-        <td align="right" style="padding:7px 0 7px 12px;border-top:1px solid {{ P.arena }};font-size:12px;color:{{ P.suave }};white-space:nowrap">{% if e.pct %}{{ e.pct }} del paso anterior{% endif %}</td>
+        <td align="right" style="padding:7px 0 7px 12px;border-top:1px solid {{ P.arena }};font-size:14px;color:{{ P.suave }};white-space:nowrap">{% if e.pct %}{{ e.pct }} del paso anterior{% endif %}</td>
       </tr>
       {% endfor %}
     </table>
@@ -51,13 +51,13 @@
     <h2 style="margin:0 0 6px;font-size:17px;line-height:1.3">Ranking de anuncios</h2>
     <p style="margin:0;font-size:14px;line-height:1.5">{{ d.veredicto }}</p>
     {% for g in d.ranking %}
-    <div style="margin:16px 0 2px;font-size:13px;font-weight:700;color:{{ P.suave }}">{{ g.campana }}</div>
+    <div style="margin:16px 0 2px;font-size:14px;font-weight:700;color:{{ P.suave }}">{{ g.campana }}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;line-height:1.4">
       {% for a in g.anuncios %}
       <tr>
         <td valign="top" style="padding:8px 8px 8px 0;border-top:1px solid {{ P.arena }};width:18px;font-weight:800;color:{{ P.grana if loop.first else P.suave }}">{{ loop.index }}</td>
-        <td valign="top" style="padding:8px 0;border-top:1px solid {{ P.arena }}"><div style="font-weight:600">{{ a.corto }}</div><div style="font-size:12px;color:{{ P.suave }}">{{ a.detalle }}</div></td>
-        <td valign="top" align="right" style="padding:8px 0 8px 10px;border-top:1px solid {{ P.arena }};white-space:nowrap"><div style="font-weight:700">{{ a.resultado_txt }}</div><div style="font-size:12px;color:{{ P.suave }}">{{ a.costo_txt }}</div></td>
+        <td valign="top" style="padding:8px 0;border-top:1px solid {{ P.arena }}"><div style="font-weight:600">{{ a.corto }}</div><div style="font-size:14px;color:{{ P.suave }}">{{ a.detalle }}</div></td>
+        <td valign="top" align="right" style="padding:8px 0 8px 10px;border-top:1px solid {{ P.arena }};white-space:nowrap"><div style="font-weight:700">{{ a.resultado_txt }}</div><div style="font-size:14px;color:{{ P.suave }}">{{ a.costo_txt }}</div></td>
       </tr>
       {% endfor %}
     </table>
@@ -84,7 +84,7 @@
 
   <tr><td style="padding:24px 24px 22px">
     {% if d.tablero %}<p style="margin:0 0 16px"><a href="{{ d.tablero }}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:{{ P.grana }};color:#ffffff;font-weight:700;font-size:15px;text-decoration:none">Ver el tablero</a></p>{% endif %}
-    {% for linea in d.pie %}<p style="margin:0 0 4px;font-size:12px;line-height:1.55;color:#7a756b">{{ linea }}</p>{% endfor %}
+    {% for linea in d.pie %}<p style="margin:0 0 4px;font-size:14px;line-height:1.55;color:#7a756b">{{ linea }}</p>{% endfor %}
   </td></tr>
 
 </table>

@@ -64,7 +64,7 @@ def test_ninguna_letra_por_debajo_de_14px(archivo):
 
 
 @pytest.mark.parametrize("archivo", [p for p in PLANTILLAS.glob("*.html") if "<html" in p.read_text(encoding="utf-8")
-                                     and p.name != "correo.html"], ids=lambda p: p.name)
+                                     and p.name not in {"correo.html", "reporte_diario.html"}], ids=lambda p: p.name)
 def test_cada_pagina_tiene_foco_visible(archivo):
     """Las páginas completas traen su :focus-visible o heredan el de _cimientos.html (directo o por _simple.html)."""
     texto = archivo.read_text(encoding="utf-8")

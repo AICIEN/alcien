@@ -9,6 +9,7 @@
   :root { --tinta: #16191d; --suave: #5b6470; --linea: #e6e1d7; --fondo: #f5f2ec; --grana: #9E1B1B; --grana2: #7F1515;
           --verde: #1a7f4b; --arena: #ECE7DB; --cempa: #F2A007; }
   * { box-sizing: border-box; }
+  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 4px; }
   body { margin: 0; background: var(--fondo); color: var(--tinta);
          font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
   main { max-width: 1280px; margin: 0 auto; padding: 28px 16px 64px; }
@@ -16,13 +17,13 @@
   h1 { font-size: 22px; margin: 0 0 4px; }
   h2 { font-size: 16px; margin: 0 0 2px; }
   .sub, .nota { color: var(--suave); margin: 0 0 12px; }
-  .nota { font-size: 12px; margin: 8px 0 0; }
+  .nota { font-size:14px; margin: 8px 0 0; }
   .barra-sup { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
   .rango, .acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .rango a, .boton { font: inherit; font-weight: 600; border: 1px solid var(--tinta); background: #fff; color: var(--tinta);
                      border-radius: 8px; padding: 5px 11px; text-decoration: none; cursor: pointer; }
   .rango a.activo, .boton.principal { background: var(--tinta); color: #fff; }
-  .estado { font-size: 13px; color: var(--suave); }
+  .estado { font-size:14px; color: var(--suave); }
   .estado b.ok { color: var(--verde); } .estado b.mal { color: var(--grana); }
   .aviso { background: #fff7e6; border: 1px solid #f1d39a; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; }
   .aviso ul { margin: 6px 0 0; padding-left: 18px; }
@@ -30,26 +31,26 @@
   .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
   .kpi { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; }
   .kpi b { display: block; font-size: 26px; line-height: 1.1; letter-spacing: -.02em; }
-  .kpi span { color: var(--suave); font-size: 13px; }
+  .kpi span { color: var(--suave); font-size:14px; }
   .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
   .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
   .rejilla .tarjeta { margin-bottom: 0; }
   .tabla { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
-  th { font-size: 12px; color: var(--suave); font-weight: 600; white-space: nowrap; }
+  th { font-size:14px; color: var(--suave); font-weight: 600; white-space: nowrap; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   tr:last-child td { border-bottom: none; }
-  .gris { color: var(--suave); font-size: 12px; }
+  .gris { color: var(--suave); font-size:14px; }
   .vacio { color: var(--suave); padding: 10px 0 2px; }
   .mini { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--arena); display: block; }
   .pub { display: flex; gap: 10px; min-width: 260px; }
   .pub p { margin: 0; }
-  .chip { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: var(--arena); }
+  .chip { display: inline-block; font-size:14px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: var(--arena); }
   .chip.activo { background: var(--verde); color: #fff; }
   .chip.ig { background: #fbe3ef; } .chip.fb { background: #e3ecfb; }
   .fuerte { font-weight: 700; }
-  .copiar { font: inherit; font-size: 12px; border: 1px solid var(--linea); background: #fff; border-radius: 6px; padding: 1px 7px; cursor: pointer; }
+  .copiar { font: inherit; font-size:14px; border: 1px solid var(--linea); background: #fff; border-radius: 6px; padding: 1px 7px; cursor: pointer; }
   .paso { display: grid; grid-template-columns: 200px 1fr 120px; gap: 10px; align-items: center; padding: 5px 0; }
   .riel { background: var(--arena); border-radius: 0 4px 4px 0; height: 18px; }
   .riel i { display: block; height: 100%; background: var(--grana); border-radius: 0 4px 4px 0; min-width: 2px; }
@@ -59,9 +60,9 @@
   svg { display: block; width: 100%; min-width: 620px; height: auto; margin-top: 8px; }
   .golpe { fill: transparent; } .golpe:hover + .barra, .barra:hover { fill: var(--grana2); }
   .marcar { display: flex; gap: 6px; align-items: center; margin: 0; }
-  .marcar select { font: inherit; font-size: 12px; max-width: 280px; padding: 3px 4px; border: 1px solid var(--linea); border-radius: 6px; background: #fff; }
+  .marcar select { font: inherit; font-size:14px; max-width: 280px; padding: 3px 4px; border: 1px solid var(--linea); border-radius: 6px; background: #fff; }
   .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  code { background: var(--arena); border-radius: 6px; padding: 2px 6px; font-size: 12px; word-break: break-all; }
+  code { background: var(--arena); border-radius: 6px; padding: 2px 6px; font-size:14px; word-break: break-all; }
   @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rejilla { grid-template-columns: minmax(0, 1fr); } .paso { grid-template-columns: 130px 1fr 90px; } }
 </style>
 </head>
@@ -130,13 +131,13 @@
     <div class="desliza">
     <svg viewBox="0 0 {{ g.ancho }} {{ g.alto }}" role="img" aria-label="Gasto en anuncios por día">
       {% for y in g.rayas %}<line x1="{{ g.izq }}" x2="{{ g.ancho }}" y1="{{ y.y }}" y2="{{ y.y }}" stroke="#e6e1d7"/>
-      <text x="{{ g.izq - 6 }}" y="{{ y.y + 4 }}" text-anchor="end" font-size="11" fill="#5b6470">{{ y.valor }}</text>{% endfor %}
+      <text x="{{ g.izq - 6 }}" y="{{ y.y + 4 }}" text-anchor="end" font-size="14" fill="#5b6470">{{ y.valor }}</text>{% endfor %}
       {% for b in g.barras %}
       <g><title>{{ b.titulo }}</title>
         <rect class="golpe" x="{{ b.ranura_x }}" y="0" width="{{ b.ranura }}" height="{{ g.base }}"/>
         <rect class="barra" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.ancho }}" height="{{ b.h }}" rx="3" fill="#9E1B1B"/>
         {% if b.escaneos %}<circle cx="{{ b.centro }}" cy="{{ b.y - 9 }}" r="5" fill="#F2A007"/>{% endif %}
-        {% if b.etiqueta_x %}<text x="{{ b.centro }}" y="{{ g.base + 17 }}" text-anchor="middle" font-size="11" fill="#5b6470">{{ b.etiqueta_x }}</text>{% endif %}
+        {% if b.etiqueta_x %}<text x="{{ b.centro }}" y="{{ g.base + 17 }}" text-anchor="middle" font-size="14" fill="#5b6470">{{ b.etiqueta_x }}</text>{% endif %}
       </g>
       {% endfor %}
     </svg>
