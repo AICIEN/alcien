@@ -45,7 +45,7 @@ def buzon(tmp_path, monkeypatch):
                      marca="Al Cien", precio=199, precio_antes=225, precio_hasta="31 de enero de 2027",
                      limite_hora=100, limite_tienda_dia=0, tiendas_por_correo=0, sin_limite=set(), cta=None, correo_privacidad="", responsable="", fundador="", fundador_bio="",
                      fundador_foto="", fundador_liga="", fundador_firma="", domicilio="", ciudad="", correo="", correo_facturas="",
-                     instagram="").items():
+                     instagram="", perfiles=[]).items():
         monkeypatch.setattr(c, k, v)
     monkeypatch.setattr(embudo, "_bases", {})
     monkeypatch.setattr(web, "_escaneos", {})
@@ -1020,3 +1020,20 @@ def test_quien_vende_terminos_e_iva(cliente, buzon, monkeypatch):
     aviso = cliente.get("/privacidad").get_data(as_text=True)
     assert "David Pruebas, que opera Al Cien, con domicilio en Calle 1" in aviso and "[" not in aviso.split("<main>")[1]
     assert "20 días hábiles" in aviso and "Usos que puedes rechazar" in aviso
+
+
+def test_perfiles_oficiales_en_same_as(cliente, monkeypatch):
+    def same_as():
+        inicio = cliente.get("/").get_data(as_text=True)
+        return json.loads(inicio.split('<script type="application/ld+json">')[1].split("</script>")[0]).get("sameAs")
+
+    assert same_as() is None    # sin Instagram ni perfiles no hay sameAs
+    monkeypatch.setattr(embudo.cfg, "instagram", "https://instagram.com/alcien")
+    monkeypatch.setattr(embudo.cfg, "perfiles", embudo.Config({"ESCANER_PERFILES": (
+        " https://www.linkedin.com/company/alcien , http://g.page/alcien, https://crunchbase.com/al cien,"
+        "https://instagram.com/alcien,https://www.crunchbase.com/organization/alcien,,")}).perfiles)
+    assert same_as() == ["https://instagram.com/alcien", "https://www.linkedin.com/company/alcien",
+                         "https://www.crunchbase.com/organization/alcien"]
+    monkeypatch.setattr(embudo.cfg, "instagram", "")
+    monkeypatch.setattr(embudo.cfg, "perfiles", ["http://g.page/alcien"])
+    assert same_as() is None    # solo ligas descartadas: tampoco hay sameAs

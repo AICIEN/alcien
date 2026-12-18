@@ -32,6 +32,8 @@ Variables de entorno (las de correo están en correos.py, las de Stripe en pagos
   ESCANER_CORREO             Correo de contacto del dominio (hola@). Ponlo solo cuando ya reciba.
   ESCANER_CORREO_FACTURAS    Correo para pedir factura (si falta, se usa ESCANER_CORREO).
   ESCANER_INSTAGRAM          Liga https del perfil de Instagram (datos estructurados).
+  ESCANER_PERFILES           Otros perfiles oficiales (LinkedIn, Google Business, Crunchbase...), ligas https
+                             separadas por comas. Van con Instagram en el sameAs de los datos estructurados.
   ESCANER_PRECIO_HASTA       Fecha en que termina el precio de lanzamiento. Sin ella no sale el precio tachado.
   ESCANER_PERMITIR_LOCAL     "1" solo para pruebas: permite escanear IPs locales.
   ESCANER_INDEXNOW_LLAVE     Llave de IndexNow (8 a 128 letras, números o guiones). Con ella se sirve /<llave>.txt;
@@ -180,8 +182,11 @@ def _organizacion_jsonld() -> dict:
         if f["liga"]:
             persona["sameAs"] = [f["liga"]]
         datos["founder"] = persona
-    if v["instagram"]:
-        datos["sameAs"] = [v["instagram"]]
+    # Perfiles oficiales: ligan la marca con el dominio. Solo https, sin espacios y sin repetir.
+    perfiles = [v["instagram"]] + [p for p in cfg.perfiles if p.startswith("https://") and not re.search(r"\s", p)]
+    perfiles = list(dict.fromkeys(p for p in perfiles if p))
+    if perfiles:
+        datos["sameAs"] = perfiles
     datos["@id"] = f"{base}/#organizacion"
     # Cómo nos escriben quienes nos confunden: el logo y el dominio se leen «AI CIEN» o «aicien».
     datos["alternateName"] = ALIAS
