@@ -567,6 +567,7 @@ def _escanear_y_guardar(datos: dict, visitante: str | None, avisar=None) -> dict
         "competidor": resultados[1].url_final if len(resultados) > 1 else None,
         "puntaje_competidor": resultados[1].puntaje if len(resultados) > 1 else None,
     })
+    embudo.guardar_escaneo(lead["folio"], principal)  # el JSON completo: de aquí parte el tablero
     # El reporte completo se genera ya y se guarda; se entrega cuando el cliente lo paga.
     embudo.guardar_reporte(lead["folio"], html_reporte(
         resultados, marca=cfg.marca, contacto=embudo.liga(lead, "agenda"), cta=cfg.cta or embudo.CTA_LLAMADA_CORTO))

@@ -14,6 +14,7 @@ Recordatorios automáticos (se revisan cada 5 minutos, nunca se mandan dos veces
 from __future__ import annotations
 
 import fcntl
+import json
 import logging
 import os
 import re
@@ -26,7 +27,7 @@ from urllib.parse import quote
 import correos
 import datos
 from escaner_agentico import marca
-from escaner_agentico.reporte import CTA_LLAMADA, CTA_LLAMADA_CORTO, _color, _fondo
+from escaner_agentico.reporte import CTA_LLAMADA, CTA_LLAMADA_CORTO, _color, _fondo, a_json
 
 log = logging.getLogger("alcien")
 if not log.handlers:
@@ -199,6 +200,26 @@ def ruta_reporte(folio: str, tipo: str = "completo") -> Path:
 def guardar_reporte(folio: str, html: str, tipo: str = "completo") -> None:
     cfg.reportes.mkdir(parents=True, exist_ok=True)
     ruta_reporte(folio, tipo).write_text(html, encoding="utf-8")
+
+
+def ruta_escaneo(folio: str) -> Path:
+    return cfg.reportes / f"{folio}-escaneo.json"
+
+
+def guardar_escaneo(folio: str, resultado) -> None:
+    """El resultado completo del escaneo (las 18 revisiones con su hallazgo), para que el tablero lo lea sin volver
+    a escanear la tienda."""
+    cfg.reportes.mkdir(parents=True, exist_ok=True)
+    ruta_escaneo(folio).write_text(a_json(resultado), encoding="utf-8")
+
+
+def leer_escaneo(folio: str) -> dict | None:
+    archivo = ruta_escaneo(folio)
+    try:
+        return json.loads(archivo.read_text(encoding="utf-8")) if archivo.exists() else None
+    except ValueError:
+        log.error("el escaneo guardado del folio %s no se pudo leer", folio)
+        return None
 
 
 # ---------- correos ----------
