@@ -18,6 +18,12 @@ forwarded_allow_ips = "*"
 
 
 def post_worker_init(worker):
-    """Arranca el revisor de recordatorios (un candado en /data evita que dos procesos choquen)."""
+    """Arranca el revisor de recordatorios (un candado en /data evita que dos procesos choquen) y anota qué páginas
+    cambiaron en este despliegue, para que el lastmod del sitemap sea el día del cambio y no el de la primera visita."""
     import embudo
     embudo.iniciar_tareas()
+    try:
+        import web
+        web.fechas_de_paginas()
+    except Exception:  # nunca tumbar el arranque por esto; el sitemap lo vuelve a intentar
+        worker.log.exception("no pude anotar las fechas de las páginas")

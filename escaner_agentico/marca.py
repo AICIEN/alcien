@@ -18,7 +18,6 @@ PALETA = {
     "tinta": "#111111", "suave": "#4A463F", "grana": "#9E1B1B", "grana2": "#7F1515",
     "cempa": "#F4C430", "agave": "#1E6B4B",
 }
-FUENTES_WEB = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
 LOGO_CORREO = "/static/logo-correo.png"
 LEMA = "Tu tienda, lista para los agentes de IA"
 
@@ -38,4 +37,4 @@ def logo(alto: int = 28, tinta: str = PALETA["tinta"], acento: str = PALETA["gra
 
 
 def registrar(entorno) -> None:
-    entorno.globals.update(logo=logo, mercado=mercado.contexto(), P=PALETA, FUENTES_WEB=FUENTES_WEB, LEMA=LEMA)
+    entorno.globals.update(logo=logo, mercado=mercado.contexto(), anio_actual=mercado.anio_actual, P=PALETA, LEMA=LEMA)

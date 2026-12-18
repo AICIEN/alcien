@@ -9,6 +9,7 @@
   :root { --tinta: #16191d; --suave: #5b6470; --linea: #e6e1d7; --fondo: #f5f2ec; --grana: #9E1B1B; --grana2: #7F1515;
           --verde: #1a7f4b; --arena: #ECE7DB; }
   * { box-sizing: border-box; }
+  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 4px; }
   body { margin: 0; background: var(--fondo); color: var(--tinta);
          font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
   main { max-width: 1200px; margin: 0 auto; padding: 28px 16px 64px; }
@@ -16,7 +17,7 @@
   h1 { font-size: 22px; margin: 0 0 4px; }
   h2 { font-size: 16px; margin: 0 0 2px; }
   .sub, .nota { color: var(--suave); margin: 0 0 12px; }
-  .nota { font-size: 12px; margin: 8px 0 0; }
+  .nota { font-size: 14px; margin: 8px 0 0; }
   .barra-sup { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
   .rango { display: flex; gap: 6px; }
   .rango a, .descargas a { font-weight: 600; border: 1px solid var(--tinta); background: #fff; color: var(--tinta);
@@ -26,7 +27,7 @@
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .kpi { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; }
   .kpi b { display: block; font-size: 28px; line-height: 1.1; letter-spacing: -.02em; }
-  .kpi span { color: var(--suave); font-size: 13px; }
+  .kpi span { color: var(--suave); font-size: 14px; }
   .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
   .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .rejilla .tarjeta { margin-bottom: 0; }
@@ -34,10 +35,10 @@
   .tabla { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
-  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); font-weight: 600; }
+  th { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); font-weight: 600; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   tr:last-child td { border-bottom: none; }
-  .gris { color: var(--suave); font-size: 12px; }
+  .gris { color: var(--suave); font-size: 14px; }
   .vacio { color: var(--suave); padding: 10px 0 2px; }
   .desliza { overflow-x: auto; }
   svg { display: block; width: 100%; min-width: 620px; height: auto; margin-top: 8px; }
@@ -48,7 +49,7 @@
   .riel i { display: block; height: 100%; background: var(--grana); border-radius: 0 4px 4px 0; min-width: 2px; }
   .paso .v { text-align: right; font-variant-numeric: tabular-nums; }
   .paso .v b { font-size: 16px; }
-  .ia { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; background: var(--arena); }
+  .ia { display: inline-block; font-size: 14px; font-weight: 700; border-radius: 999px; padding: 1px 7px; background: var(--arena); }
   .ia.si { background: var(--grana); color: #fff; }
   .ok { color: var(--verde); font-weight: 700; }
   @media (max-width: 860px) { .rejilla { grid-template-columns: minmax(0, 1fr); } .paso { grid-template-columns: 130px 1fr 90px; } }
@@ -87,15 +88,15 @@
     <svg viewBox="0 0 {{ g.ancho }} {{ g.alto }}" role="img" aria-label="Visitantes por día: {% for b in g.barras %}{{ b.titulo }}{% if not loop.last %}; {% endif %}{% endfor %}">
       {% for r in g.rayas %}
       <line x1="{{ g.izq }}" x2="{{ g.ancho }}" y1="{{ '%.1f'|format(r.y) }}" y2="{{ '%.1f'|format(r.y) }}" stroke="var(--linea)" stroke-width="{{ 1.5 if loop.first else 1 }}"/>
-      <text x="{{ g.izq - 8 }}" y="{{ '%.1f'|format(r.y + 4) }}" text-anchor="end" font-size="11" fill="var(--suave)">{{ r.valor }}</text>
+      <text x="{{ g.izq - 8 }}" y="{{ '%.1f'|format(r.y + 4) }}" text-anchor="end" font-size="14" fill="var(--suave)">{{ r.valor }}</text>
       {% endfor %}
       {% for b in g.barras %}
       <g>
         <title>{{ b.titulo }}</title>
         <rect class="golpe" x="{{ '%.1f'|format(b.ranura_x) }}" y="0" width="{{ '%.1f'|format(b.ranura) }}" height="{{ g.base }}"/>
         {% if b.camino %}<path class="barra" fill="var(--grana)" d="{{ b.camino }}"/>{% endif %}
-        {% if b.valor %}<text x="{{ '%.1f'|format(b.centro) }}" y="{{ '%.1f'|format(b.y - 6) }}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--tinta)">{{ b.valor }}</text>{% endif %}
-        {% if b.etiqueta_x %}<text x="{{ '%.1f'|format(b.centro) }}" y="{{ g.base + 18 }}" text-anchor="middle" font-size="11" fill="var(--suave)">{{ b.etiqueta_x }}</text>{% endif %}
+        {% if b.valor %}<text x="{{ '%.1f'|format(b.centro) }}" y="{{ '%.1f'|format(b.y - 6) }}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--tinta)">{{ b.valor }}</text>{% endif %}
+        {% if b.etiqueta_x %}<text x="{{ '%.1f'|format(b.centro) }}" y="{{ g.base + 18 }}" text-anchor="middle" font-size="14" fill="var(--suave)">{{ b.etiqueta_x }}</text>{% endif %}
       </g>
       {% endfor %}
     </svg>

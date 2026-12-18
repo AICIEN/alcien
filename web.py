@@ -34,10 +34,13 @@ Variables de entorno (las de correo están en correos.py, las de Stripe en pagos
   ESCANER_INSTAGRAM          Liga https del perfil de Instagram (datos estructurados).
   ESCANER_PRECIO_HASTA       Fecha en que termina el precio de lanzamiento. Sin ella no sale el precio tachado.
   ESCANER_PERMITIR_LOCAL     "1" solo para pruebas: permite escanear IPs locales.
+  ESCANER_INDEXNOW_LLAVE     Llave de IndexNow (8 a 128 letras, números o guiones). Con ella se sirve /<llave>.txt;
+                             después de desplegar corre `railway run python indexnow.py` para avisarle a Bing.
 """
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import secrets
 import re
@@ -54,6 +57,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 import correos
 import embudo
+import indexnow
 import medicion
 import pagos
 import redes
@@ -74,7 +78,6 @@ PRIVACIDAD = (PLANTILLAS / "privacidad.html").read_text(encoding="utf-8")
 CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 FOLIO = re.compile(r"^[A-F0-9]{6}$")
 
-ARRANQUE = datetime.now(timezone.utc).date().isoformat()  # fecha del último despliegue, para el sitemap
 _escaneos: dict[str, list[float]] = {}
 _candado = threading.Lock()
 # Escaneos a la vez en este proceso: cada uno abre su hilo y hasta 60 peticiones; sin tope, una ráfaga tumba el sitio.
@@ -87,7 +90,7 @@ VENTANA_PANEL = 900
 _aviso_panel = {"t": 0.0}  # último correo de alerta al dueño (uno por hora como máximo)
 
 # Encabezados de seguridad para todas las respuestas. La política de contenido permite los scripts y estilos
-# escritos dentro de la página (la landing y los reportes los usan) y las letras de Google; nada más de fuera.
+# escritos dentro de la página (la landing y los reportes los usan); la letra sale de /static/fuentes. Nada de fuera.
 SEGURIDAD = {
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
@@ -96,7 +99,7 @@ SEGURIDAD = {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "Content-Security-Policy": "; ".join([
         "default-src 'self'", "script-src 'self' 'unsafe-inline'",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com",
+        "style-src 'self' 'unsafe-inline'", "font-src 'self'",
         "img-src 'self' data: https:", "media-src 'self'", "connect-src 'self'", "frame-ancestors 'none'",
         "base-uri 'self'", "object-src 'none'", "form-action 'self' https://checkout.stripe.com"]),
 }
@@ -237,7 +240,8 @@ def _fundador() -> dict:
 def _formulario(error: str | None = None, datos: dict | None = None, codigo: int = 200):
     # Si el error viene de /ig, se queda en /ig (el formulario manda de dónde vino).
     plantilla = "landing_corta.html" if request.form.get("desde") == "ig" else None
-    contexto = dict(_comunes(), error=error, datos=datos or {})
+    contexto = dict(_comunes(), error=error, datos=datos or {},
+                    topes=dict(tienda_dia=cfg.limite_tienda_dia, tiendas_correo=cfg.tiendas_por_correo))
     if plantilla:
         return render_template(plantilla, **contexto), codigo
     return render_template_string(FORMULARIO, **contexto), codigo
@@ -448,7 +452,7 @@ def _tope_de_tienda_o_correo(datos: dict) -> tuple[str, str, int] | None:
     tiendas = {_dominio(f["url"] or "") for f in filas if (f["correo"] or "").lower() == correo}
     if cfg.tiendas_por_correo and dominio not in tiendas and len(tiendas) >= cfg.tiendas_por_correo:
         return ("Tope de tiendas por correo",
-                f"Con este correo ya escaneaste {len(tiendas)} tiendas distintas este mes. Si manejas más tiendas, "
+                f"Con este correo ya escaneaste {len(tiendas)} tiendas distintas en los últimos 30 días. Si manejas más tiendas, "
                 "escríbenos y lo vemos contigo.", 429)
     return None
 
@@ -719,14 +723,48 @@ def robots_txt():
     return _archivo(render_template("robots.txt", base=embudo.url_base(), marca=cfg.marca))
 
 
+# Las páginas del sitemap. El aviso de privacidad lleva noindex y /ig apunta a / como canónica: no van aquí.
+PAGINAS = {"/": inicio, "/acerca": acerca, "/metodologia": metodologia, "/estudio": estudio,
+           "/productos/reporte-completo": ficha_reporte, "/envios-y-devoluciones": envios_y_devoluciones,
+           "/terminos": terminos}
+
+
+def _huellas() -> dict[str, str]:
+    """Huella (SHA-256) del HTML que hoy entrega cada página: cambia si cambia su plantilla, las que incluye, los
+    datos del estudio o la configuración que muestra (precio, quién vende...). Las vistas se llaman directo, sin
+    pasar por los ganchos de la app, para no anotar visitas."""
+    base = embudo.url_base() or "http://localhost"
+    huellas = {}
+    for ruta, vista in PAGINAS.items():
+        with app.test_request_context(ruta, base_url=base):
+            cuerpo = vista()
+        cuerpo = cuerpo[0] if isinstance(cuerpo, tuple) else cuerpo
+        huellas[ruta] = hashlib.sha256(cuerpo.encode("utf-8")).hexdigest()
+    return huellas
+
+
+def fechas_de_paginas() -> dict[str, str]:
+    """Fecha del último cambio real de cada página (lastmod del sitemap). En Railway no hay git y los archivos
+    llegan con la fecha del despliegue, así que la base en /data guarda la huella de cada página y el día en que
+    apareció; si un despliegue no la cambia, conserva su fecha. gunicorn.conf.py la llama al arrancar."""
+    return embudo.bd().fechas_paginas(_huellas(), datetime.now(timezone.utc).date().isoformat())
+
+
 @app.get("/sitemap.xml")
 def sitemap_xml():
     base = embudo.url_base()
-    # el aviso de privacidad lleva noindex y /ig apunta a / como canónica: no van aquí
-    urls = [{"loc": f"{base}{ruta}", "lastmod": ARRANQUE}
-            for ruta in ("/", "/acerca", "/metodologia", "/estudio", "/productos/reporte-completo",
-                          "/envios-y-devoluciones", "/terminos")]
+    fechas = fechas_de_paginas()
+    urls = [{"loc": f"{base}{ruta}", "lastmod": fechas[ruta]} for ruta in PAGINAS]
     return _archivo(render_template("sitemap.xml", urls=urls), "application/xml")
+
+
+@app.get("/<nombre>.txt")
+def llave_indexnow(nombre: str):
+    """Archivo de verificación de IndexNow: /<llave>.txt con la llave adentro. Sin ESCANER_INDEXNOW_LLAVE no existe."""
+    llave = indexnow.llave()
+    if not llave or not hmac.compare_digest(nombre.encode("utf-8"), llave.encode("utf-8")):
+        abort(404)
+    return _archivo(llave)
 
 
 @app.get("/llms.txt")

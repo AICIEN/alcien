@@ -13,6 +13,8 @@ Cómo se arma la estimación:
 
 from __future__ import annotations
 
+from datetime import date
+
 ECOMMERCE_REAL = {2024: 789.7, 2025: 941.0}                 # miles de millones de pesos, AMVO
 CRECIMIENTO = {2026: 0.17, 2027: 0.15, 2028: 0.14, 2029: 0.13, 2030: 0.12}   # supuesto de Al Cien
 PARTE_AGENTES = {2024: 0.005, 2025: 0.01, 2026: 0.025, 2027: 0.05, 2028: 0.08, 2029: 0.115, 2030: 0.15}
@@ -70,16 +72,20 @@ def serie() -> list[dict]:
     return filas
 
 
+def anio_actual() -> int:
+    """Año de hoy: la gráfica rotula «Hoy» sobre esta barra. Se calcula al dibujar para que no se quede viejo."""
+    return date.today().year
+
+
 def contexto() -> dict:
     filas = serie()
     ultimo = filas[-1]
-    redondo = int(round(ultimo["agentes"] / 10.0) * 10)
     return {
         "titulo": TITULO, "analogia": ANALOGIA, "antes_ahora": ANTES_AHORA, "cifras": CIFRAS, "serie": filas,
         "grafica_titulo": "Compras en línea en México que podrían pasar por un agente de IA",
         "grafica_subtitulo": "Miles de millones de pesos al año. Estimación de Al Cien con datos de la AMVO y Morgan Stanley.",
         "conclusion": (f"En {ultimo['anio']}, cerca de {round(ultimo['parte'] * 100)} de cada 100 pesos que se "
-                       f"gasten en línea en México podrían pasar por un agente de IA: unos ${redondo} mil "
+                       f"gasten en línea en México podrían pasar por un agente de IA: unos {ultimo['etiqueta']} mil "
                        "millones al año. Las tiendas que estén listas antes se quedan con esos clientes."),
         "metodo": METODO, "fuentes": FUENTES,
     }

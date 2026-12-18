@@ -6,7 +6,7 @@
 <title>Aviso de privacidad | Al Cien</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Al Cien"%3E%3Ctitle%3EAl Cien%3C/title%3E%3Crect width="64" height="64" rx="14.1" fill="#111111"/%3E%3Cpath d="M16.26 44.8 24.92 19.19H32.0L40.65 44.8H34.85L33.13 39.57H23.75L22.03 44.8ZM25.23 34.93H31.65L27.73 22.84H29.18Z M42.41 44.8V19.19H47.73V44.8Z" fill="#F7F4EC"/%3E%3C/svg%3E%0A">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+{% include "_letra.html" %}
 <style>
 :root{color-scheme:light;--bg:#F7F4EC;--ink:#111111;--sub:#4A463F;--linea:#D8D2C4;--grana:#9E1B1B}
 *{box-sizing:border-box}
@@ -22,6 +22,9 @@ p,li{color:var(--sub)}
 ul{padding-left:1.2em}
 .falta{background:#F6DDD8;color:#7F1515;padding:0 4px;border-radius:4px;font-weight:600}
 a{color:var(--grana)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+header a{position:relative}
+header a::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 </style>
 </head>
 <body>

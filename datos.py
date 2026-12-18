@@ -2,6 +2,7 @@
 
 Tablas: leads (un renglón por escaneo), visitas (una por página vista; también los bots) y eventos
 (clics, secciones vistas y pasos del embudo). Las visitas y los eventos los llena medicion.py.
+paginas guarda la huella de cada página pública y desde cuándo la tiene (el lastmod del sitemap).
 
 Cada escaneo es una fila con su folio y un token secreto: el token va en las ligas de los correos
 (/resultado, /pagar, /reporte, /baja) para que nadie pueda ver el reporte de otro adivinando folios.
@@ -97,6 +98,7 @@ CREATE TABLE IF NOT EXISTS reportes_diarios (dia TEXT PRIMARY KEY, mandado_en TE
 CREATE TABLE IF NOT EXISTS meta_tareas (clave TEXT PRIMARY KEY, fecha TEXT NOT NULL);
 -- Escaneos que el dueño hizo por alguien que le escribió por mensaje: de qué red y publicación vinieron.
 CREATE TABLE IF NOT EXISTS meta_atribuciones (folio TEXT PRIMARY KEY, red TEXT NOT NULL, publicacion TEXT, fecha TEXT);
+CREATE TABLE IF NOT EXISTS paginas (ruta TEXT PRIMARY KEY, huella TEXT NOT NULL, fecha TEXT NOT NULL);
 """
 COLUMNAS_VISITA = ["fecha", "visitante", "sesion", "tipo", "ruta", "folio", "fuente", "medio", "referente",
                    "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
@@ -239,6 +241,29 @@ class Base:
         with self._conexion() as c:
             r = c.execute("SELECT * FROM trabajos WHERE id = ?", (id_,)).fetchone()
             return dict(r) if r else None
+
+    # ---------- fechas de las páginas públicas (lastmod del sitemap) ----------
+
+    def fechas_paginas(self, huellas: dict[str, str], hoy: str) -> dict[str, str]:
+        """Fecha del último cambio de cada página: la guardada si su huella sigue igual; si cambió (o es nueva), hoy."""
+        fechas = {}
+        with self._conexion() as c:
+            c.execute("BEGIN IMMEDIATE")  # dos procesos de gunicorn al arrancar: uno espera al otro
+            try:
+                previas = {r["ruta"]: r for r in c.execute("SELECT ruta, huella, fecha FROM paginas")}
+                for ruta, huella in huellas.items():
+                    previa = previas.get(ruta)
+                    if previa and previa["huella"] == huella:
+                        fechas[ruta] = previa["fecha"]
+                    else:
+                        c.execute("INSERT OR REPLACE INTO paginas (ruta, huella, fecha) VALUES (?, ?, ?)",
+                                  (ruta, huella, hoy))
+                        fechas[ruta] = hoy
+                c.execute("COMMIT")
+            except BaseException:
+                c.execute("ROLLBACK")
+                raise
+        return fechas
 
     # ---------- visitas y eventos ----------
 

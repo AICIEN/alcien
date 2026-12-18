@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ titulo }} · {{ marca }}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="{{ FUENTES_WEB }}">
+{% include "_letra.html" %}
 <style>
   :root { --tinta: {{ P.tinta }}; --suave: {{ P.suave }}; --linea: {{ P.linea }}; --fondo: {{ P.fondo }}; --grana: {{ P.grana }}; --grana2: {{ P.grana2 }}; }
   * { box-sizing: border-box; }
@@ -23,6 +21,7 @@
            text-decoration: none; border: 1px solid var(--tinta); color: var(--tinta); background: #fff; font-size: 15px; cursor: pointer; }
   .boton.principal { background: var(--grana); border-color: var(--grana); color: #fff; }
   .boton.principal:hover { background: var(--grana2); }
+  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 4px; }
 </style>
 </head>
 <body>

@@ -554,7 +554,8 @@ def test_robots_sitemap_y_llms(cliente, buzon):
         "https://alcien.test/", "https://alcien.test/acerca", "https://alcien.test/metodologia",
         "https://alcien.test/estudio", "https://alcien.test/productos/reporte-completo",
         "https://alcien.test/envios-y-devoluciones", "https://alcien.test/terminos"]
-    assert all(u.find("s:lastmod", ns).text == web.ARRANQUE for u in raiz.findall("s:url", ns))
+    hoy = datetime.now(timezone.utc).date().isoformat()  # primera vez: todas las páginas son nuevas
+    assert all(u.find("s:lastmod", ns).text == hoy for u in raiz.findall("s:url", ns))
 
     r = cliente.get("/llms.txt")
     llms = r.get_data(as_text=True)
@@ -909,7 +910,7 @@ def test_encabezados_de_seguridad(cliente):
         assert e["X-Content-Type-Options"] == "nosniff", ruta
         assert e["Referrer-Policy"] == "strict-origin-when-cross-origin" and "camera=()" in e["Permissions-Policy"]
     politica = cliente.get("/").headers["Content-Security-Policy"]
-    assert "https://fonts.googleapis.com" in politica and "form-action 'self' https://checkout.stripe.com" in politica
+    assert "fonts.googleapis.com" not in politica and "form-action 'self' https://checkout.stripe.com" in politica
 
 
 def test_ligas_personales_sin_cache_ni_buscadores(cliente):

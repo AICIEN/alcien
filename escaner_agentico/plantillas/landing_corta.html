@@ -25,12 +25,12 @@
 .p1 .sub{margin-top:16px;font-size:clamp(17px,1.8vw,20px);color:var(--sub)}
 .chat{display:grid;gap:12px;margin-top:20px}
 .burbuja{max-width:88%;padding:14px 16px;border-radius:16px;font-size:16px}
-.burbuja b{display:block;font-size:13px;margin-bottom:4px}
+.burbuja b{display:block;font-size:14px;margin-bottom:4px}
 .burbuja.tu{justify-self:end;background:var(--carbon);color:var(--bg);border-bottom-right-radius:4px}
 .burbuja.tu b{color:var(--polvo)}
 .burbuja.ia{background:var(--papel);border:1px solid var(--linea);border-bottom-left-radius:4px}
 .burbuja.ia b{color:var(--sub)}
-.chat-nota{font-size:13px;color:var(--sub)}
+.chat-nota{font-size:14px;color:var(--sub)}
 .remate{margin-top:22px;font-size:clamp(20px,2.4vw,26px);font-weight:800;line-height:1.3}
 .lee{margin-top:22px;border-radius:12px;background:var(--papel);box-shadow:0 0 0 1px var(--linea);padding:18px 20px}
 .lee p.t{font-size:14px;font-weight:700;color:var(--sub);margin-bottom:6px}
@@ -54,6 +54,7 @@ h2.tit{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:22px}
 .banda-arena{background:var(--arena)}
 .pie{padding:28px max(5vw,16px) 40px;background:var(--carbon);color:var(--polvo);font-size:15px}
 .pie-in{max-width:760px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 24px}
+@media (max-width:760px){.pie-in{row-gap:0}.pie-in>a{display:inline-flex;align-items:center;min-height:44px}}
 .pie a{color:var(--bg)}
 </style>
 </head>

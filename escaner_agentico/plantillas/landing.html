@@ -30,7 +30,6 @@
 .banda-cempa{background:var(--cempa)}
 .banda-carbon{background:var(--carbon)}
 .oscura{color:var(--bg)}
-.oscura :focus-visible{outline-color:var(--bg)}
 .oscura .sec-cab p{color:rgba(247,244,236,.8)}
 .sec-cab h2,.tit2{font-size:clamp(36px,4.4vw,64px);letter-spacing:-.04em;line-height:.98}
 .porque{margin-top:14px;font-size:15px;line-height:1.45;max-width:46ch;color:var(--sub);text-wrap:pretty}
@@ -121,7 +120,7 @@
 .dpar b{text-align:right;font-weight:800}
 .demo.corre .dpar li{color:#8C877D}
 .demo.corre .dpar li.ahora,.demo.corre .dpar li.lista{color:var(--ink)}
-.dnota{margin-top:12px;font-size:13px;color:var(--sub)}
+.dnota{margin-top:12px;font-size:14px;color:var(--sub)}
 .drepite{min-height:44px;padding:0 6px;border:0;background:none;color:var(--bg);font:700 15px/1 'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
 .drepite[hidden]{display:none}
 @media (max-width:980px){.hero{min-height:0}.hero-in{grid-template-columns:minmax(0,1fr)}.demo{max-width:620px;width:100%}}
@@ -234,7 +233,7 @@
 .lectura li{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:13px 0;border-top:1px solid var(--linea);transition:opacity .3s var(--sale),filter .3s var(--sale)}
 .lectura .cl{font-weight:700}
 .lectura .vl{color:var(--sub)}
-.lectura .pild{font-size:13px;transition:opacity .3s var(--sale),filter .3s var(--sale)}
+.lectura .pild{font-size:14px;transition:opacity .3s var(--sale),filter .3s var(--sale)}
 .lectura li.en-marco .vl{color:var(--ink)}
 .marco-vivo .escena.por-leer .lectura li:not(.leido){opacity:.4}
 .marco-vivo .escena.por-leer .lectura li:not(.leido) .pild,.marco-vivo .escena.por-leer .veredicto:not(.leido){opacity:0;filter:blur(6px)}
@@ -627,6 +626,12 @@
       <details><summary>¿En qué se diferencia del SEO?</summary><p>El SEO te ayuda a salir en Google. Esto revisa si un agente puede entender tu catálogo, tus precios y tus políticas, y si puede llegar a comprar. Las dos cosas se complementan.</p></details>
       <details><summary>Mi tienda está en Shopify, ¿me sirve?</summary><p>Sí. Shopify ya trae conexiones con varios asistentes; el reporte completo te dice qué le falta a tu catálogo y a tus políticas para aprovecharlas.</p></details>
       <details><summary>¿Cuánto tarda?</summary><p>Uno o dos minutos. Si tu tienda tarda en responder, puede tardar un poco más. Si cierras la página, el resultado igual te llega a tu correo.</p></details>
+      <details><summary>¿Mi resultado es privado?</summary><p>Sí. Te llega a tu correo con una liga personal y no sale en buscadores. Solo nuestro equipo lo revisa, para poder explicártelo si lo pides. No vendemos tus datos. El detalle está en el <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">aviso de privacidad</a>.</p></details>
+{%- if topes.tienda_dia or topes.tiendas_correo %}
+      <details><summary>¿Cuántas veces puedo volver a escanear?</summary><p>{% if topes.tienda_dia %}Una misma tienda se puede escanear hasta {{ topes.tienda_dia }} {{ "vez" if topes.tienda_dia == 1 else "veces" }} en 24 horas.{% endif %}{% if topes.tiendas_correo %}{% if topes.tienda_dia %} {% endif %}Con un mismo correo puedes escanear hasta {{ topes.tiendas_correo }} {{ "tienda distinta" if topes.tiendas_correo == 1 else "tiendas distintas" }} en 30 días. Volver a escanear una tienda que ya escaneaste no cuenta como nueva. Si manejas más tiendas, escríbenos y lo vemos contigo.{% endif %}</p></details>
+{%- endif %}
+      <details><summary>¿Quién arregla lo que sale mal?</summary><p>Tú decides. El reporte completo te dice qué falla y cómo arreglarlo, en orden de impacto, para que lo haga tu equipo. Si prefieres, lo hacemos nosotros: agendamos una llamada y te damos costos y tiempos antes de empezar.</p></details>
+      <details><summary>¿Me dan factura?</summary><p>Sí, del reporte completo. Pídela {% if vendedor.correo_facturas %}a <a href="mailto:{{ vendedor.correo_facturas }}">{{ vendedor.correo_facturas }}</a> {% elif vendedor.whatsapp %}por <a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a> {% endif %}con tu folio, en el mismo mes de tu compra. Manda tu RFC, nombre o razón social, código postal fiscal, régimen fiscal y uso del CFDI.</p></details>
     </div>
   </div>
 </section>
@@ -666,9 +671,9 @@
 .pie-in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center}
 .pie svg{width:150px;height:24px;display:block}
 .pie nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-left:auto}
+@media (max-width:760px){.pie nav{row-gap:0}.pie nav a{display:inline-flex;align-items:center;min-height:44px}}
 .pie a{color:var(--bg);text-decoration:none}
 .pie a:hover{text-decoration:underline}
-.pie :focus-visible{outline-color:var(--bg)}
 .pie-copy{flex-basis:100%;font-size:14px}
 </style>
 <footer class="pie">

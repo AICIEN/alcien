@@ -1,7 +1,5 @@
 <link rel="icon" href="/static/icono.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+{% include "_letra.html" %}
 <script>document.documentElement.className = 'js';</script>
 <style>
 /* Una sola familia (Plus Jakarta Sans) y cifras tabulares; nada en monoespaciada.
@@ -22,6 +20,15 @@ img,svg,video{max-width:100%}
 .wrap{max-width:1240px;margin-inline:auto}
 .mono{font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+/* Sobre Carbón, Grana o Agave el foco se ve en Alabaster. */
+.oscura :focus-visible,.banda-carbon :focus-visible,.imp-panel :focus-visible,.pie :focus-visible,.pie-cta :focus-visible,.oscuro :focus-visible,.barra-fija :focus-visible,.espera :focus-visible{outline-color:var(--bg)}
+/* Áreas de toque de 44 px. El logo del encabezado crece con un seudoelemento, sin mover nada. */
+.nav-logo,.cab-in>a:first-child{position:relative}
+.nav-logo::before,.cab-in>a:first-child::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+@media (max-width:760px){
+  a.texto:not([hidden]),.nav a.mas{display:inline-flex;align-items:center;min-height:44px}
+  .grafica summary{padding-block:12px}
+}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:700 16px/1.1 'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .2s ease,transform .16s var(--sale)}
 .btn:active{transform:scale(.97)}
 .btn[disabled]{opacity:.6;cursor:progress}

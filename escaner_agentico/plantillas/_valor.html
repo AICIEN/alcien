@@ -5,11 +5,11 @@
 <style>
   .grafica { margin: 0; }
   .grafica figcaption b { display: block; font-size: 16px; }
-  .grafica figcaption span { display: block; color: var(--suave); font-size: 13px; margin-top: 2px; }
+  .grafica figcaption span { display: block; color: var(--suave); font-size: 14px; margin-top: 2px; }
   .grafica svg { display: block; width: 100%; height: auto; margin-top: 10px; }
   .grafica .barra:hover { fill: var(--grana2); }
   .conclusion { font-weight: 650; margin: 10px 0 8px; }
-  .grafica details { color: var(--suave); font-size: 13px; }
+  .grafica details { color: var(--suave); font-size: 14px; }
   .grafica summary { cursor: pointer; }
   .grafica details p { margin: 6px 0; }
   .barras-h { display: none; margin-top: 12px; }
@@ -28,6 +28,7 @@
 
 
 {% macro grafica(m) %}
+  {% set hoy = anio_actual() %}
   {# Barras: una serie (pesos por año), etiqueta directa solo en el dato de hoy y en el último; el resto en el tooltip.
      Debajo de cada año va el % del comercio en línea, que es la penetración. #}
   {% set W, base, alto, izq = 560, 196, 150, 74 %}
@@ -37,8 +38,8 @@
     <figcaption><b>{{ m.grafica_titulo }}</b><span>{{ m.grafica_subtitulo }}</span></figcaption>
     <svg viewBox="0 0 {{ W }} 262" role="img" aria-label="{{ m.grafica_titulo }}: {% for f in m.serie %}{{ f.anio }} {{ f.etiqueta }} mil millones ({{ f.porcentaje }}){% if not loop.last %}, {% endif %}{% endfor %}">
       <line x1="{{ izq }}" y1="{{ base }}" x2="{{ W }}" y2="{{ base }}" stroke="var(--linea)" stroke-width="1.5"/>
-      <text x="0" y="{{ base + 28 }}" font-size="13" fill="var(--suave)">Año</text>
-      <text x="0" y="{{ base + 54 }}" font-size="13" fill="var(--suave)">% del total</text>
+      <text x="0" y="{{ base + 28 }}" font-size="14" fill="var(--suave)">Año</text>
+      <text x="0" y="{{ base + 54 }}" font-size="14" fill="var(--suave)">% del total</text>
       {% for f in m.serie %}
       {% set x = izq + ranura * loop.index0 + (ranura - ancho) / 2 %}
       {% set h = [f.proporcion * alto, 3]|max %}
@@ -48,17 +49,17 @@
         <title>{{ f.anio }}: {{ f.etiqueta }} mil millones de pesos, {{ f.porcentaje }} del comercio en línea{% if f.estimado %} (estimación){% endif %}</title>
         <rect x="{{ x - 8 }}" y="{{ base - alto - 30 }}" width="{{ ancho + 16 }}" height="{{ alto + 30 }}" fill="transparent"/>
         <path class="barra" fill="var(--grana)" d="M{{ '%.1f'|format(x) }},{{ base }} V{{ '%.1f'|format(y + r) }} Q{{ '%.1f'|format(x) }},{{ '%.1f'|format(y) }} {{ '%.1f'|format(x + r) }},{{ '%.1f'|format(y) }} H{{ '%.1f'|format(x + ancho - r) }} Q{{ '%.1f'|format(x + ancho) }},{{ '%.1f'|format(y) }} {{ '%.1f'|format(x + ancho) }},{{ '%.1f'|format(y + r) }} V{{ base }} Z"/>
-        {% if f.anio == 2025 or loop.last %}
+        {% if f.anio == hoy or loop.last %}
         <text x="{{ '%.1f'|format(x + ancho / 2) }}" y="{{ '%.1f'|format(y - 8) }}" text-anchor="middle" font-size="{{ 20 if loop.last else 15 }}" font-weight="800" fill="var(--tinta)">{{ f.etiqueta }}</text>
         {% endif %}
-        <text x="{{ '%.1f'|format(x + ancho / 2) }}" y="{{ base + 28 }}" text-anchor="middle" font-size="14" font-weight="{{ 700 if f.anio == 2025 else 500 }}" fill="var(--tinta)">{{ "Hoy" if f.anio == 2025 else f.anio }}</text>
+        <text x="{{ '%.1f'|format(x + ancho / 2) }}" y="{{ base + 28 }}" text-anchor="middle" font-size="14" font-weight="{{ 700 if f.anio == hoy else 500 }}" fill="var(--tinta)">{{ "Hoy" if f.anio == hoy else f.anio }}</text>
         <text x="{{ '%.1f'|format(x + ancho / 2) }}" y="{{ base + 54 }}" text-anchor="middle" font-size="14" fill="var(--suave)">{{ f.porcentaje }}</text>
       </g>
       {% endfor %}
     </svg>
     <div class="barras-h">
       {% for f in m.serie %}
-      <div class="fila"><span class="a"{% if f.anio == 2025 %} style="font-weight:700"{% endif %}>{{ "Hoy" if f.anio == 2025 else f.anio }}</span><span class="b"><i style="width: {{ [((f.proporcion * 100)|round|int), 2]|max }}%"></i></span><span class="v"><b>{{ f.etiqueta }}</b> <span>({{ f.porcentaje }})</span></span></div>
+      <div class="fila"><span class="a"{% if f.anio == hoy %} style="font-weight:700"{% endif %}>{{ "Hoy" if f.anio == hoy else f.anio }}</span><span class="b"><i style="width: {{ [((f.proporcion * 100)|round|int), 2]|max }}%"></i></span><span class="v"><b>{{ f.etiqueta }}</b> <span>({{ f.porcentaje }})</span></span></div>
       {% endfor %}
     </div>
     <p class="conclusion">{{ m.conclusion }}</p>
@@ -126,8 +127,9 @@
 
 
 {% macro correo(m, P, completo=True) %}
+{% set hoy = anio_actual() %}
 <div style="margin-top:22px;padding-top:18px;border-top:1px solid {{ P.arena }}">
-  <div style="font:700 11px/1 Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:{{ P.grana }};margin:0 0 8px">Por qué importa</div>
+  <div style="font:700 14px/1 Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:{{ P.grana }};margin:0 0 8px">Por qué importa</div>
   <h2 style="margin:0 0 10px;font-size:18px;line-height:1.3;color:{{ P.tinta }}">{{ m.titulo }}</h2>
   {% for p in (m.analogia if completo else m.analogia[1:]) %}<p style="margin:0 0 12px;font-size:15px;line-height:1.55;color:{{ P.suave }}">{{ p }}</p>{% endfor %}
   {% if completo %}
@@ -135,7 +137,7 @@
     <tr>
       {% for c in m.antes_ahora %}
       <td width="50%" valign="top" style="padding:12px 14px;border-radius:10px;background:{{ P.tinta if loop.last else P.arena }};color:{{ '#ffffff' if loop.last else P.tinta }}">
-        <div style="font:700 11px/1.2 Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:{{ P.cempa if loop.last else P.suave }};margin-bottom:6px">{{ c.cuando }}</div>
+        <div style="font:700 14px/1.2 Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:{{ P.cempa if loop.last else P.suave }};margin-bottom:6px">{{ c.cuando }}</div>
         <div style="font-size:14px;line-height:1.45;margin-bottom:6px">{{ c.como }}</div>
         <div style="font-size:14px;line-height:1.45;font-weight:700">{{ c.gana }}</div>
       </td>
@@ -149,26 +151,26 @@
     <tr><td style="padding:8px 0;border-top:{{ '3px solid ' ~ P.grana if loop.first else '1px solid ' ~ P.arena }}">
       <span style="font-size:22px;font-weight:800;color:{{ P.tinta }}">{{ c.cifra }}</span>
       <span style="font-size:14px;color:{{ P.tinta }}"> {{ c.texto }}</span>
-      <span style="font-size:12px;color:{{ P.suave }}"> ({{ c.fuente }})</span>
+      <span style="font-size:14px;color:{{ P.suave }}"> ({{ c.fuente }})</span>
     </td></tr>
     {% endfor %}
   </table>
   {% if completo %}
   <div style="font-size:15px;font-weight:700;color:{{ P.tinta }}">{{ m.grafica_titulo }}</div>
-  <div style="font-size:12px;color:{{ P.suave }};margin:2px 0 10px">{{ m.grafica_subtitulo }}</div>
+  <div style="font-size:14px;color:{{ P.suave }};margin:2px 0 10px">{{ m.grafica_subtitulo }}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
     {% for f in m.serie %}
     <tr>
-      <td width="46" style="padding:3px 0;font:{{ 700 if f.anio == 2025 else 500 }} 13px Menlo,Consolas,monospace;color:{{ P.tinta }}">{{ "Hoy" if f.anio == 2025 else f.anio }}</td>
+      <td width="46" style="padding:3px 0;font:{{ 700 if f.anio == hoy else 500 }} 14px Menlo,Consolas,monospace;color:{{ P.tinta }}">{{ "Hoy" if f.anio == hoy else f.anio }}</td>
       <td style="padding:3px 8px 3px 0">
         <table role="presentation" width="{{ [((f.proporcion * 100)|round|int), 2]|max }}%" cellpadding="0" cellspacing="0"><tr><td height="14" bgcolor="{{ P.grana }}" style="background:{{ P.grana }};border-radius:0 4px 4px 0;font-size:0;line-height:0">&nbsp;</td></tr></table>
       </td>
-      <td width="96" align="right" style="padding:3px 0;font-size:13px;white-space:nowrap;color:{{ P.tinta }}"><b>{{ f.etiqueta }}</b> <span style="color:{{ P.suave }}">· {{ f.porcentaje }}</span></td>
+      <td width="96" align="right" style="padding:3px 0;font-size:14px;white-space:nowrap;color:{{ P.tinta }}"><b>{{ f.etiqueta }}</b> <span style="color:{{ P.suave }}">{{ f.porcentaje }}</span></td>
     </tr>
     {% endfor %}
   </table>
   <p style="margin:12px 0 6px;font-size:15px;line-height:1.5;font-weight:700;color:{{ P.tinta }}">{{ m.conclusion }}</p>
-  <p style="margin:0 0 4px;font-size:12px;line-height:1.5;color:{{ P.suave }}">{{ m.metodo }}</p>
+  <p style="margin:0 0 4px;font-size:14px;line-height:1.5;color:{{ P.suave }}">{{ m.metodo }}</p>
   {% endif %}
 </div>
 {% endmacro %}

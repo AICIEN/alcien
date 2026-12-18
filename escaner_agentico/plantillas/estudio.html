@@ -30,7 +30,7 @@
 .nota-n{color:var(--sub);font-size:15px;margin-bottom:18px}
 .barras{list-style:none;padding:0;display:grid;gap:12px}
 .barras li{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 2.6em;gap:12px;align-items:center;font-size:15px}
-.barras .n{display:block;color:var(--sub);font-size:13px}
+.barras .n{display:block;color:var(--sub);font-size:14px}
 .barras .b{height:12px;border-radius:0 4px 4px 0;background:var(--papel);box-shadow:inset 0 0 0 1px var(--linea);overflow:hidden}
 .barras .b i{display:block;height:100%;background:var(--ink);border-radius:0 4px 4px 0}
 .barras .v{font-weight:800;font-size:15px;line-height:1;text-align:right}
@@ -46,6 +46,7 @@
 .banda-arena{background:var(--arena)}
 .pie{padding:32px max(5vw,16px) 40px;background:var(--carbon);color:var(--polvo);font-size:15px;border-top:1px solid #2E2B27}
 .pie-in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 28px}
+@media (max-width:760px){.pie-in{row-gap:0}.pie-in>a{display:inline-flex;align-items:center;min-height:44px}}
 .pie a{color:var(--bg)}
 @media (max-width:900px){.dos{grid-template-columns:minmax(0,1fr)}.mejores ol{columns:1}}
 @media (max-width:620px){.hallazgos li{grid-template-columns:minmax(0,1fr)}.hallazgos b{grid-row:auto}}
