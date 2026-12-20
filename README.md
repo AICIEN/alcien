@@ -11,6 +11,12 @@ Aicien evalúa y ayuda a preparar tiendas en línea para un ecosistema donde los
 
 El escáner mide señales observables del sitio. No certifica preparación integral, no realiza compras reales y no garantiza que un asistente recomiende o utilice una tienda.
 
+## AI Commerce Insights
+
+El centro editorial vive en `/insights` y reúne cinco líneas: Fundamentos, Estrategia, Tecnología, Readiness e Investigación. Cada artículo tiene URL canónica, metadatos para compartir, datos estructurados Article y enlaces a sus fuentes. El feed RSS está disponible en `/feed.xml`; el hub y sus artículos se incorporan al sitemap y a `llms.txt`.
+
+El contenido editorial explica el ecosistema y sus límites. No presenta las señales técnicas del scanner como garantía de visibilidad, recomendaciones o ventas.
+
 ## Scanner — funcionamiento actual
 
 Evalúa señales técnicas que pueden facilitar que sistemas de IA accedan a una tienda, interpreten su catálogo y encuentren información comercial relevante. Entrega un puntaje metodológico de 0 a 100, tres prioridades y un reporte en español. No ejecuta JavaScript, no realiza compras reales y no garantiza recomendaciones ni visibilidad en asistentes.
