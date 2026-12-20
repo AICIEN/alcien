@@ -1044,6 +1044,27 @@ def admin_reporte(folio: str):
     return send_file(archivo.resolve(), mimetype="text/html", max_age=0)
 
 
+@app.get("/admin/tablero")
+def admin_tablero():
+    denegado = _admin_denegado()
+    if denegado:
+        return denegado
+    return render_template("admin_tablero.html", marca=cfg.marca, compras=tablero.compras(), estados=tablero.ESTADOS,
+                           mensaje=request.args.get("msg"))
+
+
+@app.post("/admin/tablero/<referencia>/estado")
+def admin_tablero_estado(referencia: str):
+    denegado = _admin_denegado()
+    if denegado:
+        return denegado
+    estado = request.form.get("estado", "")
+    nota = request.form.get("nota", "")
+    if not tablero.actualizar_estado(referencia, estado, nota):
+        abort(404)
+    return redirect("/admin/tablero?msg=" + quote("Seguimiento actualizado."), 303)
+
+
 @app.get("/admin/analitica")
 def analitica():
     denegado = _admin_denegado()
