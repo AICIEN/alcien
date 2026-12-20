@@ -607,8 +607,13 @@ def test_robots_sitemap_y_llms(cliente, buzon):
     raiz = ElementTree.fromstring(r.get_data())
     assert [u.find("s:loc", ns).text for u in raiz.findall("s:url", ns)] == [
         "https://alcien.test/", "https://alcien.test/acerca", "https://alcien.test/metodologia",
-        "https://alcien.test/estudio", "https://alcien.test/productos/reporte-completo",
-        "https://alcien.test/envios-y-devoluciones", "https://alcien.test/terminos", "https://alcien.test/tablero"]
+        "https://alcien.test/estudio", "https://alcien.test/insights", "https://alcien.test/productos/reporte-completo",
+        "https://alcien.test/envios-y-devoluciones", "https://alcien.test/terminos", "https://alcien.test/tablero",
+        "https://alcien.test/insights/que-es-el-comercio-agentico-y-que-cambia-para-ecommerce",
+        "https://alcien.test/insights/como-evaluar-si-tu-tienda-esta-preparada-para-agentes-de-ia",
+        "https://alcien.test/insights/ucp-mcp-y-checkout-por-que-no-son-lo-mismo",
+        "https://alcien.test/insights/como-priorizar-tu-roadmap-de-ai-commerce-sin-perseguir-hype",
+        "https://alcien.test/insights/que-nos-dice-un-estudio-tecnico-de-tiendas-y-que-no"]
     hoy = datetime.now(timezone.utc).date().isoformat()  # primera vez: todas las páginas son nuevas
     assert all(u.find("s:lastmod", ns).text == hoy for u in raiz.findall("s:url", ns))
 
