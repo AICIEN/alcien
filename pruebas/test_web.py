@@ -117,7 +117,8 @@ def test_escaneo_guarda_todo_y_manda_correos(cliente, buzon, tiendas):
         assert detalle not in gratis
     assert "Ver mi reporte completo por&nbsp;$199" in gratis and "Agenda una llamada" in gratis
     # Comparación con el estudio, WhatsApp con folio y puntaje, liga para compartir y barra fija del celular
-    assert "Promedio de 75 tiendas en línea grandes de México: <b>65</b>" in gratis
+    assert "Como referencia histórica" in gratis and "no es una comparación 1:1" in gratis
+    assert "Las listas para los agentes" not in gratis
     assert f"folio%20{lead['folio']}" in gratis and "wa.me/525500000000" in gratis
     assert "https://wa.me/?text=" in gratis and 'id="barra-fija"' in gratis
     assert 'data-seccion="pago"' in gratis and 'data-seccion="llamada"' in gratis
@@ -707,7 +708,8 @@ def test_resultado_gratis_segun_el_caso(tiendas):
     parcial = html(puntaje=40, cobertura=30)
     assert parcial.index('data-seccion="llamada"') < parcial.index('data-seccion="pago"')
     assert "La lectura automática fue incompleta" in parcial
-    assert "no podemos inferir desde aquí cómo responden otros rastreadores" in parcial
+    assert "no permite inferir cómo acceden otros rastreadores o asistentes" in parcial
+    assert "probablemente también los frena" not in parcial
     assert "javascript:" not in html_reporte_gratis([base], liga_whatsapp="javascript:alert(1)", estudio=ESTUDIO)
 
 
