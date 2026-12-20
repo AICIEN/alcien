@@ -172,7 +172,7 @@ ARTICULOS = [
             ]},
             {"h": "Lee siempre el método junto con el resultado", "p": [
                 "Para interpretar un benchmark, revisa cómo se seleccionaron las tiendas, cuándo se ejecutaron las pruebas, qué señales se midieron, qué umbrales se usaron y cuántos casos quedaron sin evaluar. La cobertura importa: una prueba que no pudo acceder a una página no debe confundirse con una confirmación de que la capacidad no existe.",
-                "En el [estudio de Aicien](/estudio) publicamos el alcance, la metodología y las limitaciones de la fotografía histórica. Los resultados son señales técnicas observadas, no una clasificación de calidad comercial."
+                "En el estudio técnico de Aicien publicamos el alcance, la metodología y las limitaciones de la fotografía histórica. Los resultados son señales técnicas observadas, no una clasificación de calidad comercial."
             ]},
             {"h": "La investigación útil se puede repetir", "p": [
                 "La siguiente medición debe conservar definiciones comparables, registrar cambios metodológicos y distinguir mejoras reales de cambios en la muestra. Publicar limitaciones no debilita un estudio: permite que otras personas entiendan qué se midió y qué queda pendiente."
