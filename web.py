@@ -217,11 +217,11 @@ def _estudio_jsonld() -> dict:
     organizacion = {"@type": "Organization", "@id": f"{base}/#organizacion", "name": cfg.marca}
     return {
         "@context": "https://schema.org", "@type": "Article", "@id": f"{base}/estudio#articulo",
-        "headline": f"Escaneamos {e['tiendas']} tiendas en línea grandes de México. "
-                    f"Solo {e['listas']} están listas para los agentes de IA.",
-        "description": f"Escaneamos {e['tiendas']} tiendas en línea grandes de México. Solo {e['listas']} están listas "
-                       f"para los agentes de IA. {e['firewall']['frase']} no dejó pasar a ChatGPT o Perplexity. "
-                       "Cifras, método y límites.",
+        "headline": f"Estudiamos {e['tiendas']} tiendas en línea grandes de México. "
+                    f"{e['listas']} alcanzaron 85/100 o más en las revisiones técnicas.",
+        "description": f"Escaneamos {e['tiendas']} tiendas en línea grandes de México. "
+                       f"{e['listas']} alcanzaron 85/100 o más en las revisiones técnicas. "
+                       "Los resultados no certifican recomendaciones ni compras de agentes. Cifras, método y límites.",
         "datePublished": "2026-12-10", "inLanguage": "es-MX", "url": f"{base}/estudio",
         "image": f"{base}/static/compartir.png",
         "mainEntityOfPage": {"@type": "WebPage", "@id": f"{base}/estudio"},

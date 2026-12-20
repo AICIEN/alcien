@@ -2,8 +2,8 @@
     test_metodologia_suma_100 avisa si las paradas ya no suman 100). -#}
 {% extends "_simple.html" %}
 {% block ruta %}/metodologia{% endblock %}
-{% block titulo %}Cómo calificamos tu tienda: las 18 revisiones de Al Cien{% endblock %}
-{% block descripcion %}Así calcula Al Cien el puntaje de 0 a 100: cuatro paradas, 18 revisiones con su peso, los cinco niveles y lo que el puntaje no mide.{% endblock %}
+{% block titulo %}Metodología de Aicien: 18 revisiones técnicas para ecommerce{% endblock %}
+{% block descripcion %}Conoce las 18 revisiones técnicas, sus pesos, la cobertura del análisis, los cinco niveles y lo que el puntaje de Aicien no mide.{% endblock %}
 {% block estilos %}
 .tabla{width:100%;max-width:820px;border-collapse:collapse;margin-top:16px;font-size:16px}
 .tabla th,.tabla td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--linea);vertical-align:top}
@@ -13,17 +13,17 @@
 {% endblock %}
 {% block cuerpo %}
 <h1>Cómo calificamos tu tienda</h1>
-<p class="lead">El puntaje de {{ marca }} va de 0 a 100 y mide qué tan fácil es para un agente de IA encontrar tu tienda, entender tu catálogo, confiar en ella y llegar a comprar. Aquí está completo cómo se calcula.</p>
+<p class="lead">El puntaje de {{ marca }} va de 0 a 100 y resume señales técnicas de acceso, lectura del catálogo, confianza e información relacionada con la compra; no mide la probabilidad de que un asistente recomiende la tienda ni confirma que un agente pueda completar una compra.</p>
 
 <h2>Cuatro paradas, 100 puntos</h2>
-<p>Revisamos tu tienda en el mismo orden en que la recorre un agente. Cada parada pesa según qué tanto decide que te recomiende.</p>
+<p>Organizamos las comprobaciones en cuatro áreas para facilitar la lectura del resultado. Los pesos reflejan la importancia asignada dentro de nuestra metodología; no son una estimación del impacto sobre las recomendaciones de cada asistente.</p>
 <table class="tabla">
-  <thead><tr><th scope="col">Parada</th><th scope="col">Qué se pregunta el agente</th><th scope="col" class="n">Puntos</th></tr></thead>
+  <thead><tr><th scope="col">Área</th><th scope="col">Qué evalúa la metodología</th><th scope="col" class="n">Puntos</th></tr></thead>
   <tbody>
-    <tr><td>Entrar</td><td>¿Me deja pasar este sitio?</td><td class="n">26</td></tr>
-    <tr><td>Entender</td><td>¿Puedo leer su catálogo sin adivinar?</td><td class="n">40</td></tr>
-    <tr><td>Confiar</td><td>¿Sé quién vende y cuáles son sus reglas?</td><td class="n">14</td></tr>
-    <tr><td>Comprar</td><td>¿Puedo llegar hasta el carrito?</td><td class="n">20</td></tr>
+    <tr><td>Entrar</td><td>Acceso HTTP, reglas para rastreadores y respuesta del servidor.</td><td class="n">26</td></tr>
+    <tr><td>Entender</td><td>Disponibilidad y estructura de la información del catálogo.</td><td class="n">40</td></tr>
+    <tr><td>Confiar</td><td>Acceso a políticas, datos comerciales y metadatos.</td><td class="n">14</td></tr>
+    <tr><td>Comprar</td><td>Señales técnicas relacionadas con el carrito y las interfaces de compra.</td><td class="n">20</td></tr>
   </tbody>
 </table>
 
@@ -34,7 +34,7 @@
     <tr class="parada"><td colspan="3">Entrar</td></tr>
     <tr><td>Tu robots.txt se puede leer</td><td>Que exista el archivo con las reglas para robots y no tenga errores.</td><td class="n">2</td></tr>
     <tr><td>Los buscadores de IA tienen permiso</td><td>Que tus reglas no cierren el paso a los robots de búsqueda de ChatGPT, Perplexity, Google y Bing.</td><td class="n">10</td></tr>
-    <tr><td>Entran los agentes que se identifican</td><td>Que tu sitio no bloquee ni ponga retos a quien entra diciendo que es ChatGPT, Perplexity o Claude.</td><td class="n">11</td></tr>
+    <tr><td>Respuestas a user-agents identificados</td><td>Que el servidor responda a solicitudes HTTP que se identifican con user-agents de OpenAI, Perplexity y Claude. No valida las IP reales ni la experiencia dentro de sus asistentes.</td><td class="n">11</td></tr>
     <tr><td>HTTPS y tiempo de respuesta</td><td>Conexión segura y que la página responda rápido.</td><td class="n">3</td></tr>
     <tr class="parada"><td colspan="3">Entender</td></tr>
     <tr><td>Mapa del sitio disponible</td><td>Un sitemap que se pueda leer y que lleve a tus productos.</td><td class="n">4</td></tr>
@@ -49,10 +49,10 @@
     <tr><td>Datos de la empresa y contacto</td><td>Quién vende y cómo contactarlo.</td><td class="n">4</td></tr>
     <tr><td>Descripción de cada ficha</td><td>Título, descripción, dirección canónica e imagen para compartir en cada ficha.</td><td class="n">3</td></tr>
     <tr class="parada"><td colspan="3">Comprar</td></tr>
-    <tr><td>Perfil de compra para agentes (UCP)</td><td>Un perfil publicado con UCP, un estándar para que un agente sepa cómo comprarte.</td><td class="n">5</td></tr>
+    <tr><td>Perfil UCP con estructura básica</td><td>Comprobamos que /.well-known/ucp publique un JSON con ucp.version (YYYY-MM-DD), ucp.services y ucp.payment_handlers. Si se incluye capabilities, debe ser un objeto. Esto no valida endpoints ni confirma que el checkout funcione.</td><td class="n">5</td></tr>
     <tr><td>Carrito legible sin JavaScript</td><td>Que la página del carrito se pueda leer.</td><td class="n">6</td></tr>
     <tr><td>Botón de compra en la página</td><td>Un botón de agregar al carrito o comprar en el HTML de la ficha.</td><td class="n">5</td></tr>
-    <tr><td>Sin CAPTCHA al comprar</td><td>Que no haya un reto de «no soy un robot» en el camino de compra.</td><td class="n">4</td></tr>
+    <tr><td>Señales de CAPTCHA en páginas revisadas</td><td>Buscamos patrones conocidos en el HTML público del inicio, fichas y carrito. No descarta retos que se carguen después con JavaScript, dependan de sesión o aparezcan en páginas que no se revisaron.</td><td class="n">4</td></tr>
   </tbody>
 </table>
 <p>Además revisamos dos cosas que no suman puntos y solo te informamos: si permites los robots que entrenan modelos de IA y si tienes un archivo llms.txt.</p>
@@ -66,15 +66,16 @@
 
 <h2>Los cinco niveles</h2>
 <table class="tabla">
-  <thead><tr><th scope="col">Nivel</th><th scope="col" class="n">Puntaje</th></tr></thead>
+  <thead><tr><th scope="col">Nivel</th><th scope="col">Qué indica</th><th scope="col" class="n">Puntaje</th></tr></thead>
   <tbody>
-    <tr><td>Al Cien Macizo</td><td class="n">85 a 100</td></tr>
-    <tr><td>Casi al Tiro</td><td class="n">70 a 84</td></tr>
-    <tr><td>A Medio Gas</td><td class="n">50 a 69</td></tr>
-    <tr><td>Con la Lengua de Fuera</td><td class="n">30 a 49</td></tr>
-    <tr><td>En las Últimas</td><td class="n">0 a 29</td></tr>
+    <tr><td>Base técnica sólida</td><td>Las comprobaciones disponibles muestran una base técnica sólida en acceso, catálogo e información comercial. El puntaje no confirma cómo responderán los asistentes ni una compra agéntica.</td><td class="n">85 a 100</td></tr>
+    <tr><td>Señales favorables</td><td>La mayoría de las señales evaluadas son favorables; quedan áreas concretas por corregir según la cobertura del análisis.</td><td class="n">70 a 84</td></tr>
+    <tr><td>Con fricción técnica</td><td>El sitio muestra señales útiles, pero varias revisiones detectan fricción o información incompleta.</td><td class="n">50 a 69</td></tr>
+    <tr><td>Barreras importantes</td><td>Varias comprobaciones detectan barreras que pueden dificultar el acceso o la interpretación del catálogo.</td><td class="n">30 a 49</td></tr>
+    <tr><td>Barreras críticas</td><td>Las comprobaciones disponibles detectan barreras técnicas importantes. Revisa también la cobertura para saber qué se pudo evaluar.</td><td class="n">0 a 29</td></tr>
   </tbody>
 </table>
+<p>Estos niveles describen el resultado de nuestra metodología técnica. No predicen recomendaciones, visibilidad en asistentes ni la posibilidad de completar una compra agéntica.</p>
 
 <h2>Lo que el puntaje no mide</h2>
 <ul>

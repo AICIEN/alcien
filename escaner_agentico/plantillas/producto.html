@@ -1,9 +1,8 @@
-{#- Ficha del único producto que vende Al Cien: el reporte completo. Precio y condiciones salen de la configuración
-    (ESCANER_PRECIO, ESCANER_PRECIO_ANTES) para que la ficha, sus datos estructurados y el embudo digan lo mismo. -#}
+{#- Ficha del reporte automatizado de autoservicio. Precio y condiciones salen de la configuración (ESCANER_PRECIO, ESCANER_PRECIO_ANTES). No es una auditoría consultiva. -#}
 {% extends "_simple.html" %}
 {% block ruta %}/productos/reporte-completo{% endblock %}
-{% block titulo %}Reporte completo de Al Cien: qué le falta a tu tienda para los agentes de IA{% endblock %}
-{% block descripcion %}Las 18 revisiones de tu tienda, qué le falta para que ChatGPT, Gemini y Perplexity la recomienden y le compren, y cómo arreglarlo en orden de impacto. {{ precio }} MXN con IVA, llega por correo.{% endblock %}
+{% block titulo %}Reporte completo de Al Cien: diagnóstico técnico para tu ecommerce{% endblock %}
+{% block descripcion %}Reporte automatizado con 18 revisiones técnicas de acceso, catálogo, confianza e información de compra, con prioridades y recomendaciones iniciales. {{ precio }} MXN con IVA, llega por correo.{% endblock %}
 {% block cabeza %}
 <script type="application/ld+json">{{ producto_jsonld|tojson }}</script>
 {% endblock %}
@@ -23,10 +22,10 @@
 {% endblock %}
 {% block cuerpo %}
 <div class="ficha-grid">
-  <figure class="ficha-img"><img src="/static/reporte-aicien.jpg" width="1180" height="1084" alt="Reporte completo real de aicien.com.mx: 94 de 100, listo para agentes, con el puntaje de cada parada: acceso de agentes 100, catálogo legible 98, confianza y políticas 100, capacidad de compra 75."><figcaption>Así se ve el reporte completo. Este es el de nuestra propia tienda, del 13 de diciembre de 2026.</figcaption></figure>
+  <figure class="ficha-img"><img src="/static/reporte-aicien.jpg" width="1180" height="1084" alt="Captura histórica del reporte real de aicien.com.mx del 13 de diciembre de 2026: 94 de 100 y puntajes por área. La etiqueta de nivel de la captura usa la nomenclatura anterior."><figcaption>Captura histórica del reporte de aicien.com.mx, del 13 de diciembre de 2026. La etiqueta de nivel corresponde a la nomenclatura anterior; hoy los niveles describen la base técnica observada.</figcaption></figure>
   <div>
     <h1>Reporte completo de Al Cien</h1>
-    <p class="lead">Lo que le falta a tu tienda para que los agentes de IA la encuentren, la entiendan y le compren, con el arreglo de cada punto en orden de impacto.</p>
+    <p class="lead">Un reporte automatizado que reúne 18 revisiones técnicas sobre acceso, catálogo, confianza e información relacionada con la compra, con prioridades y recomendaciones iniciales.</p>
     <p class="precio"><b>{{ precio }} MXN</b>{% if precio_antes %}<s>{{ precio_antes }}</s><span>precio de lanzamiento hasta el {{ precio_hasta }}</span>{% endif %}</p>
     <p class="dispo">IVA incluido. Pago único, sin suscripción.</p>
     <p class="dispo">Disponible. Entrega digital por correo.</p>
@@ -49,5 +48,5 @@
 <p>Es un producto digital: no hay envío físico ni costo de envío. Te llega a tu correo en cuanto se confirma el pago, con el reporte adjunto y una liga para verlo en línea. Si no te llega en 24 horas, te devolvemos tu pago completo. <a href="/envios-y-devoluciones">Envíos y devoluciones</a>.</p>
 
 <h2>Para quién es</h2>
-<p>Para tiendas en línea de México que quieren saber, con detalle, por qué un agente de IA las recomienda o las deja fuera. Si después quieres que lo arreglemos nosotros, agendamos una llamada y te damos costos y tiempos antes de empezar.</p>
+<p>Para tiendas en línea de México que quieren conocer qué señales técnicas de su sitio pueden dificultar el acceso o la interpretación por sistemas de IA. El reporte no mide si un asistente recomienda tu tienda ni prueba una compra real. Si necesitas una revisión consultiva, puedes solicitar Aicien Audit; si requieres implementación, Aicien Connect se cotiza como proyecto.</p>
 {% endblock %}

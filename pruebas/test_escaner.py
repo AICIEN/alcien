@@ -224,7 +224,7 @@ def test_tienda_bien_preparada(nopal):
 
 def test_tienda_mal_preparada(mega):
     assert mega.puntaje <= 30, [(r.id, r.estado, r.puntos) for r in mega.revisiones]
-    assert mega.nivel == "Invisible para agentes"
+    assert mega.nivel == "Barreras críticas"
     rev = por_id(mega)
     assert rev["A2"].estado == "falla" and "OAI-SearchBot" in rev["A2"].hallazgo
     assert rev["A3"].estado == "falla" and "403" in rev["A3"].hallazgo
@@ -233,6 +233,8 @@ def test_tienda_mal_preparada(mega):
     for id_ in ("B3", "B4", "B6", "C1", "C2", "D1", "D2", "D3"):
         assert rev[id_].estado == "falla", (id_, rev[id_].hallazgo)
     assert rev["D4"].estado == "parcial" and "reCAPTCHA" in rev["D4"].hallazgo
+    assert rev["D4"].nombre == "Señales de CAPTCHA en páginas revisadas"
+    assert "no demuestra que bloquee una compra" in rev["D4"].recomendacion
     vivos = {b.token: b.en_vivo for b in mega.bots}
     assert vivos["ChatGPT-User"] == "bloqueado" and vivos["OAI-SearchBot"] == "ok"
     assert len(mega.prioridades) == 3
@@ -374,3 +376,14 @@ def test_plataforma_solo_por_firmas_tecnicas():
     assert detectar_plataforma('<link href="/wp-content/plugins/woocommerce/a.css">', {}) == "WooCommerce"
     assert detectar_plataforma("<script>var prestashop = {};</script>", {}) == "PrestaShop"
     assert detectar_plataforma('<img src="https://cdn.shopify.com/s/files/1/a.jpg">', {}) == "Shopify"
+
+
+def test_descripciones_de_nivel_no_prometen_recomendaciones_ni_compras():
+    from escaner_agentico.escaner import NIVELES
+
+    for _, etiqueta, descripcion in NIVELES:
+        assert etiqueta
+        assert "recomendar" not in descripcion.lower()
+        assert "comprarte" not in descripcion.lower()
+    assert NIVELES[0][1] == "Base técnica sólida"
+    assert NIVELES[-1][1] == "Barreras críticas"

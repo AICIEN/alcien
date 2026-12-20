@@ -5,8 +5,8 @@
     /terminos, /envios-y-devoluciones, /carrito y llms.txt. -#}
 {% extends "_simple.html" %}
 {% block ruta %}/tablero{% endblock %}
-{% block titulo %}Tablero guiado de Al Cien: te acompañamos a subir el puntaje de tu tienda{% endblock %}
-{% block descripcion %}Servicio acompañado: tu ruta de arreglos en orden, revisamos contigo cada cambio y volvemos a escanear tu tienda hasta que suba su puntaje. {{ tablero_precio }} MXN con IVA, {{ dias }} días.{% endblock %}
+{% block titulo %}Tablero guiado de Al Cien: mejora las señales técnicas de tu tienda{% endblock %}
+{% block descripcion %}Acompañamiento humano para priorizar y revisar mejoras técnicas en tu tienda, con nuevos escaneos para medir los cambios. {{ tablero_precio }} MXN con IVA, {{ dias }} días.{% endblock %}
 {% block cabeza %}
 <script type="application/ld+json">{{ servicio_jsonld|tojson }}</script>
 {% endblock %}
@@ -25,7 +25,7 @@
 {% endblock %}
 {% block cuerpo %}
 <h1>Tablero guiado</h1>
-<p class="lead">Te acompañamos a subir el puntaje de tu tienda para los agentes de IA. Es un servicio con una persona de Al Cien: te damos tu ruta de arreglos en orden, revisamos contigo cada cambio y volvemos a escanear tu tienda hasta que suba.</p>
+<p class="lead">Te acompañamos a mejorar las señales técnicas que revisa Aicien. Una persona de Al Cien te ayuda a ordenar la ruta de correcciones, revisar lo que tu equipo implemente y volver a escanear para medir la evolución del resultado técnico.</p>
 <p class="precio"><b>{{ tablero_precio }} MXN</b><span>IVA incluido. Pago único, sin suscripción.</span></p>
 <div class="comprar">
   <a class="btn" href="/tablero/pagar" data-medir="pago-tablero">Contratar el Tablero guiado</a>
@@ -37,7 +37,7 @@
   <li><b>Tu reporte completo, incluido</b><span>Las 18 revisiones de tu tienda por escrito, que por separado cuesta {{ precio }} MXN. Si ya escaneaste tu tienda, te llega por correo en cuanto pagas.</span></li>
   <li><b>Tu ruta de arreglos, en orden</b><span>Lo que le falta a tu tienda, primero lo que más puntos suma, con los pasos para tu plataforma.</span></li>
   <li><b>Revisamos contigo cada cambio</b><span>Cuando hagas uno, nos escribes y lo vemos juntos. Si algo no quedó, te decimos qué falta.</span></li>
-  <li><b>Volvemos a escanear hasta que suba</b><span>Escaneamos tu tienda otra vez después de tus cambios, con las mismas 18 revisiones del escaneo gratis, para comprobar que tu puntaje subió.</span></li>
+  <li><b>Medimos el avance con nuevos escaneos</b><span>Después de tus cambios, repetimos las mismas 18 revisiones del escaneo inicial para comprobar qué señales mejoraron y cómo cambió el puntaje técnico.</span></li>
   <li><b>{{ dias }} días de acompañamiento</b><span>Contados desde que empezamos contigo.</span></li>
 </ul>
 
@@ -46,17 +46,17 @@
   <li><b>Contratas aquí</b> y pagas en línea.</li>
   <li><b>Te contactamos en un día hábil</b> por correo o WhatsApp, con tu escaneo y tu ruta de arreglos.</li>
   <li><b>Tú o tu equipo hacen cada cambio</b> en tu tienda, y lo revisamos contigo.</li>
-  <li><b>Volvemos a escanear</b> hasta que tu puntaje suba, durante tus {{ dias }} días.</li>
+  <li><b>Volvemos a escanear</b> después de los cambios para medir la evolución del resultado técnico durante tus {{ dias }} días.</li>
 </ol>
 
 <h2>Qué no incluye</h2>
-<p>No hacemos los cambios por ti y nunca te pedimos contraseñas ni accesos a tu tienda: el escáner solo lee lo que cualquier visitante ve. Tampoco incluye el costo de apps, plugins o de tu desarrollador, ni nada fuera de las 18 revisiones (SEO, anuncios, diseño).</p>
+<p>No hacemos los cambios por ti y nunca te pedimos contraseñas ni accesos a tu tienda: el escáner solo lee lo que cualquier visitante ve. Tampoco incluye el costo de apps, plugins o de tu desarrollador, ni nada fuera de las 18 revisiones (SEO, anuncios, diseño). Si prefieres que Aicien ejecute las mejoras, Aicien Connect se define y cotiza por proyecto.</p>
 
 <h2>Si cambias de opinión</h2>
 <p>Si lo pides dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes a tu pago, te devolvemos tu pago completo, aunque ya hayamos empezado. Pasados esos {{ tablero_oferta.reembolso_dias }} días ya no hay reembolso. Escríbenos con el correo con el que pagaste. El detalle está en <a href="/envios-y-devoluciones">envíos y devoluciones</a>.</p>
 
 <h2>Lo que prometemos y lo que no</h2>
-<p>Prometemos el camino: tu ruta en orden y para tu plataforma, una persona que revisa contigo cada cambio y los escaneos para comprobarlo. No prometemos ventas, ni que ChatGPT, Gemini o Perplexity recomienden tu tienda, ni un puntaje fijo: el puntaje es una foto del momento del escaneo, no una certificación.</p>
+<p>Prometemos el acompañamiento acordado: una ruta priorizada para tu plataforma, una persona que revisa contigo cada cambio y nuevos escaneos para medir las señales técnicas. No prometemos ventas, ni que ChatGPT, Gemini o Perplexity recomienden tu tienda, ni un puntaje fijo: el resultado es una fotografía del momento del escaneo, no una certificación.</p>
 
 <div class="cierre">
   <h2>¿Todavía no escaneas tu tienda?</h2>

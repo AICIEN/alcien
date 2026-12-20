@@ -319,7 +319,26 @@ def test_m10_fichas_sin_ninguna_senal_se_califican_vacias():
 
 # ------------------------------------------------------------------ tanda 2: red, sitemap, políticas y carrito
 
-UCP = json.dumps({"ucp": {"version": "2026-01-11", "capabilities": [{"name": "dev.ucp.shopping.checkout"}]}})
+UCP = json.dumps({"ucp": {
+    "version": "2026-08-25",
+    "services": {
+        "dev.ucp.shopping": [{
+            "version": "2026-08-25",
+            "spec": "https://ucp.dev/2026-08-25/specification/overview",
+            "transport": "rest",
+            "schema": "https://ucp.dev/2026-08-25/services/shopping/rest.openapi.json",
+            "endpoint": "https://example.com/ucp/v1",
+        }]
+    },
+    "capabilities": {
+        "dev.ucp.shopping.checkout": [{
+            "version": "2026-08-25",
+            "spec": "https://ucp.dev/2026-08-25/specification/checkout",
+            "schema": "https://ucp.dev/2026-08-25/schemas/shopping/checkout.json",
+        }]
+    },
+    "payment_handlers": {},
+}})
 POLITICA = html("<h1>Política</h1><p>" + RELLENO * 2 + "</p>")
 
 
@@ -772,10 +791,21 @@ def test_m42_politicas_en_pdf_y_casi_vacias():
 
 
 @pytest.mark.parametrize("cuerpo,estado", [
-    ('{"status": 404, "message": "Not found"}', "falla"), ('{"ucp": {"version": "2026-01-11"}}', "ok"), ('{"capabilities": ["checkout"]}', "ok")])
+    ('{"status": 404, "message": "Not found"}', "falla"),
+    ('{"ucp": {"version": "2026-08-25"}}', "falla"),
+    ('{"capabilities": ["checkout"]}', "falla"),
+    ('{"ucp": {"version": "2026-08-25", "services": {}, "payment_handlers": {}}}', "parcial"),
+    (UCP, "ok"),
+])
 def test_m45_no_cualquier_json_es_ucp(cuerpo, estado):
     _, rev = correr(tienda(mas={"/.well-known/ucp": cuerpo}))
-    assert rev["D1"].estado == estado and ("no trae capacidades" in rev["D1"].hallazgo) == (estado == "falla")
+    assert rev["D1"].estado == estado
+    if estado == "falla":
+        assert "perfil UCP" in rev["D1"].hallazgo or "estructura básica" in rev["D1"].hallazgo
+    elif estado == "parcial":
+        assert "no anuncia servicios" in rev["D1"].hallazgo
+    else:
+        assert "estructura UCP básica" in rev["D1"].hallazgo
 
 
 MENU = "<header><nav>Mujer Hombre Ofertas Carteras Bolsas Mi carrito 0 Contacto Ayuda Tiendas Entrar Nuevo Casa Deportes Niños</nav></header>"
@@ -810,7 +840,9 @@ def test_m47_las_agotadas_no_cuentan_en_contra():
     ('<div class="h-captcha"></div>', "hCaptcha en tu carrito")])
 def test_m48_captcha_de_verdad(codigo, dice):
     _, rev = correr(tienda(mas={"/cart": html("Tu carrito está vacío" + codigo)}))
-    assert rev["D4"].estado == ("parcial" if dice else "ok") and (dice or "No encontré") in rev["D4"].hallazgo
+    assert rev["D4"].nombre == "Señales de CAPTCHA en páginas revisadas"
+    assert rev["D4"].estado == ("parcial" if dice else "ok")
+    assert dice in rev["D4"].hallazgo if dice else "No detecté patrones conocidos de CAPTCHA" in rev["D4"].hallazgo
 
 
 def test_m49_otras_direcciones_de_ficha():

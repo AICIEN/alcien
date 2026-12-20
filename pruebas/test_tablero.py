@@ -164,7 +164,7 @@ def test_pagina_del_tablero(cliente, buzon, monkeypatch):
     assert r.status_code == 200 and "X-Robots-Tag" not in r.headers
     html = r.get_data(as_text=True)
     assert "$1,000 MXN" in html and "IVA incluido" in html and 'href="/tablero/pagar"' in html
-    for parte in ("Tu reporte completo, incluido", "dentro de los 7 días siguientes a tu pago", "ya no hay reembolso", "Tu ruta de arreglos, en orden", "Revisamos contigo cada cambio", "Volvemos a escanear hasta que suba",
+    for parte in ("Tu reporte completo, incluido", "dentro de los 7 días siguientes a tu pago", "ya no hay reembolso", "Tu ruta de arreglos, en orden", "Revisamos contigo cada cambio", "Medimos el avance con nuevos escaneos",
                   "30 días de acompañamiento", "te contactamos en un día hábil"):
         assert parte in html, parte
     # Es un servicio que hoy se entrega a mano: nada de panel, sesión ni escaneos automáticos, y nunca contraseñas
@@ -209,3 +209,13 @@ def test_paginas_legales_hablan_de_los_dos_productos(cliente, buzon):
         assert "Tablero guiado" in texto and "$1,000 MXN" in texto, ruta
         assert "7 días siguientes" in texto and "ncluye el reporte completo" in texto, ruta
         assert "no hay reembolso" in texto, ruta
+
+
+def test_tablero_describe_mejoras_tecnicas_sin_prometer_resultados_de_agentes(cliente, buzon):
+    html = cliente.get("/tablero").get_data(as_text=True)
+    datos = json.loads(html.split('<script type="application/ld+json">')[1].split("</script>")[0])
+    assert "mejorar las señales técnicas" in html
+    assert "no prometemos ventas" in html.lower()
+    assert "Aicien Connect se define y cotiza por proyecto" in html
+    assert "medir la evolución de señales técnicas" in datos["description"]
+    assert "no garantiza recomendaciones de asistentes" in datos["description"]

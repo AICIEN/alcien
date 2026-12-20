@@ -14,8 +14,11 @@ from . import __version__, marca
 from .escaner import ESTADOS, ETIQUETAS_VIVO, PILARES, Resultado
 
 CTA_PREDETERMINADO = (
-    "En la auditoría completa revisamos todo esto a mano, medimos si ChatGPT, Gemini y Perplexity ya te "
-    "recomiendan y te entregamos un plan priorizado con tiempos y costos."
+    "Aicien Audit profundiza en estos hallazgos con una revisión consultiva del catálogo, las políticas "
+    "y las barreras técnicas. Cuando el alcance lo incluye, documentamos observaciones puntuales de "
+    "consultas en asistentes seleccionados, con fecha y contexto; no son una predicción ni garantía de "
+    "recomendaciones. Aicien Connect acompaña la implementación por proyecto, con prioridades, entregables, "
+    "tiempos y costos acordados."
 )
 
 _entorno = Environment(
@@ -40,8 +43,8 @@ def _fondo(puntaje: int | None) -> str:
 
 # _color y _fondo son los del correo (embudo.py), que tiene sus propios estilos. Las páginas usan la marca:
 # un solo acento a la vez, el del nivel (ver DESIGN.md).
-NIVELES_PROPIOS = [(85, "Al Cien Macizo"), (70, "Casi al Tiro"), (50, "A Medio Gas"),
-                   (30, "Con la Lengua de Fuera"), (0, "En las Últimas")]  # los mismos cinco de la landing
+NIVELES_PROPIOS = [(85, "Base técnica sólida"), (70, "Señales favorables"), (50, "Con fricción técnica"),
+                   (30, "Barreras importantes"), (0, "Barreras críticas")]  # misma escala que escaner.py
 
 
 def _acento(puntaje: int | None) -> str:

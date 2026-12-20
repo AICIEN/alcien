@@ -24,3 +24,46 @@ def test_sin_topes_ni_correo_no_pinta_datos_vacios(cliente):
     html = cliente.get("/").get_data(as_text=True)
     assert "¿Cuántas veces puedo volver a escanear?" not in html
     assert "¿Me dan factura?" in html and "mailto:" not in html.split("¿Me dan factura?")[1].split("</details>")[0]
+
+
+def test_la_oferta_y_sus_limites_quedan_claros(cliente, buzon):
+    html = cliente.get("/").get_data(as_text=True)
+    assert "diagnóstico automatizado y puntual" in html
+    assert "Aicien Audit profundiza en los hallazgos" in html
+    assert "no prueba recomendaciones ni compras dentro de sus asistentes" in html
+    assert "Estamos validando este servicio con comercios piloto" in html
+
+
+def test_paginas_explican_el_alcance_real_del_scanner(cliente, buzon):
+    acerca = cliente.get("/acerca").get_data(as_text=True)
+    metodo = cliente.get("/metodologia").get_data(as_text=True)
+    ficha = cliente.get("/productos/reporte-completo").get_data(as_text=True)
+    assert "no mide la probabilidad de que un asistente recomiende" in metodo.lower()
+    assert "No valida las IP reales ni la experiencia dentro de sus asistentes" in metodo
+    assert "El reporte no mide si un asistente recomienda tu tienda" in ficha
+    assert "Aicien Audit" in acerca and "Aicien Connect" in acerca
+
+
+def test_landing_describe_las_pruebas_sin_sobreprometer(cliente, buzon):
+    html = cliente.get("/").get_data(as_text=True)
+    assert "El resultado identifica señales técnicas; no predice qué tienda recomendará" in html
+    assert "Respuestas HTTP a user-agents identificados" in html
+    assert "Señales de CAPTCHA en páginas revisadas" in html
+
+
+def test_tablero_guiado_forma_parte_de_la_oferta_visible(cliente, buzon):
+    landing = cliente.get("/").get_data(as_text=True)
+    acerca = cliente.get("/acerca").get_data(as_text=True)
+    assert 'href="/tablero">Tablero guiado</a>' in landing
+    assert "acompañamiento humano" in acerca
+    assert "no un panel SaaS" in acerca
+
+
+def test_reporte_y_estudio_no_prometen_resultados_de_asistentes(cliente, buzon):
+    from escaner_agentico.reporte import CTA_PREDETERMINADO
+
+    assert "no son una predicción ni garantía de recomendaciones" in CTA_PREDETERMINADO
+    assert "medimos si ChatGPT" not in CTA_PREDETERMINADO
+    estudio = cliente.get("/estudio").get_data(as_text=True)
+    assert "detección preliminar de un documento UCP" in estudio
+    assert "no son comparables 1:1 con escaneos actuales" in estudio

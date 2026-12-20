@@ -26,6 +26,7 @@ def test_acerca_y_metodologia(cliente):
     acerca = cliente.get("/acerca")
     assert acerca.status_code == 200
     texto = acerca.get_data(as_text=True)
+    assert "El sitio y el logotipo actuales muestran Al Cien" in texto and "Aicien es el nombre del proyecto" in texto
     assert "con ele" in texto and "/metodologia" in texto and "{{" not in texto
     metodo = cliente.get("/metodologia").get_data(as_text=True)
     puntos = [int(n) for n in re.findall(r'<td class="n">(\d+)</td>', metodo)]
@@ -90,7 +91,7 @@ def test_frases_precisas(cliente):
     for mal in ("solo recomienda", "bloquea a ChatGPT", "el estándar", "pasará", "Tus datos, solo para tu reporte",
                 "claude:search"):
         assert mal not in paginas, mal
-    assert "recomienda primero las tiendas que puede leer" in paginas
+    assert "necesitas saber qué puede leer tu tienda antes de decidir qué cambiar" in paginas
 
 
 def test_icono_y_logo_cuadrados_para_buscadores(cliente):

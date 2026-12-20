@@ -85,9 +85,10 @@ def servicio_jsonld() -> dict:
     """El Tablero guiado como servicio con su oferta (schema.org), para buscadores y agentes de IA."""
     base = embudo.url_base()
     return {"@context": "https://schema.org", "@type": "Service", "name": f"{NOMBRE} de {cfg.marca}",
-            "serviceType": "Acompañamiento para preparar una tienda en línea para los agentes de IA",
-            "description": "Tu ruta de arreglos en orden, revisamos contigo cada cambio y volvemos a escanear tu "
-                           f"tienda hasta que suba su puntaje. {cfg.tablero_dias} días de acompañamiento.",
+            "serviceType": "Acompañamiento para mejorar señales técnicas de ecommerce relacionadas con sistemas de IA",
+            "description": "Ruta de correcciones priorizada, revisión humana de los cambios del cliente y nuevos escaneos "
+                           f"para medir la evolución de señales técnicas. {cfg.tablero_dias} días de acompañamiento; no garantiza "
+                           "recomendaciones de asistentes ni compras agénticas.",
             "provider": {"@id": f"{base}/#organizacion"}, "areaServed": "MX", "url": f"{base}/tablero",
             "offers": {"@type": "Offer", "url": f"{base}/tablero", "price": f"{cfg.tablero_precio:.2f}",
                        "priceCurrency": "MXN", "availability": "https://schema.org/InStock",
