@@ -123,7 +123,7 @@ PLAN = (
                 Anuncio("AC1 Reel con voz: comercio agéntico en un minuto", "17909978838607180"),
                 Anuncio("AC1 Reel: si no estabas en Google, no existías", "18237646048325335"),
                 Anuncio("AC1 Carrusel: así funciona el escaneo gratis", "18122078066279773"),
-            )),
+            ), redes=("instagram",)),  # 20 dic: 3 de cada 4 visitas de Facebook se iban en 1 s; el dueño la pasa a Instagram
     Campana("AC2", "AC2 Comentarios CIEN", "OUTCOME_ENGAGEMENT", "AC2 Dueños de tienda, público cerrado",
             "POST_ENGAGEMENT", "ON_POST", 40, False, (
                 Anuncio("AC2 Carrusel: 5 cosas que le impiden a la IA leer tu tienda", "17932481409434275", liga=False),

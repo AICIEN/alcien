@@ -104,7 +104,8 @@ def test_crear_deja_todo_en_pausa_y_con_las_reglas_de_meta(cuenta, monkeypatch):
     for t in (trafico["targeting"], comentarios["targeting"]):  # los dos, público cerrado: tienda y negocio
         assert t["targeting_automation"] == {"advantage_audience": 0} and len(t["flexible_spec"]) == 2
         assert (t["age_min"], t["age_max"]) == (25, 54) and "age_range" not in t
-    assert trafico["targeting"]["publisher_platforms"] == ["facebook", "instagram"]  # sin Audience Network
+    assert trafico["targeting"]["publisher_platforms"] == ["instagram"]  # solo Instagram desde el 20 dic; nunca Audience Network
+    assert "facebook_positions" not in trafico["targeting"]
     assert trafico["targeting"]["instagram_positions"] == ["stream", "reels", "story"]
     assert comentarios["targeting"]["publisher_platforms"] == ["instagram"]
     assert comentarios["targeting"]["instagram_positions"] == ["stream", "reels"]  # sin historias: ahí no se comenta
