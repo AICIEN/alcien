@@ -183,5 +183,7 @@ ARTICULOS = [
         ]
     }
 
+]
+
 POR_SLUG = {a["slug"]: a for a in ARTICULOS}
 POR_CATEGORIA = {c["slug"]: c for c in CATEGORIAS}
