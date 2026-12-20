@@ -105,7 +105,7 @@ def html_reporte_gratis(resultados: list[Resultado], marca: str | None = None, f
         cta=cta or CTA_LLAMADA_CORTO, correo=correo,
         liga_reporte=segura(liga_reporte), liga_llamada=segura(liga_llamada),
         liga_resultado=segura(liga_resultado), liga_whatsapp=segura(liga_whatsapp), estudio=estudio,
-        titulo=f"{resultados[0].nombre_tienda} sacó {resultados[0].puntaje} de 100 para los agentes de IA",
+        titulo=f"{resultados[0].nombre_tienda}: resultado de la evaluación técnica ({resultados[0].puntaje}/100)",
         generado=datetime.now().strftime("%d/%m/%Y %H:%M"))
 
 
