@@ -950,6 +950,7 @@ def test_marco_de_escaneo_conductor(cliente, buzon):
         assert texto in inicio
     js = cliente.get("/static/marco.js").get_data(as_text=True)
     assert "prefers-reduced-motion: reduce" in js and "escaneo:espera" in js and "escaneo:cerrada" in js
+    assert ".core-item, .parada-cab" in js
     # El formulario avisa al marco cuando abre y cierra la pantalla de progreso
     assert "escaneo:espera" in inicio and "escaneo:cerrada" in inicio
     # Marca: Plus Jakarta Sans sola, sin desenfoques de vidrio ni gradientes
