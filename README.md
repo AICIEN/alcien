@@ -30,6 +30,10 @@ El embudo y la oferta se organizan así:
 5. **Aicien Connect:** implementación por proyecto con entregables acordados.
 6. **Aicien Monitor:** concepto de seguimiento periódico en fase piloto; no está disponible como producto automatizado general.
 
+### Operación manual del Tablero guiado
+
+Cada compra nueva genera un aviso interno para contactar al cliente y un correo de confirmación. El equipo puede gestionar el cumplimiento desde `/admin/tablero` (protegido con `ESCANER_ADMIN_CLAVE`): Por contactar → Contactado → Diagnóstico en curso → Ruta enviada → Cambios en curso → En revisión → Completado. El campo de nota conserva el siguiente paso y el contexto operativo. Este flujo es deliberadamente humano; no simula automatización ni afirma que Aicien ejecuta cambios dentro de la tienda.
+
 El estudio de mercado (`--lote`) permite analizar tiendas mexicanas y producir datos para investigación propia.
 
 ## Instalación
