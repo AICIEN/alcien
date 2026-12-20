@@ -4,7 +4,9 @@ Todo vive en la misma base SQLite (tablas visitas y eventos de datos.py), sin se
 
 - El navegador manda cada página vista, cada clic y cada sección que alcanza a ver (static/medir.js → POST /m),
   y hasta qué paso llega en el formulario de escaneo (tipo "formulario", PASOS_FORMULARIO): solo el nombre del
-  paso, nunca la tienda, el correo ni el nombre que se escriben.
+  paso, nunca la tienda, el correo ni el nombre que se escriben. Al picar «Escanear» manda también si fue con el botón o
+  con el teclado, qué error salió y qué clase de liga pusieron (tipo "form_detalle", DETALLES_FORMULARIO: el navegador
+  clasifica lo escrito y no lo manda), y cuánto tiempo sigue la página a la vista (tipo "permanencia", PERMANENCIA).
 - El servidor anota los pasos del embudo que no dependen del navegador: intento de escaneo, apertura del pago
   y clic en la agenda desde un correo.
 - Los bots y agentes de IA (GPTBot, ClaudeBot, Googlebot…) casi nunca corren JavaScript: se anotan desde el
@@ -50,6 +52,26 @@ PASOS_FORMULARIO = [("vio", "Vieron el formulario"), ("tienda", "Escribieron su 
                     ("paso2", "Pasaron al paso 2 (correo y nombre)"), ("acepto", "Aceptaron el aviso de privacidad"),
                     ("envio", "Enviaron el formulario")]
 _PASOS = {p for p, _ in PASOS_FORMULARIO}
+# Qué pasa al picar «Escanear» (tipo "form_detalle"): cómo mandaron, qué error les salió y qué clase de liga pusieron.
+# Solo estos nombres; el navegador clasifica lo escrito y nunca lo manda.
+DETALLES_FORMULARIO = [
+    ("intento_boton", "Picaron el botón «Escanear»"), ("intento_teclado", "Mandaron con la tecla «Ir» del teclado"),
+    ("error_vacio", "Error: mandaron sin escribir nada"),
+    ("error_espacios", "Error: escribieron palabras con espacios (un nombre, no una dirección)"),
+    ("error_sin_punto", "Error: una sola palabra, sin .com"), ("error_arroba", "Error: escribieron un @usuario"),
+    ("error_telefono", "Error: escribieron un teléfono"), ("error_otro", "Error: otra cosa que no parece dirección"),
+    ("liga_tienda", "Pusieron la dirección de una tienda"),
+    ("liga_red_social", "Pusieron una liga de Facebook, Instagram, TikTok o WhatsApp"),
+    ("liga_plataforma", "Pusieron una liga de Mercado Libre, Amazon u otra plataforma"),
+    ("error_correo", "Paso 2, error: correo vacío o mal escrito"), ("error_nombre", "Paso 2, error: sin nombre"),
+    ("error_aviso", "Paso 2, error: no aceptaron el aviso de privacidad"),
+]
+_DETALLES = {d for d, _ in DETALLES_FORMULARIO}
+# Cuánto tiempo sigue la página a la vista (tipo "permanencia"); el reloj se detiene si cambian de app o de pestaña.
+PERMANENCIA = [("10s", "10 segundos o más"), ("30s", "30 segundos o más"), ("60s", "1 minuto o más"),
+               ("180s", "3 minutos o más")]
+_PERMANENCIA = {m for m, _ in PERMANENCIA}
+_PERMITIDOS = {"formulario": _PASOS, "form_detalle": _DETALLES, "permanencia": _PERMANENCIA}
 
 # ---------- bots y agentes de IA ----------
 
@@ -411,9 +433,9 @@ def recibir(ip: str):
         if not isinstance(datos_, dict) or robot(ua, ip) or not _a_tiempo(ip):
             return respuesta
         tipo = datos_.get("tipo")
-        if tipo not in ("vista", "clic", "seccion", "formulario"):
+        if tipo not in ("vista", "clic", "seccion", *_PERMITIDOS):
             return respuesta
-        if tipo == "formulario" and datos_.get("objetivo") not in _PASOS:
+        if tipo in _PERMITIDOS and datos_.get("objetivo") not in _PERMITIDOS[tipo]:
             return respuesta
         v = visitante() or secrets.token_urlsafe(16)
         bd = _bd()
@@ -425,7 +447,7 @@ def recibir(ip: str):
             bd.anotar("eventos", {
                 "fecha": _iso(ahora), "visitante": v, "sesion": _sesion_actual(bd, v, ahora), "tipo": tipo,
                 "ruta": ruta, "objetivo": _texto(datos_.get("objetivo"), 80),
-                "destino": None if tipo == "formulario" else destino_limpio(datos_.get("destino"), _propios()),
+                "destino": None if tipo in _PERMITIDOS else destino_limpio(datos_.get("destino"), _propios()),
                 "folio": _folio(ruta),
             })
         respuesta.set_cookie(COOKIE, v, max_age=DURACION_COOKIE, httponly=True, samesite="Lax",
@@ -603,6 +625,20 @@ def resumen(bd: datos.Base, dias: int = 30) -> dict:
                        ancho=round(100 * len(por_paso.get(p, ())) / tope_f))
                   for i, (p, et) in enumerate(PASOS_FORMULARIO)]
 
+    # Qué pasa al picar «Escanear» y cuánto se quedan (visitantes distintos)
+    def _unicos(tipo: str) -> dict:
+        grupos: dict = defaultdict(set)
+        for e in eventos:
+            if e["tipo"] == tipo:
+                grupos[e["objetivo"]].add(e["visitante"] or e["id"])
+        return grupos
+    por_detalle = _unicos("form_detalle")
+    detalles = [dict(etiqueta=et, n=len(por_detalle[d])) for d, et in DETALLES_FORMULARIO if por_detalle.get(d)]
+    por_marca = _unicos("permanencia")
+    permanencia = [dict(etiqueta=et, n=len(por_marca.get(m, ())), pct=_pct(len(por_marca.get(m, ())), total),
+                        ancho=round(100 * len(por_marca.get(m, ())) / max(total, 1)))
+                   for m, et in PERMANENCIA]
+
     # Visitantes por día (hora del centro de México)
     hoy = ahora.astimezone(MEXICO).date()
     dias_ = [hoy - timedelta(days=i) for i in range(dias - 1, -1, -1)]
@@ -711,6 +747,7 @@ def resumen(bd: datos.Base, dias: int = 30) -> dict:
         dias=dias, total=total, visitas=len(sesiones), paginas_vistas=len(personas), escaneos=len(nuevos),
         conversion=_pct(len(nuevos), total), pagos=len(pagos), agenda=len(agenda), vuelven=vuelven,
         hay_datos=bool(personas or bots), embudo=embudo_, formulario=formulario, hay_formulario=bool(por_paso),
+        detalles=detalles, permanencia=permanencia, hay_permanencia=bool(por_marca),
         serie=serie, fuentes=fuentes, campanas=campanas,
         paginas=paginas, clics=clics, secciones=secciones, en_inicio=len(en_inicio),
         dispositivos=reparto("dispositivo"), navegadores=reparto("navegador"), sistemas=reparto("sistema"),

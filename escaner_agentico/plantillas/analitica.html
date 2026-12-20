@@ -118,6 +118,17 @@
       <span class="v"><b>{{ p.n }}</b>{% if p.pct %} <span class="gris">· {{ p.pct }}</span>{% endif %}</span></div>
     {% endfor %}
     {% endif %}
+    {% if d.detalles %}
+    <h3 class="sub" style="margin-top:18px">Al picar «Escanear»: cómo mandaron, qué error les salió y qué liga pusieron (visitantes distintos)</h3>
+    <div class="tabla"><table><tbody>{% for x in d.detalles %}<tr><td>{{ x.etiqueta }}</td><td class="num">{{ x.n }}</td></tr>{% endfor %}</tbody></table></div>
+    {% endif %}
+    {% if d.hay_permanencia %}
+    <h3 class="sub" style="margin-top:18px">Cuánto se quedan con la página a la vista (sobre los visitantes; solo con JavaScript)</h3>
+    {% for p in d.permanencia %}
+    <div class="paso"><span>{{ p.etiqueta }}</span><span class="riel"><i style="width: {{ p.ancho }}%"></i></span>
+      <span class="v"><b>{{ p.n }}</b> <span class="gris">· {{ p.pct }}</span></span></div>
+    {% endfor %}
+    {% endif %}
     {% if d.fallidos %}<p class="nota">Escaneos que no salieron: {% for motivo, n in d.fallidos %}{{ motivo }} ({{ n }}){% if not loop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
   </section>
 

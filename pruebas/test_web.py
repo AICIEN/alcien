@@ -491,6 +491,47 @@ def test_mide_visitas_clics_y_origen(cliente, buzon, tiendas):
     assert "origen" in cliente.get("/admin/contactos.csv", headers=ADMIN).get_data(as_text=True).splitlines()[0]
 
 
+def test_mide_errores_del_formulario_y_permanencia(cliente, buzon):
+    bd = embudo.bd()
+    iphone = {"User-Agent": IPHONE}
+    cliente.post("/m", json={"tipo": "vista", "ruta": "/", "utm": {}}, headers=iphone)
+    for tipo, objetivo in (("form_detalle", "intento_teclado"), ("form_detalle", "error_arroba"),
+                           ("form_detalle", "liga_red_social"), ("permanencia", "10s"), ("permanencia", "30s")):
+        assert cliente.post("/m", json={"tipo": tipo, "ruta": "/", "objetivo": objetivo,
+                                        "destino": "https://x.mx/?t=1"}, headers=iphone).status_code == 204
+    # Solo nombres conocidos: nada de lo que la persona escribió puede colarse
+    cliente.post("/m", json={"tipo": "form_detalle", "ruta": "/", "objetivo": "@mitienda"}, headers=iphone)
+    cliente.post("/m", json={"tipo": "permanencia", "ruta": "/", "objetivo": "mitienda.com"}, headers=iphone)
+    cliente.post("/m", json={"tipo": "otra_cosa", "ruta": "/", "objetivo": "10s"}, headers=iphone)
+    eventos = bd.consultar("SELECT tipo, objetivo, destino FROM eventos ORDER BY id")
+    assert [(e["tipo"], e["objetivo"]) for e in eventos] == [
+        ("form_detalle", "intento_teclado"), ("form_detalle", "error_arroba"), ("form_detalle", "liga_red_social"),
+        ("permanencia", "10s"), ("permanencia", "30s")]
+    assert all(e["destino"] is None for e in eventos)
+    panel = cliente.get("/admin/analitica?dias=7", headers=ADMIN).get_data(as_text=True)
+    for texto in ("Mandaron con la tecla «Ir» del teclado", "Error: escribieron un @usuario",
+                  "Pusieron una liga de Facebook, Instagram, TikTok o WhatsApp", "Cuánto se quedan",
+                  "30 segundos o más"):
+        assert texto in panel, texto
+    assert "mitienda" not in panel
+
+
+def test_formulario_clasifica_sin_mandar_lo_escrito(cliente, buzon):
+    pagina = cliente.get("/", headers={"User-Agent": IPHONE}).get_data(as_text=True)
+    medir = cliente.get("/static/medir.js").get_data(as_text=True)
+    assert "formulario:detalle" in pagina and "claseError" in pagina and "claseLiga" in pagina
+    assert "form_detalle" in medir and "permanencia" in medir
+    # Cada clase que puede mandar la página existe en el servidor
+    for nombre in ("intento_boton", "intento_teclado", "error_correo", "error_nombre", "error_aviso"):
+        assert nombre in pagina, nombre
+        assert nombre in {d for d, _ in medicion.DETALLES_FORMULARIO}
+    for clase in ("vacio", "arroba", "telefono", "espacios", "sin_punto", "otro"):
+        assert f"error_{clase}" in {d for d, _ in medicion.DETALLES_FORMULARIO}
+        assert f"'{clase}'" in pagina, clase
+    for clase in ("red_social", "plataforma", "tienda"):
+        assert f"liga_{clase}" in {d for d, _ in medicion.DETALLES_FORMULARIO}
+
+
 def test_paginas_publicas_cargan_la_medicion(cliente, buzon):
     r = cliente.get("/", headers={"User-Agent": IPHONE})
     assert '<script src="/static/medir.js" defer></script>' in r.get_data(as_text=True)

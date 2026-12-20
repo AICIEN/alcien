@@ -138,6 +138,17 @@
   const paso = nombre => document.dispatchEvent(new CustomEvent('formulario:paso', {detail: nombre}));
   campo('url').addEventListener('input', () => { if (campo('url').value.trim()) paso('tienda'); });
   campo('acepto').addEventListener('change', () => { if (campo('acepto').checked) paso('acepto'); });
+  // Qué pasa al picar «Escanear»: cómo mandaron, qué error salió y qué clase de liga pusieron. Aquí se clasifica lo
+  // escrito y solo sale el nombre de la clase (medicion.DETALLES_FORMULARIO); el texto nunca se manda.
+  const detalle = nombre => document.dispatchEvent(new CustomEvent('formulario:detalle', {detail: nombre}));
+  const claseError = t => !t ? 'vacio' : /^@/.test(t) ? 'arroba' : /^[\d\s()+.-]{7,}$/.test(t) ? 'telefono'
+    : /\s/.test(t) ? 'espacios' : !/\./.test(t) ? 'sin_punto' : 'otro';
+  const claseLiga = t => /(^|[\/.])(facebook\.com|fb\.(com|me)|instagram\.com|tiktok\.com|wa\.me|whatsapp\.com|linktr\.ee)(\/|:|$)/i.test(t) ? 'red_social'
+    : /(^|[\/.])(mercadolibre|amazon|etsy|ebay)\.com/i.test(t) ? 'plataforma' : 'tienda';
+  // Con el botón hay un toque o un clic real justo antes; con la tecla «Ir» o Enter, el navegador manda sin tocarlo.
+  let toque = 0;
+  form.querySelectorAll('button[type=submit]').forEach(b => ['pointerdown', 'touchstart', 'mousedown']
+    .forEach(t => b.addEventListener(t, () => { toque = Date.now(); }, {passive: true})));
 
   if (aviso.textContent.trim() || document.querySelector('.escaner .error, .escaner [aria-invalid=true]')) form.classList.add('abierto');
 
@@ -212,9 +223,12 @@
 
   form.addEventListener('submit', evento => {
     const url = campo('url').value.trim();
-    if (!esUrl.test(url)) { evento.preventDefault(); error('Escribe la dirección de tu tienda, por ejemplo tutienda.com.mx.', 'url'); return; }
-    if (!form.classList.contains('abierto')) {
+    const abierto = form.classList.contains('abierto');
+    if (!abierto) detalle(Date.now() - toque < 2000 ? 'intento_boton' : 'intento_teclado');
+    if (!esUrl.test(url)) { detalle('error_' + claseError(url)); evento.preventDefault(); error('Escribe la dirección de tu tienda, por ejemplo tutienda.com.mx.', 'url'); return; }
+    if (!abierto) {
       evento.preventDefault();
+      detalle('liga_' + claseLiga(url));
       campo('destino').textContent = limpia(url);
       form.classList.add('abierto');
       decir('');
@@ -223,9 +237,9 @@
       campo('correo').focus();
       return;
     }
-    if (!esCorreo.test(campo('correo').value.trim())) { evento.preventDefault(); error('Revisa tu correo.', 'correo'); return; }
-    if (!campo('nombre').value.trim()) { evento.preventDefault(); error('Escribe tu nombre.', 'nombre'); return; }
-    if (!campo('acepto').checked) { evento.preventDefault(); error('Necesitamos que aceptes el aviso de privacidad.', 'acepto'); return; }
+    if (!esCorreo.test(campo('correo').value.trim())) { detalle('error_correo'); evento.preventDefault(); error('Revisa tu correo.', 'correo'); return; }
+    if (!campo('nombre').value.trim()) { detalle('error_nombre'); evento.preventDefault(); error('Escribe tu nombre.', 'nombre'); return; }
+    if (!campo('acepto').checked) { detalle('error_aviso'); evento.preventDefault(); error('Necesitamos que aceptes el aviso de privacidad.', 'acepto'); return; }
     if (modo === 'vista') {
       evento.preventDefault();
       decir('', 'vista');
