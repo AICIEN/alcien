@@ -61,6 +61,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import correos
 import embudo
 import indexnow
+import insights
 import medicion
 import pagos
 import tablero
@@ -391,6 +392,58 @@ def estudio():
 @app.get("/estudio/")
 def estudio_con_diagonal():
     return redirect("/estudio", 301)
+
+
+@app.get("/insights")
+def insights_index():
+    """Centro editorial de Aicien: artículos y categorías de AI Commerce."""
+    categoria = request.args.get("categoria", "").strip().lower()
+    articulos = insights.ARTICULOS
+    if categoria in insights.POR_CATEGORIA:
+        articulos = [a for a in articulos if a["categoria"] == categoria]
+    nombres = {c["slug"]: c["nombre"] for c in insights.CATEGORIAS}
+    return render_template("insights.html", **_comunes(), articulos=articulos,
+                           categorias=insights.CATEGORIAS, nombres=nombres)
+
+
+@app.get("/insights/<slug>")
+def insight_articulo(slug: str):
+    """Artículo editorial individual con metadatos y Article JSON-LD."""
+    articulo = insights.POR_SLUG.get(slug)
+    if not articulo:
+        abort(404)
+    categoria = insights.POR_CATEGORIA[articulo["categoria"]]
+    base = embudo.url_base()
+    articulo_jsonld = {
+        "@context": "https://schema.org", "@type": "Article",
+        "headline": articulo["titulo"], "description": articulo["bajada"],
+        "datePublished": articulo["fecha"], "dateModified": articulo["fecha"],
+        "inLanguage": "es-MX", "mainEntityOfPage": f"{base}/insights/{slug}",
+        "author": {"@type": "Organization", "name": "Aicien Insights", "url": f"{base}/insights"},
+        "publisher": {"@type": "Organization", "name": cfg.marca, "url": base},
+    }
+    return render_template("insight_articulo.html", **_comunes(), articulo=articulo,
+                           categoria=categoria, articulo_jsonld=articulo_jsonld)
+
+
+@app.get("/feed.xml")
+def feed_insights():
+    """RSS público de los artículos de Aicien Insights."""
+    from xml.sax.saxutils import escape
+    base = embudo.url_base()
+    items = []
+    for articulo in insights.ARTICULOS:
+        url = f"{base}/insights/{articulo['slug']}"
+        items.append("<item><title>" + escape(articulo["titulo"]) + "</title><link>" + escape(url) +
+                     "</link><guid>" + escape(url) + "</guid><description>" + escape(articulo["bajada"]) +
+                     "</description><pubDate>" + datetime.strptime(articulo["fecha"], "%Y-%m-%d").strftime(
+                         "%a, %d %b %Y 00:00:00 GMT") + "</pubDate></item>")
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>'
+           '<rss version="2.0"><channel><title>Aicien Insights</title>'
+           '<link>' + escape(base + "/insights") + '</link>'
+           '<description>Fundamentos, estrategia, tecnología, readiness e investigación sobre AI Commerce.</description>' +
+           "".join(items) + '</channel></rss>')
+    return _archivo(xml, "application/rss+xml")
 
 
 @app.get("/favicon.ico")
@@ -788,8 +841,11 @@ def robots_txt():
 
 # Las páginas del sitemap. El aviso de privacidad lleva noindex y /ig apunta a / como canónica: no van aquí.
 PAGINAS = {"/": inicio, "/acerca": acerca, "/metodologia": metodologia, "/estudio": estudio,
+           "/insights": insights_index,
            "/productos/reporte-completo": ficha_reporte, "/envios-y-devoluciones": envios_y_devoluciones,
            "/terminos": terminos, "/tablero": tablero.pagina}
+PAGINAS.update({f"/insights/{a['slug']}": (lambda slug=a["slug"]: insight_articulo(slug))
+                for a in insights.ARTICULOS})
 
 
 def _huellas() -> dict[str, str]:
