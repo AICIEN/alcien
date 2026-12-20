@@ -3,6 +3,7 @@
 # Claude-User, ClaudeBot, PerplexityBot, Perplexity-User, Googlebot, Google-Extended, Bingbot, Applebot y demás.
 # Solo cerramos las ligas personales de cada cliente (llevan un token y no son públicas).
 # Resumen del sitio para modelos de lenguaje: {{ base }}/llms.txt
+# Centro editorial y RSS: {{ base }}/insights · {{ base }}/feed.xml
 
 User-agent: *
 Allow: /

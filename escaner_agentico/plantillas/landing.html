@@ -74,6 +74,7 @@
     <nav class="nav-links" aria-label="Secciones">
       <a href="#importa">Agentes de IA</a>
       <a href="/estudio">Estudio</a>
+      <a href="/insights">Insights</a>
       <a href="#revisamos">Revisiones</a>
       <a href="#reporte">Reporte</a>
       <a href="#servicios">Servicios</a>
@@ -82,7 +83,7 @@
     <details class="nav-menu">
       <summary aria-label="Menú de secciones"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></summary>
       <nav aria-label="Secciones">
-        <a href="#importa">Agentes de IA</a><a href="/estudio">El estudio</a><a href="#revisamos">Las 18 revisiones</a><a href="#reporte">Tu reporte</a><a href="#servicios">Servicios</a><a href="#preguntas">Preguntas</a>
+        <a href="#importa">Agentes de IA</a><a href="/estudio">El estudio</a><a href="/insights">Insights</a><a href="#revisamos">Las 18 revisiones</a><a href="#reporte">Tu reporte</a><a href="#servicios">Servicios</a><a href="#preguntas">Preguntas</a>
       </nav>
     </details>
     <a class="btn" href="#escanear">Escanear gratis</a>
@@ -676,7 +677,7 @@
   <div class="pie-in">
     <svg viewBox="0 0 661 106" style="--lp:#F7F4EC;--lm:#F4C430" role="img" aria-label="Al Cien"><use href="#al-logo"/></svg>
     <p>AI Commerce Enablement para ecommerce: evaluación, preparación e integración.</p>
-    <nav aria-label="Pie de página"><a href="/estudio">Estudio de {{ estudio.tiendas }} tiendas</a><a href="/productos/reporte-completo">El reporte completo</a><a href="/envios-y-devoluciones">Envíos y devoluciones</a><a href="/carrito">Compra paso a paso</a><a href="/acerca">Qué es Al Cien</a><a href="/metodologia">Cómo calificamos</a><a href="/terminos">Términos</a><a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a><a href="#preguntas">Preguntas</a>{% include "_perfiles.html" %}</nav>
+    <nav aria-label="Pie de página"><a href="/estudio">Estudio de {{ estudio.tiendas }} tiendas</a><a href="/insights">AI Commerce Insights</a><a href="/productos/reporte-completo">El reporte completo</a><a href="/envios-y-devoluciones">Envíos y devoluciones</a><a href="/carrito">Compra paso a paso</a><a href="/acerca">Qué es Al Cien</a><a href="/metodologia">Cómo calificamos</a><a href="/terminos">Términos</a><a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a><a href="#preguntas">Preguntas</a>{% include "_perfiles.html" %}</nav>
     <p class="pie-copy">© 2026 Al Cien. {% if vendedor.nombre %}Un proyecto de {{ vendedor.nombre }}. {% endif %}{% if vendedor.ciudad %}{{ vendedor.ciudad }}, {% endif %}México.{% if vendedor.correo %} <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% endif %}</p>
   </div>
 </footer>

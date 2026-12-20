@@ -11,6 +11,12 @@ Aicien evalúa y ayuda a preparar tiendas en línea para un ecosistema donde los
 
 El escáner mide señales observables del sitio. No certifica preparación integral, no realiza compras reales y no garantiza que un asistente recomiende o utilice una tienda.
 
+## AI Commerce Insights
+
+El centro editorial vive en `/insights` y reúne cinco líneas: Fundamentos, Estrategia, Tecnología, Readiness e Investigación. Cada artículo tiene URL canónica, metadatos para compartir, datos estructurados Article y enlaces a sus fuentes. El feed RSS está disponible en `/feed.xml`; el hub y sus artículos se incorporan al sitemap y a `llms.txt`.
+
+El contenido editorial explica el ecosistema y sus límites. No presenta las señales técnicas del scanner como garantía de visibilidad, recomendaciones o ventas.
+
 ## Scanner — funcionamiento actual
 
 Evalúa señales técnicas que pueden facilitar que sistemas de IA accedan a una tienda, interpreten su catálogo y encuentren información comercial relevante. Entrega un puntaje metodológico de 0 a 100, tres prioridades y un reporte en español. No ejecuta JavaScript, no realiza compras reales y no garantiza recomendaciones ni visibilidad en asistentes.
@@ -23,6 +29,10 @@ El embudo y la oferta se organizan así:
 4. **Aicien Audit:** revisión consultiva y hoja de ruta priorizada, cotizada según alcance.
 5. **Aicien Connect:** implementación por proyecto con entregables acordados.
 6. **Aicien Monitor:** concepto de seguimiento periódico en fase piloto; no está disponible como producto automatizado general.
+
+### Operación manual del Tablero guiado
+
+Cada compra nueva genera un aviso interno para contactar al cliente y un correo de confirmación. El equipo puede gestionar el cumplimiento desde `/admin/tablero` (protegido con `ESCANER_ADMIN_CLAVE`): Por contactar → Contactado → Diagnóstico en curso → Ruta enviada → Cambios en curso → En revisión → Completado. El campo de nota conserva el siguiente paso y el contexto operativo. Este flujo es deliberadamente humano; no simula automatización ni afirma que Aicien ejecuta cambios dentro de la tienda.
 
 El estudio de mercado (`--lote`) permite analizar tiendas mexicanas y producir datos para investigación propia.
 

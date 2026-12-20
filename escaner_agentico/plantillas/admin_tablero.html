@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operación · Tablero guiado · {{ marca }}</title>
+<style>
+:root{--ink:#16191d;--muted:#5b6470;--line:#e6e1d7;--bg:#f5f2ec;--red:#9E1B1B;--green:#1a7f4b}
+*{box-sizing:border-box}:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:28px 16px 64px}h1{font-size:25px;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 20px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.actions a{padding:8px 13px;border:1px solid var(--ink);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:700;background:#fff}
+.msg{padding:12px 15px;background:#fff;border-left:4px solid var(--green);margin-bottom:18px;border-radius:7px}
+.board{display:grid;gap:14px}.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:20px}
+h2{font-size:17px;margin:0 0 7px}.meta{color:var(--muted);font-size:14px;line-height:1.65}.status{display:inline-block;padding:3px 9px;border-radius:99px;background:#f4c430;color:#111;font-weight:800;font-size:14px;margin-bottom:8px}
+form{display:grid;gap:8px}label{font-size:14px;font-weight:800;color:var(--muted)}select,textarea,button{font:inherit;border:1px solid #c9c3b7;border-radius:7px;padding:9px;background:#fff;color:var(--ink);width:100%}textarea{min-height:66px;resize:vertical}button{background:var(--red);border-color:var(--red);color:#fff;font-weight:800;cursor:pointer}
+.empty{padding:35px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+@media(max-width:700px){.item{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<h1>Operación del Tablero guiado</h1>
+<p class="sub">Seguimiento interno de cada compra. La entrega sigue siendo humana: registra contacto, diagnóstico, ruta, revisión y cierre.</p>
+<div class="actions"><a href="/admin">← Volver al panel</a><a href="/admin/contactos.csv">Descargar contactos</a></div>
+{% if mensaje %}<div class="msg">{{ mensaje }}</div>{% endif %}
+<div class="board">
+{% for c in compras %}
+<article class="item">
+<div>
+<div class="status">{{ estados.get(c.estado, c.estado) }}</div>
+<h2>{{ c.tienda or "Tienda pendiente de confirmar" }}</h2>
+<div class="meta">
+<strong>{{ c.nombre or "Sin nombre" }}</strong> · {{ c.correo or "Sin correo" }}<br>
+Pago: {{ c.pagado_en[:16]|replace("T"," ") }} UTC · {{ (c.centavos or 0) // 100 }} {{ (c.moneda or "MXN")|upper }}<br>
+Sesión: {{ c.referencia }}<br>
+{% if c.folio %}Folio: {{ c.folio }} · <a href="/admin/reportes/{{ c.folio }}" target="_blank" rel="noopener">Abrir reporte</a>{% else %}Sin folio de escaneo asociado: pedir URL y generar escaneo inicial.{% endif %}
+{% if c.actualizado_en %}<br>Última actualización: {{ c.actualizado_en[:16]|replace("T"," ") }} UTC{% endif %}
+{% if c.nota %}<br><strong>Nota:</strong> {{ c.nota }}{% endif %}
+</div>
+</div>
+<form method="post" action="/admin/tablero/{{ c.referencia }}/estado">
+<div><label for="estado-{{ loop.index }}">Estado operativo</label>
+<select id="estado-{{ loop.index }}" name="estado">{% for clave, nombre in estados.items() %}<option value="{{ clave }}" {% if c.estado == clave %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+<div><label for="nota-{{ loop.index }}">Nota interna / siguiente paso</label><textarea id="nota-{{ loop.index }}" name="nota" maxlength="2000" placeholder="Ej. Contactado por WhatsApp; sesión de diagnóstico el jueves.">{{ c.nota }}</textarea></div>
+<button type="submit">Guardar seguimiento</button>
+</form>
+</article>
+{% else %}
+<div class="empty">Todavía no hay compras del Tablero guiado.</div>
+{% endfor %}
+</div>
+</main></body></html>

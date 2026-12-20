@@ -27,6 +27,16 @@ from embudo import cfg
 
 bp = Blueprint("tablero", __name__)
 NOMBRE = "Tablero guiado"
+ESTADOS = {
+    "nuevo": "Por contactar",
+    "contactado": "Contactado",
+    "diagnostico": "Diagnóstico en curso",
+    "plan": "Ruta enviada",
+    "ejecucion": "Cambios en curso",
+    "revision": "En revisión",
+    "completado": "Completado",
+    "pausado": "Pausado",
+}
 REEMBOLSO_DIAS = 7  # decisión del dueño (18 dic 2026): reembolso total dentro de 7 días desde el pago, aunque ya empezáramos; después, ninguno
 _ayudas: dict = {}
 
@@ -53,6 +63,14 @@ def conexion():
     try:
         if ruta not in _listas:
             c.executescript(ESQUEMA)
+            # Migración compatible con las compras de Tablero ya registradas antes del seguimiento operativo.
+            columnas = {r["name"] for r in c.execute("PRAGMA table_info(tablero_compras)")}
+            if "estado" not in columnas:
+                c.execute("ALTER TABLE tablero_compras ADD COLUMN estado TEXT NOT NULL DEFAULT 'nuevo'")
+            if "nota" not in columnas:
+                c.execute("ALTER TABLE tablero_compras ADD COLUMN nota TEXT NOT NULL DEFAULT ''")
+            if "actualizado_en" not in columnas:
+                c.execute("ALTER TABLE tablero_compras ADD COLUMN actualizado_en TEXT NOT NULL DEFAULT ''")
             _listas.add(ruta)
         yield c
     finally:
@@ -212,6 +230,18 @@ def _correo_cliente(compra: dict) -> None:
 def compras() -> list[dict]:
     with conexion() as c:
         return [dict(r) for r in c.execute("SELECT * FROM tablero_compras ORDER BY pagado_en DESC")]
+
+
+def actualizar_estado(referencia: str, estado: str, nota: str = "") -> bool:
+    """Actualiza el seguimiento manual de una compra; no altera pagos ni dispara correos."""
+    if estado not in ESTADOS:
+        return False
+    nota = (nota or "").strip()[:2000]
+    with conexion() as c:
+        cambiado = c.execute(
+            "UPDATE tablero_compras SET estado = ?, nota = ?, actualizado_en = ? WHERE referencia = ?",
+            (estado, nota, ahora(), referencia[:220])).rowcount
+    return cambiado == 1
 
 
 # ---------- el pago ----------

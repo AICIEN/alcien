@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="alternate" type="application/rss+xml" title="Aicien Insights" href="/feed.xml">
+{% import "_meta.html" as m %}
+{{ m.meta(base, "/insights", "Aicien Insights | AI Commerce, ecommerce y agentes de IA", "Ideas, guías e investigación sobre comercio agéntico, preparación técnica de ecommerce y nuevas experiencias de compra con IA.", "Aicien Insights", "Fundamentos, estrategia, tecnología, readiness e investigación para el comercio con agentes de IA.") }}
+{% include "_cimientos.html" %}
+<style>
+.ins-wrap{width:min(1120px,90vw);margin:auto}.ins-nav{padding:22px 5vw;border-bottom:1px solid #ded9cd;display:flex;justify-content:space-between;align-items:center;gap:20px}.ins-nav a{color:#111;text-decoration:none;font-weight:700}.ins-nav .marca{font-size:20px;letter-spacing:-.04em}.ins-nav .volver{font-size:14px}.ins-hero{padding:clamp(60px,9vw,112px) 0 54px;max-width:850px}.ins-kicker{font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9E1B1B}.ins-hero h1{font-size:clamp(42px,7vw,76px);line-height:.98;letter-spacing:-.055em;margin:18px 0}.ins-hero p{font-size:clamp(18px,2vw,22px);line-height:1.55;color:#514d44;max-width:64ch}.ins-cats{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 52px}.ins-cats a{border:1px solid #d9d3c6;border-radius:99px;padding:10px 15px;text-decoration:none;color:#111;font-size:14px;font-weight:700}.ins-cats a:hover{background:#f4c430;border-color:#f4c430}.ins-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:100px}.ins-card{border:1px solid #ded9cd;border-radius:18px;padding:clamp(22px,3vw,34px);display:flex;flex-direction:column;min-height:310px}.ins-card .cat{font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9E1B1B}.ins-card h2{font-size:clamp(23px,2.8vw,32px);line-height:1.08;letter-spacing:-.04em;margin:18px 0 12px}.ins-card p{line-height:1.6;color:#514d44}.ins-card a{color:#111;text-decoration:none}.ins-card .leer{margin-top:auto;padding-top:24px;font-weight:800}.ins-card .meta{font-size:14px;color:#777268;margin-top:20px}.ins-footer{background:#111;color:#f7f4ec;padding:35px 5vw}.ins-footer a{color:#f7f4ec}.ins-footer .ins-wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:680px){.ins-grid{grid-template-columns:1fr}.ins-card{min-height:260px}.ins-nav{padding-inline:5vw}}
+</style>
+</head><body>
+<header class="ins-nav"><a class="marca" href="/">AL CIEN / INSIGHTS</a><a class="volver" href="/">Volver a Aicien ↗</a></header>
+<main class="ins-wrap">
+<section class="ins-hero"><div class="ins-kicker">AI Commerce Insights by Aicien</div><h1>Entender el cambio.<br>Preparar el comercio.</h1><p>Ideas, guías e investigación sobre cómo evoluciona el ecommerce cuando los asistentes y agentes de IA participan en el descubrimiento, la evaluación y la compra.</p></section>
+<nav class="ins-cats" aria-label="Categorías de Insights"><a href="/insights">Todos</a>{% for c in categorias %}<a href="/insights?categoria={{ c.slug }}">{{ c.nombre }}</a>{% endfor %}</nav>
+<section class="ins-grid" aria-label="Artículos">
+{% for a in articulos %}
+<article class="ins-card"><div class="cat">{{ nombres.get(a.categoria, a.categoria) }}</div><h2><a href="/insights/{{ a.slug }}">{{ a.titulo }}</a></h2><p>{{ a.bajada }}</p><div class="meta">{{ a.fecha }} · {{ a.lectura }} de lectura</div><a class="leer" href="/insights/{{ a.slug }}">Leer artículo ↗</a></article>
+{% endfor %}
+</section>
+</main>
+<footer class="ins-footer"><div class="ins-wrap"><span>© 2026 Aicien · AI Commerce Enablement</span><a href="/metodologia">Nuestra metodología</a><a href="/estudio">Investigación</a><a href="/#escanear">Escanear una tienda</a></div></footer>
+</body></html>

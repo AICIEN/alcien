@@ -607,8 +607,13 @@ def test_robots_sitemap_y_llms(cliente, buzon):
     raiz = ElementTree.fromstring(r.get_data())
     assert [u.find("s:loc", ns).text for u in raiz.findall("s:url", ns)] == [
         "https://alcien.test/", "https://alcien.test/acerca", "https://alcien.test/metodologia",
-        "https://alcien.test/estudio", "https://alcien.test/productos/reporte-completo",
-        "https://alcien.test/envios-y-devoluciones", "https://alcien.test/terminos", "https://alcien.test/tablero"]
+        "https://alcien.test/estudio", "https://alcien.test/insights", "https://alcien.test/productos/reporte-completo",
+        "https://alcien.test/envios-y-devoluciones", "https://alcien.test/terminos", "https://alcien.test/tablero",
+        "https://alcien.test/insights/que-es-el-comercio-agentico-y-que-cambia-para-ecommerce",
+        "https://alcien.test/insights/como-evaluar-si-tu-tienda-esta-preparada-para-agentes-de-ia",
+        "https://alcien.test/insights/ucp-mcp-y-checkout-por-que-no-son-lo-mismo",
+        "https://alcien.test/insights/como-priorizar-tu-roadmap-de-ai-commerce-sin-perseguir-hype",
+        "https://alcien.test/insights/que-nos-dice-un-estudio-tecnico-de-tiendas-y-que-no"]
     hoy = datetime.now(timezone.utc).date().isoformat()  # primera vez: todas las páginas son nuevas
     assert all(u.find("s:lastmod", ns).text == hoy for u in raiz.findall("s:url", ns))
 
@@ -1141,3 +1146,40 @@ def test_landing_distingue_lectura_de_sitio_y_experiencia_real_de_agente(cliente
     assert "Lo que ve una persona y lo que puede leer un sistema de IA" in html
     assert "algunos sistemas pueden interpretarlos con menos fiabilidad" in html
     assert "así te lee un agente de IA" not in html
+
+
+def test_insights_hub_and_category_filter(buzon):
+    cliente = web.app.test_client()
+    respuesta = cliente.get("/insights")
+    assert respuesta.status_code == 200
+    assert b"AI Commerce Insights by Aicien" in respuesta.data
+    assert b"que-es-el-comercio-agentico-y-que-cambia-para-ecommerce" in respuesta.data
+    filtrada = cliente.get("/insights?categoria=readiness")
+    assert filtrada.status_code == 200
+    assert b"Como evaluar si tu tienda" not in filtrada.data  # el título conserva acentos en HTML
+    assert b"preparada para agentes de IA" in filtrada.data
+    assert b"UCP, MCP y checkout" not in filtrada.data
+
+
+def test_insight_article_metadata_and_not_found(buzon):
+    cliente = web.app.test_client()
+    respuesta = cliente.get("/insights/ucp-mcp-y-checkout-por-que-no-son-lo-mismo")
+    assert respuesta.status_code == 200
+    assert b"application/ld+json" in respuesta.data
+    assert b'"@type": "Article"' in respuesta.data
+    assert b"no es por s" in respuesta.data
+    assert b"protocolo universal de checkout" in respuesta.data
+    assert cliente.get("/insights/no-existe").status_code == 404
+
+
+def test_insights_rss_and_sitemap(buzon):
+    cliente = web.app.test_client()
+    feed = cliente.get("/feed.xml")
+    assert feed.status_code == 200
+    assert feed.mimetype == "application/rss+xml"
+    assert b"<rss version=" in feed.data
+    assert b"que-es-el-comercio-agentico-y-que-cambia-para-ecommerce" in feed.data
+    sitemap = cliente.get("/sitemap.xml")
+    assert sitemap.status_code == 200
+    assert b"/insights" in sitemap.data
+    assert b"/insights/ucp-mcp-y-checkout-por-que-no-son-lo-mismo" in sitemap.data
