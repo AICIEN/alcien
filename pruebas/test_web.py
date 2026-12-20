@@ -1141,3 +1141,39 @@ def test_landing_distingue_lectura_de_sitio_y_experiencia_real_de_agente(cliente
     assert "Lo que ve una persona y lo que puede leer un sistema de IA" in html
     assert "algunos sistemas pueden interpretarlos con menos fiabilidad" in html
     assert "así te lee un agente de IA" not in html
+
+
+def test_insights_hub_and_category_filter(buzon):
+    cliente = web.app.test_client()
+    respuesta = cliente.get("/insights")
+    assert respuesta.status_code == 200
+    assert b"AI Commerce Insights by Aicien" in respuesta.data
+    assert b"que-es-el-comercio-agentico-y-que-cambia-para-ecommerce" in respuesta.data
+    filtrada = cliente.get("/insights?categoria=readiness")
+    assert filtrada.status_code == 200
+    assert b"Como evaluar si tu tienda" not in filtrada.data  # el título conserva acentos en HTML
+    assert b"preparada para agentes de IA" in filtrada.data
+    assert b"UCP, MCP y checkout" not in filtrada.data
+
+
+def test_insight_article_metadata_and_not_found(buzon):
+    cliente = web.app.test_client()
+    respuesta = cliente.get("/insights/ucp-mcp-y-checkout-por-que-no-son-lo-mismo")
+    assert respuesta.status_code == 200
+    assert b"application/ld+json" in respuesta.data
+    assert b'"@type": "Article"' in respuesta.data
+    assert b"no es por sÃ­ mismo un protocolo universal de checkout" in respuesta.data
+    assert cliente.get("/insights/no-existe").status_code == 404
+
+
+def test_insights_rss_and_sitemap(buzon):
+    cliente = web.app.test_client()
+    feed = cliente.get("/feed.xml")
+    assert feed.status_code == 200
+    assert feed.mimetype == "application/rss+xml"
+    assert b"<rss version=" in feed.data
+    assert b"que-es-el-comercio-agentico-y-que-cambia-para-ecommerce" in feed.data
+    sitemap = cliente.get("/sitemap.xml")
+    assert sitemap.status_code == 200
+    assert b"/insights" in sitemap.data
+    assert b"/insights/ucp-mcp-y-checkout-por-que-no-son-lo-mismo" in sitemap.data
