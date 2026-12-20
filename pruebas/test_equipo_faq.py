@@ -47,7 +47,8 @@ def test_paginas_explican_el_alcance_real_del_scanner(cliente, buzon):
 def test_landing_describe_las_pruebas_sin_sobreprometer(cliente, buzon):
     html = cliente.get("/").get_data(as_text=True)
     metodo = cliente.get("/metodologia").get_data(as_text=True)
-    assert "El resultado identifica señales técnicas; no predice qué tienda recomendará" in html
+    assert "El Scanner revisa señales técnicas de páginas públicas" in html
+    assert "no predice qué tienda recomendará un asistente" in html
     assert "Respuestas a user-agents identificados" in metodo
     assert "Señales de CAPTCHA en páginas revisadas" in metodo
 
