@@ -179,7 +179,7 @@ def test_formulario_y_gasto_maximo():
     # Las campañas activas del plan, del 16 de diciembre al 6 de enero
     assert campanas.gasto_maximo(date(2026, 12, 16)) == 70 * 22
     assert campanas.gasto_maximo(date(2026, 12, 15)) == 70 * 22  # antes del inicio cuenta desde el inicio
-    assert campanas.gasto_maximo(date(2026, 12, 17)) == 100 * 21
+    assert campanas.gasto_maximo(date(2026, 12, 17)) == 70 * 21
     assert campanas._por_venir("2020-01-01T00:00:00-0600") is None
 
 
