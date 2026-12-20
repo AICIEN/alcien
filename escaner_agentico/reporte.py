@@ -78,11 +78,15 @@ def html_reporte(resultados: list[Resultado], marca: str | None = None, contacto
 
 
 CTA_LLAMADA = (
-    "Si requieres apoyo, nosotros lo integramos por ti. Agenda una llamada y desglosamos costos y tiempos según "
-    "la complejidad de tu negocio."
+    "Aicien Audit profundiza en los hallazgos con una revisión consultiva y una hoja de ruta priorizada. "
+    "Si necesitas que ejecutemos los cambios, Aicien Connect se define por proyecto. En una llamada revisamos "
+    "tu caso y acordamos el alcance, los tiempos y los costos."
 )
-# Para ir debajo de un título que ya dice "¿Requieres apoyo? Nosotros lo integramos por ti".
-CTA_LLAMADA_CORTO = "Agenda una llamada y desglosamos costos y tiempos según la complejidad de tu negocio."
+# Texto corto para el CTA del resultado gratuito y los correos del embudo.
+CTA_LLAMADA_CORTO = (
+    "Agenda una llamada para revisar si necesitas una Aicien Audit o una implementación Aicien Connect. "
+    "Definimos el alcance, los tiempos y los costos antes de empezar."
+)
 
 
 def html_reporte_gratis(resultados: list[Resultado], marca: str | None = None, folio: str | None = None,
