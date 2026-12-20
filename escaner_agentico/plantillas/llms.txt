@@ -6,6 +6,10 @@
 
 Servicio para tiendas en línea de México; el sitio está en español de México. El escáner solo lee las páginas públicas de la tienda: no pide contraseñas ni acceso.
 
+## Insights
+
+[AI Commerce Insights by Aicien]({{ base }}/insights): artículos en español sobre fundamentos, estrategia, tecnología, readiness e investigación. [Qué es el comercio agéntico]({{ base }}/insights/que-es-el-comercio-agentico-y-que-cambia-para-ecommerce), [cómo evaluar la preparación de una tienda]({{ base }}/insights/como-evaluar-si-tu-tienda-esta-preparada-para-agentes-de-ia) y [UCP, MCP y checkout]({{ base }}/insights/ucp-mcp-y-checkout-por-que-no-son-lo-mismo).
+
 ## Servicios
 
 - [Aicien Scanner, diagnóstico inicial gratuito]({{ base }}/): escribes la dirección de tu tienda, tu correo y tu nombre; en uno o dos minutos ves tu puntaje general del 0 al 100 y también te llega por correo. Sin crear cuenta. El resultado es una fotografía técnica del sitio en ese momento, no una certificación.
