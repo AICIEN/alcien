@@ -891,7 +891,7 @@ def test_la_tienda_de_al_cien(cliente, buzon):
 
 
 def test_nuestro_sitio_saca_85_o_mas_en_nuestro_escaner(buzon, monkeypatch):
-    """Pasamos nuestro propio escáner por la app servida de verdad (por HTTP) y tiene que salir lista para agentes."""
+    """Medimos la app servida por HTTP y verificamos que alcance 85/100 en las revisiones técnicas."""
     import threading as _hilos
     from werkzeug.serving import make_server
     from escaner_agentico.escaner import escanear
