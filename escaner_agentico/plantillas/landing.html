@@ -284,7 +284,7 @@
     </div>
     <ol class="core-steps">
       <li>
-        <span class="tipo">Empieza aquí · Gratis</span>
+        <span class="tipo">Empieza aquí / Gratis</span>
         <h3>Aicien Scanner</h3>
         <p>Un diagnóstico técnico inicial que identifica señales observables y muestra dónde conviene investigar primero.</p>
         <a class="btn" href="#escanear">Escanear mi tienda gratis</a>
@@ -318,42 +318,6 @@
       <details><summary>¿Necesitan contraseñas o acceso a mi tienda?</summary><p>No para el Scanner. Consulta páginas públicas y no necesita tus credenciales de administrador.</p></details>
       <details><summary>¿Qué pasa después del diagnóstico?</summary><p>Puedes aplicar los hallazgos por tu cuenta, solicitar una auditoría con Aicien Audit o acordar un proyecto de implementación con Aicien Connect.</p></details>
       <details><summary>¿Aicien reemplaza Shopify, VTEX o mi proveedor de pagos?</summary><p>No. Trabajamos sobre tu infraestructura actual y evaluamos qué ajustes o integraciones tienen sentido para tu negocio.</p></details>
-    </div>
-  </div>
-</section>
-
-<style>
-:root{interpolate-size:allow-keywords}
-.preguntas-band{background:var(--arena)}
-.faq{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(36px,6vw,96px)}
-.faq h2{font-size:clamp(36px,4.4vw,64px);font-weight:800;letter-spacing:-.04em}
-.faq details{border-top:1px solid var(--linea)}
-.faq details:last-child{border-bottom:1px solid var(--linea)}
-.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-weight:700;font-size:18px}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"";flex:none;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1v14M1 8h14' stroke='%23111111' stroke-width='2.2'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .25s var(--sale)}
-.faq details[open] summary::after{transform:rotate(45deg)}
-.faq details::details-content{block-size:0;overflow:hidden;transition:block-size .3s var(--sale),content-visibility .3s allow-discrete}
-.faq details[open]::details-content{block-size:auto}
-.faq details p{padding:0 0 22px;color:var(--sub);max-width:62ch}
-@media (max-width:900px){.faq{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band preguntas-band" id="preguntas">
-  <div class="wrap faq">
-    <h2>Preguntas frecuentes</h2>
-    <div>
-      <details open><summary>¿De verdad es gratis?</summary><p>Sí. El escaneo y tu puntaje no cuestan nada. Si quieres que lo arreglemos nosotros, te damos el precio antes de empezar.</p></details>
-      <details><summary>¿Tengo que darles acceso a mi tienda?</summary><p>No. Solo leemos lo que cualquier persona puede ver en internet. Nunca te vamos a pedir contraseñas.</p></details>
-      <details><summary>¿Qué es el comercio agéntico?</summary><p>Es un modelo en el que sistemas de IA pueden ayudar a buscar y comparar productos y, según el producto y las integraciones disponibles, completar parte del proceso de compra.</p></details>
-      <details><summary>¿En qué se diferencia del SEO?</summary><p>El SEO trabaja la visibilidad y el descubrimiento en motores de búsqueda. Aicien revisa señales técnicas para que los sistemas de IA puedan acceder e interpretar el catálogo, las políticas y la información comercial. Son disciplinas complementarias, no sustitutas.</p></details>
-      <details><summary>Mi tienda está en Shopify, ¿me sirve?</summary><p>Sí. Aicien no reemplaza Shopify ni sus integraciones. Revisamos señales técnicas y de contenido de tu tienda para detectar mejoras que puedas trabajar desde tu plataforma.</p></details>
-      <details><summary>¿Cuánto tarda?</summary><p>Uno o dos minutos. Si tu tienda tarda en responder, puede tardar un poco más. Si cierras la página, el resultado igual te llega a tu correo.</p></details>
-      <details><summary>¿Mi resultado es privado?</summary><p>Sí. Te llega a tu correo con una liga personal y no sale en buscadores. Solo nuestro equipo lo revisa, para poder explicártelo si lo pides. No vendemos tus datos. El detalle está en el <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">aviso de privacidad</a>.</p></details>
-{%- if topes.tienda_dia or topes.tiendas_correo %}
-      <details><summary>¿Cuántas veces puedo volver a escanear?</summary><p>{% if topes.tienda_dia %}Una misma tienda se puede escanear hasta {{ topes.tienda_dia }} {{ "vez" if topes.tienda_dia == 1 else "veces" }} en 24 horas.{% endif %}{% if topes.tiendas_correo %}{% if topes.tienda_dia %} {% endif %}Con un mismo correo puedes escanear hasta {{ topes.tiendas_correo }} {{ "tienda distinta" if topes.tiendas_correo == 1 else "tiendas distintas" }} en 30 días. Volver a escanear una tienda que ya escaneaste no cuenta como nueva. Si manejas más tiendas, escríbenos y lo vemos contigo.{% endif %}</p></details>
-{%- endif %}
-      <details><summary>¿Quién arregla lo que sale mal?</summary><p>El reporte automatizado te da un primer diagnóstico. Aicien Audit añade revisión consultiva y prioridades; con Aicien Connect podemos implementar las mejoras acordadas. Antes de comenzar, definimos alcance, responsables, costos y tiempos.</p></details>
-      <details><summary>¿Me dan factura?</summary><p>Sí, del reporte completo. Pídela {% if vendedor.correo_facturas %}a <a href="mailto:{{ vendedor.correo_facturas }}">{{ vendedor.correo_facturas }}</a> {% elif vendedor.whatsapp %}por <a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a> {% endif %}con tu folio, en el mismo mes de tu compra. Manda tu RFC, nombre o razón social, código postal fiscal, régimen fiscal y uso del CFDI.</p></details>
     </div>
   </div>
 </section>
