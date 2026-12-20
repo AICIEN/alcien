@@ -630,7 +630,8 @@ def test_robots_sitemap_y_llms(cliente, buzon):
     assert ".." not in llms
     landing = cliente.get("/").get_data(as_text=True)
     for dimension in ("Acceso", "Catálogo", "Confianza", "Compra"):
-        assert dimension in landing and dimension.lower() in llms.lower() que la página
+        assert dimension in landing
+        assert dimension.lower() in llms.lower()
 
 
 # ---------- estudio, página corta para redes y errores ----------
@@ -1182,7 +1183,7 @@ def test_insight_article_metadata_and_not_found(buzon):
     for entidad in ("Google", "Shopify", "OpenAI", "Stripe", "Visa", "Mastercard", "Banamex", "PayPal", "UCP", "ACP"):
         assert entidad in base_html
     assert "Estados Unidos, Canadá y Australia" in base_html
-    assert "no significa que cualquier tienda de México" in base_html
+    assert "No significa que cualquier tienda de México" in base_html
     assert "17 nov 2026" in base_html
     assert cliente.get("/insights/no-existe").status_code == 404
 
