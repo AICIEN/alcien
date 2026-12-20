@@ -127,7 +127,7 @@ def test_escaneo_guarda_todo_y_manda_correos(cliente, buzon, tiendas):
     # Marca, analogía con Google, gráfica de México y el llamado con costos y tiempos
     assert 'aria-label="Al Cien"' in gratis and "Lo que fue Google hace 20 años" in gratis
     assert "Compras en línea en México que podrían pasar por un agente de IA" in gratis and "2030" in gratis
-    assert "desglosamos costos y tiempos" in gratis
+    assert "Aicien Audit" in gratis and "Aicien Connect" in gratis
 
     lead = embudo.bd().listar()[0]
     assert lead["nombre"] == "Ana López" and lead["whatsapp"] == "5512345678" and len(lead["token"]) > 15
@@ -698,7 +698,7 @@ def test_resultado_gratis_segun_el_caso(tiendas):
     normal = html(puntaje=62, cobertura=100)
     assert normal.index('data-seccion="pago"') < normal.index('data-seccion="llamada"')
     assert '<span class="bf-p">62/100</span><span class="bf-b">Reporte completo por $199</span>' in normal
-    assert "¿Quieres profundizar el diagnóstico o implementar mejoras?" in normal
+    assert "Hay oportunidades técnicas por priorizar" in normal
 
     listo = html(puntaje=91, cobertura=100)
     assert listo.index('data-seccion="llamada"') < listo.index('data-seccion="pago"')
