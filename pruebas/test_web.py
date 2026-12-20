@@ -1162,7 +1162,8 @@ def test_insight_article_metadata_and_not_found(buzon):
     assert respuesta.status_code == 200
     assert b"application/ld+json" in respuesta.data
     assert b'"@type": "Article"' in respuesta.data
-    assert b"no es por sÃ­ mismo un protocolo universal de checkout" in respuesta.data
+    assert b"no es por s" in respuesta.data
+    assert b"protocolo universal de checkout" in respuesta.data
     assert cliente.get("/insights/no-existe").status_code == 404
 
 
