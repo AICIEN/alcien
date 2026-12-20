@@ -263,7 +263,7 @@
       <article class="core-item" data-marco="confianza"><h3>Confianza</h3><p>Que la identidad del comercio, envíos, devoluciones y contacto sean fáciles de encontrar.</p></article>
       <article class="core-item" data-marco="compra"><h3>Compra</h3><p>Que existan señales e interfaces técnicas relacionadas con el carrito y futuras integraciones.</p></article>
     </div>
-    <p class="core-limit">El Scanner revisa señales técnicas de páginas públicas. No inicia sesión, no ejecuta JavaScript como un navegador, no realiza compras reales y no puede garantizar que un asistente recomiende o utilice tu tienda.</p>
+    <p class="core-limit">Aicien Scanner es un diagnóstico automatizado y puntual de señales técnicas en páginas públicas. El resultado identifica señales técnicas; no predice qué tienda recomendará un asistente ni prueba recomendaciones ni compras dentro de sus asistentes. No inicia sesión, no ejecuta JavaScript como un navegador y no realiza compras reales.</p>
   </div>
 </section>
 
@@ -293,7 +293,7 @@
       <li>
         <span class="tipo">Diagnóstico consultivo</span>
         <h3>Aicien Audit</h3>
-        <p>Validamos los hallazgos con el contexto de tu negocio y construimos una hoja de ruta priorizada.</p>
+        <p>Aicien Audit profundiza en los hallazgos, los valida con el contexto de tu negocio y construye una hoja de ruta priorizada.</p>
         <p>Alcance y precio según las necesidades de tu ecommerce.</p>
       </li>
       <li>
@@ -318,6 +318,11 @@
       <details><summary>¿Necesitan contraseñas o acceso a mi tienda?</summary><p>No para el Scanner. Consulta páginas públicas y no necesita tus credenciales de administrador.</p></details>
       <details><summary>¿Qué pasa después del diagnóstico?</summary><p>Puedes aplicar los hallazgos por tu cuenta, solicitar una auditoría con Aicien Audit o acordar un proyecto de implementación con Aicien Connect.</p></details>
       <details><summary>¿Aicien reemplaza Shopify, VTEX o mi proveedor de pagos?</summary><p>No. Trabajamos sobre tu infraestructura actual y evaluamos qué ajustes o integraciones tienen sentido para tu negocio.</p></details>
+      <details><summary>¿Mi resultado es privado?</summary><p>El resultado se envía al correo que compartes para el escaneo y no se publica en buscadores. El tratamiento de tus datos se explica en el <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">aviso de privacidad</a>.</p></details>
+{%- if topes.tienda_dia or topes.tiendas_correo %}
+      <details><summary>¿Cuántas veces puedo volver a escanear?</summary><p>{% if topes.tienda_dia %}Una misma tienda se puede escanear hasta {{ topes.tienda_dia }} {{ "vez" if topes.tienda_dia == 1 else "veces" }} en 24 horas.{% endif %}{% if topes.tiendas_correo %}{% if topes.tienda_dia %} {% endif %}Con un mismo correo puedes escanear hasta {{ topes.tiendas_correo }} {{ "tienda distinta" if topes.tiendas_correo == 1 else "tiendas distintas" }} en 30 días. Volver a escanear una tienda que ya escaneaste no cuenta como nueva. Si manejas más tiendas, escríbenos y lo vemos contigo.{% endif %}</p></details>
+{%- endif %}
+      <details><summary>¿Me dan factura?</summary><p>Sí. Para solicitarla, envía tu RFC, nombre o razón social, código postal fiscal, régimen fiscal y uso del CFDI {% if vendedor.correo_facturas %}a <a href="mailto:{{ vendedor.correo_facturas }}">{{ vendedor.correo_facturas }}</a>{% elif vendedor.whatsapp %}por <a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>{% else %}al correo de contacto que aparece al pie{% endif %}.</p></details>
     </div>
   </div>
 </section>
