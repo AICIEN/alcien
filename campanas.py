@@ -119,7 +119,7 @@ class Campana:
 PLAN = (
     # El conjunto conserva su nombre («público abierto»): así se encuentra en la cuenta; su público ya es cerrado.
     Campana("AC1", "AC1 Visitas al sitio", "OUTCOME_TRAFFIC", "AC1 Dueños de tienda, público abierto",
-            "LANDING_PAGE_VIEWS", "WEBSITE", 60, False, (
+            "LANDING_PAGE_VIEWS", "WEBSITE", 30, False, (  # 20 dic: $60 → $30 hasta que salga La Escena
                 Anuncio("AC1 Reel con voz: comercio agéntico en un minuto", "17909978838607180"),
                 Anuncio("AC1 Reel: si no estabas en Google, no existías", "18237646048325335"),
                 Anuncio("AC1 Carrusel: así funciona el escaneo gratis", "18122078066279773"),

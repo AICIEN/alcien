@@ -95,7 +95,7 @@ def test_crear_deja_todo_en_pausa_y_con_las_reglas_de_meta(cuenta, monkeypatch):
                c["is_adset_budget_sharing_enabled"] is False for c in camps)
 
     trafico, comentarios = _enviados(cuenta, "act_99/adsets")
-    assert (trafico["daily_budget"], comentarios["daily_budget"]) == (6000, 4000)  # centavos
+    assert (trafico["daily_budget"], comentarios["daily_budget"]) == (3000, 4000)  # centavos
     assert trafico["status"] == comentarios["status"] == "PAUSED"
     assert trafico["end_time"] == comentarios["end_time"] == campanas.FIN
     assert trafico["start_time"] == comentarios["start_time"] == campanas.INICIO
@@ -177,8 +177,8 @@ def test_formulario_y_gasto_maximo():
     f = campanas.formulario({"a": True, "b": False, "c": [], "d": {"x": "ñ"}, "e": 5, "f": None})
     assert f == {"a": "true", "b": "false", "c": "[]", "d": json.dumps({"x": "ñ"}, ensure_ascii=False), "e": "5"}
     # Las campañas activas del plan, del 16 de diciembre al 6 de enero
-    assert campanas.gasto_maximo(date(2026, 12, 16)) == 100 * 22
-    assert campanas.gasto_maximo(date(2026, 12, 15)) == 100 * 22  # antes del inicio cuenta desde el inicio
+    assert campanas.gasto_maximo(date(2026, 12, 16)) == 70 * 22
+    assert campanas.gasto_maximo(date(2026, 12, 15)) == 70 * 22  # antes del inicio cuenta desde el inicio
     assert campanas.gasto_maximo(date(2026, 12, 17)) == 100 * 21
     assert campanas._por_venir("2020-01-01T00:00:00-0600") is None
 
