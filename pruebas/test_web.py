@@ -651,9 +651,10 @@ def test_estudio_y_pagina_corta(cliente, buzon, monkeypatch):
     assert '<link rel="canonical" href="https://alcien.test/">' in ig and 'name="competidor"' not in ig
     inicio = cliente.get("/").get_data(as_text=True)
     for texto in ("Escanear mi tienda gratis", "Último paso: ¿a dónde te mandamos tu resultado?", 'enterkeyhint="go"',
-                  "En una evaluación histórica de 100 tiendas de México", "uno o dos minutos", 'id="espera"', 'href="/estudio"',
+                  "uno o dos minutos", 'id="espera"', 'href="/estudio"',
                   '<meta property="og:title" content="Prepara tu ecommerce para el comercio con agentes de IA.">'):
         assert texto in inicio, texto
+    assert "En una evaluación histórica de 100 tiendas de México" not in inicio
     assert 'name="competidor"' not in inicio and 'name="desde"' not in inicio and "en un minuto" not in inicio.lower()
 
     # "Quién está detrás" solo sale si hay nombre, y solo con ligas https
