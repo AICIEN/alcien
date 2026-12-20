@@ -81,22 +81,22 @@
     return activo.get(esc) || esc.querySelector('[data-marco]');
   }
 
-  // Las cuatro paradas: en fila (escritorio) avanza con el scroll; apiladas (celular), la más cercana al centro.
+  // El marco recorre las cuatro dimensiones: en una fila sigue el centro horizontal; apiladas,
+  // sigue el elemento más cercano al centro vertical. Conserva el soporte para la plantilla anterior.
   const revisa = doc.querySelector('[data-escena="revisamos"]');
   function paradaActiva(vh) {
-    const cabs = [...revisa.querySelectorAll('.parada-cab')];
-    if (!cabs.length) return null;
-    const rs = cabs.map(c => c.getBoundingClientRect());
-    let i = 0;
-    if (Math.abs(rs[0].top - rs[rs.length - 1].top) < 40) {
-      const r = revisa.querySelector('.ruta').getBoundingClientRect();
-      const p = (vh * 0.78 - r.top) / Math.max(1, r.height + vh * 0.36);
-      i = Math.min(cabs.length - 1, Math.max(0, Math.floor(p * cabs.length)));
-    } else {
-      let d = Infinity;
-      rs.forEach((r, j) => { const dj = Math.abs((r.top + r.bottom) / 2 - vh * 0.45); if (dj < d) { d = dj; i = j; } });
-    }
-    return cabs[i];
+    if (!revisa) return null;
+    const items = [...revisa.querySelectorAll('.core-item, .parada-cab')];
+    if (!items.length) return null;
+    const rs = items.map(el => el.getBoundingClientRect());
+    let i = 0, d = Infinity;
+    const enFila = Math.abs(rs[0].top - rs[rs.length - 1].top) < 40;
+    rs.forEach((r, j) => {
+      const centro = enFila ? (r.left + r.right) / 2 : (r.top + r.bottom) / 2;
+      const distancia = Math.abs(centro - (enFila ? innerWidth * 0.5 : vh * 0.45));
+      if (distancia < d) { d = distancia; i = j; }
+    });
+    return items[i];
   }
 
   let destino = null;
