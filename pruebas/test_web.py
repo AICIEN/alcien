@@ -657,7 +657,7 @@ def test_estudio_y_pagina_corta(cliente, buzon, monkeypatch):
     assert "En una evaluación histórica de 100 tiendas de México" not in inicio
     assert 'name="competidor"' not in inicio and 'name="desde"' not in inicio and "en un minuto" not in inicio.lower()
 
-    # "Quién está detrás" solo sale si hay nombre, y solo con ligas https
+    # La historia del fundador vive en /acerca, no compite con la conversión en la portada.
     assert "Hola, soy" not in inicio and "Hola, soy" not in ig and 'id="quien"' not in inicio
     for k, v in dict(fundador="Ana Pruebas", fundador_bio="Diez años vendiendo en línea.",
                      fundador_foto="http://foto.mx/a.jpg", fundador_liga="javascript:alert(1)").items():
@@ -665,9 +665,10 @@ def test_estudio_y_pagina_corta(cliente, buzon, monkeypatch):
     ig = cliente.get("/ig").get_data(as_text=True)
     assert "Hola, soy Ana Pruebas, el del video." in ig and "Diez años vendiendo en línea." in ig
     assert "javascript:" not in ig and "foto.mx" not in ig
+    acerca = cliente.get("/acerca").get_data(as_text=True)
+    assert "Ana Pruebas" in acerca and "javascript:" not in acerca and "foto.mx" not in acerca
     inicio = cliente.get("/").get_data(as_text=True)
-    assert 'id="quien"' in inicio and "<h3>Ana Pruebas</h3>" in inicio and "Diez años vendiendo en línea." in inicio
-    assert "Quién está detrás" in inicio and "javascript:" not in inicio and "foto.mx" not in inicio
+    assert 'id="quien"' not in inicio
     assert "firma-david" not in inicio
     assert "quien-firma" not in inicio and cliente.get("/static/firma-david.svg").status_code == 404
 
@@ -891,8 +892,10 @@ def test_la_tienda_de_al_cien(cliente, buzon):
     inicio = cliente.get("/").get_data(as_text=True)
     org = _json.loads(inicio.split('<script type="application/ld+json">')[1].split("</script>")[0])
     assert org["@type"] == "Organization" and org["contactPoint"]["url"].startswith("https://wa.me/")
+    # El reporte y las políticas siguen disponibles, pero no son el CTA ni la navegación principal.
     for liga in ("/productos/reporte-completo", "/envios-y-devoluciones", "/carrito"):
-        assert f'href="{liga}"' in inicio
+        assert f'href="{liga}"' not in inicio
+        assert cliente.get(liga).status_code == 200
     from escaner_agentico.robots import analizar
     robots = analizar(cliente.get("/robots.txt").get_data(as_text=True))
     assert all(robots.permite("OAI-SearchBot", r) for r in ("/productos/reporte-completo", "/envios-y-devoluciones", "/carrito"))
@@ -931,7 +934,8 @@ def test_escaneo_real_en_el_inicio(cliente, buzon):
     assert 'data-nivel="agave"' in demo and '>94</b>' in demo and "Base técnica sólida" in demo
     for parada, valor in (("Entrar", 100), ("Entender", 98), ("Confiar", 100), ("Comprar", 75)):
         assert f"<span>{parada}</span>" in demo and f"<b>{valor}</b>" in demo, parada
-    assert "13 de diciembre de 2026" in demo and "<video" not in demo and 'src="/static/alcien-video.mp4"' in inicio
+    assert "13 de diciembre de 2026" in demo and "<video" not in inicio
+    assert 'src="/static/alcien-video.mp4"' not in inicio
     assert "[[26, 100], [39.2, 98], [14, 100], [15, 75]]" in inicio  # 26 + 39.2 + 14 + 15 = 94.2
     assert "prefers-reduced-motion: reduce" in inicio
     for img in ("escaneo-aicien.jpg", "escaneo-aicien-resultado.jpg", "reporte-aicien.jpg"):
@@ -961,7 +965,9 @@ def test_marco_de_escaneo_conductor(cliente, buzon):
 
 def test_landing_con_nuestro_puntaje_real(cliente, buzon):
     # Medido con el escáner contra https://aicien.com.mx el 13 de diciembre de 2026 (antes: 59).
-    assert "aicien.com.mx: 94/100" in cliente.get("/").get_data(as_text=True)
+    inicio = cliente.get("/").get_data(as_text=True)
+    assert "aicien.com.mx" in inicio and '>94</b>' in inicio
+    assert "13 de diciembre de 2026" in inicio
 
 
 # ---------- seguridad ----------
@@ -1060,9 +1066,10 @@ def test_quien_vende_terminos_e_iva(cliente, buzon, monkeypatch):
         assert "[" not in cuerpo.replace("[Agenda", "").split("<script")[0] or ruta == "/llms.txt", ruta
         if ruta != "/llms.txt":
             assert 'href="/terminos"' in cuerpo, ruta
-    for ruta in ("/", "/productos/reporte-completo", "/envios-y-devoluciones", "/carrito", "/terminos", "/llms.txt"):
+    for ruta in ("/productos/reporte-completo", "/envios-y-devoluciones", "/carrito", "/terminos", "/llms.txt"):
         assert "IVA incluido" in cliente.get(ruta).get_data(as_text=True), ruta
-    assert "precio de lanzamiento hasta el 31 de enero de 2027" in cliente.get("/").get_data(as_text=True)
+    assert "precio de lanzamiento hasta el 31 de enero de 2027" in cliente.get("/productos/reporte-completo").get_data(as_text=True)
+    assert "IVA incluido" not in cliente.get("/").get_data(as_text=True)
 
     # Sin fecha de término no hay precio tachado en ningún lado
     monkeypatch.setattr(embudo.cfg, "precio_hasta", "")
@@ -1120,7 +1127,7 @@ def test_estudio_historico_no_presenta_resultados_como_readiness_actual(cliente,
     estudio = cliente.get("/estudio").get_data(as_text=True)
     assert "En una evaluación histórica de 100 tiendas de México" not in landing
     assert 'href="/estudio"' in landing
-    assert "En una evaluación histórica de 100 tiendas de México" in estudio
+    assert "En una evaluación histórica de 100 tiendas de México" not in landing
     assert "no son comparables 1:1 con escaneos actuales" in estudio
     helper = landing + estudio
     assert "casi seguro no lo saben" not in helper
