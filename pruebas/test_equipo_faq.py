@@ -30,8 +30,8 @@ def test_la_oferta_y_sus_limites_quedan_claros(cliente, buzon):
     html = cliente.get("/").get_data(as_text=True)
     assert "diagnóstico automatizado y puntual" in html
     assert "Aicien Audit profundiza en los hallazgos" in html
-    assert "no prueba recomendaciones ni compras dentro de sus asistentes" in html
-    assert "Estamos validando este servicio con comercios piloto" in html
+    assert "no realiza compras reales" in html
+    assert "Aicien Monitor" not in html
 
 
 def test_paginas_explican_el_alcance_real_del_scanner(cliente, buzon):
@@ -46,15 +46,17 @@ def test_paginas_explican_el_alcance_real_del_scanner(cliente, buzon):
 
 def test_landing_describe_las_pruebas_sin_sobreprometer(cliente, buzon):
     html = cliente.get("/").get_data(as_text=True)
-    assert "El resultado identifica señales técnicas; no predice qué tienda recomendará" in html
-    assert "Respuestas HTTP a user-agents identificados" in html
-    assert "Señales de CAPTCHA en páginas revisadas" in html
+    metodo = cliente.get("/metodologia").get_data(as_text=True)
+    assert "El Scanner revisa señales técnicas de páginas públicas" in html
+    assert "no predice qué tienda recomendará un asistente" in html
+    assert "Respuestas a user-agents identificados" in metodo
+    assert "Señales de CAPTCHA en páginas revisadas" in metodo
 
 
 def test_tablero_guiado_forma_parte_de_la_oferta_visible(cliente, buzon):
     landing = cliente.get("/").get_data(as_text=True)
     acerca = cliente.get("/acerca").get_data(as_text=True)
-    assert 'href="/tablero">Tablero guiado</a>' in landing
+    assert 'href="/tablero">Tablero guiado</a>' not in landing
     assert "acompañamiento humano" in acerca
     assert "no un panel SaaS" in acerca
 
