@@ -113,10 +113,7 @@ ARTICULOS = [
             {"nombre": "Model Context Protocol — documentación oficial", "url": "https://modelcontextprotocol.io/"},
             {"nombre": "Universal Commerce Protocol — documentación", "url": "https://ucp.dev/"}
         ]
-    }
-]
-
-    ,
+    } ,
     {
         "slug": "como-priorizar-tu-roadmap-de-ai-commerce-sin-perseguir-hype",
         "categoria": "estrategia",
