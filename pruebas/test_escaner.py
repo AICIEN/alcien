@@ -387,3 +387,15 @@ def test_descripciones_de_nivel_no_prometen_recomendaciones_ni_compras():
         assert "comprarte" not in descripcion.lower()
     assert NIVELES[0][1] == "Base técnica sólida"
     assert NIVELES[-1][1] == "Barreras críticas"
+
+
+def test_muestra_csv_usa_los_niveles_tecnicos_actuales():
+    from pathlib import Path
+    from escaner_agentico.escaner import NIVELES
+
+    ruta = Path(__file__).resolve().parents[1] / "muestra" / "resultados.csv"
+    with ruta.open(encoding="utf-8-sig", newline="") as archivo:
+        filas = list(csv.DictReader(archivo))
+    etiquetas = {etiqueta for _, etiqueta, _ in NIVELES}
+    assert filas
+    assert all(fila["nivel"] in etiquetas for fila in filas)
