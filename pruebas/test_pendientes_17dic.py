@@ -17,8 +17,8 @@ def _jsonld(html: str) -> list[dict]:
 def test_identidad_de_marca_en_la_landing(cliente):
     bloques = {b["@type"]: b for b in _jsonld(cliente.get("/").get_data(as_text=True))}
     org, sitio = bloques["Organization"], bloques["WebSite"]
-    assert org["name"] == sitio["name"] == "Al Cien"
-    assert "AI CIEN" in org["alternateName"] and "aicien" in sitio["alternateName"]
+    assert org["name"] == sitio["name"] == "AICIEN"
+    assert "AI CIEN" in org["alternateName"] and any("aicien" in alias.lower() for alias in sitio["alternateName"])
     assert sitio["publisher"]["@id"] == org["@id"] == "https://alcien.test/#organizacion"
 
 
@@ -78,7 +78,7 @@ def test_dominio_normalizado():
 
 def test_icono_y_estudio_con_diagonal(cliente):
     r = cliente.get("/favicon.ico")
-    assert r.status_code == 200 and r.mimetype == "image/svg+xml" and b"<svg" in r.data
+    assert r.status_code == 200 and r.mimetype == "image/png" and r.data.startswith(b"\x89PNG\r\n\x1a\n")
     landing = cliente.get("/").get_data(as_text=True)
     assert '<link rel="icon" href="/static/icono.svg" type="image/svg+xml">' in landing
     assert 'href="data:image/svg+xml' not in landing  # el data URI con comillas sin escapar rompía el ícono

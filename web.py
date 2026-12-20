@@ -165,7 +165,7 @@ def _comunes() -> dict:
 def _organizacion_jsonld() -> dict:
     """Quién es Al Cien, en datos que lee un agente de IA (schema.org Organization)."""
     base = embudo.url_base()
-    datos = {"@context": "https://schema.org", "@type": "Organization", "name": cfg.marca, "url": f"{base}/",
+    datos = {"@context": "https://schema.org", "@type": "Organization", "name": "AICIEN", "url": f"{base}/",
              "logo": f"{base}/static/logo-cuadrado.png", "areaServed": "MX",
              "description": "Escáner de comercio agéntico para tiendas en línea de México: revisa si ChatGPT, Gemini y "
                             "Perplexity pueden encontrar, entender y comprarle a una tienda."}
@@ -200,13 +200,13 @@ def _organizacion_jsonld() -> dict:
     return datos
 
 
-ALIAS = ["AI CIEN", "Al 100", "aicien", "aicien.com.mx"]
+ALIAS = ["Al Cien", "AI CIEN", "Al 100", "aicien.com.mx"]
 
 
 def _sitio_jsonld() -> dict:
     """El nombre del sitio para Google (schema.org WebSite), para que no lo muestre como «aicien»."""
     base = embudo.url_base()
-    return {"@context": "https://schema.org", "@type": "WebSite", "@id": f"{base}/#sitio", "name": cfg.marca,
+    return {"@context": "https://schema.org", "@type": "WebSite", "@id": f"{base}/#sitio", "name": "AICIEN",
             "alternateName": ALIAS, "url": f"{base}/", "inLanguage": "es-MX",
             "publisher": {"@id": f"{base}/#organizacion"}}
 
@@ -453,8 +453,8 @@ def feed_insights():
 
 @app.get("/favicon.ico")
 def favicon():
-    """Quien pide /favicon.ico (buscadores, lectores de RSS) recibe el mismo ícono de static/icono.svg."""
-    return send_from_directory(app.static_folder, "icono.svg", mimetype="image/svg+xml", max_age=86400)
+    """Compatibilidad con /favicon.ico: entrega el PNG cuadrado de 192 px con su MIME correcto."""
+    return send_from_directory(app.static_folder, "icono-192.png", mimetype="image/png", max_age=86400)
 
 
 @app.get("/metodologia")
