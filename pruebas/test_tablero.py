@@ -232,7 +232,7 @@ def test_tablero_seguimiento_operativo_y_panel_admin(cliente, buzon, monkeypatch
 
     panel = cliente.get("/admin/tablero", headers=ADMIN)
     assert panel.status_code == 200
-    assert b"Operación del Tablero guiado" in panel.data
+    assert "Operación del Tablero guiado".encode() in panel.data
     assert b"Por contactar" in panel.data
 
     actualizacion = cliente.post(
