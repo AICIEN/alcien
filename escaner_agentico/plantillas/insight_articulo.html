@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ articulo.titulo }} | Aicien Insights</title>
+<meta name="description" content="{{ articulo.bajada }}">
+<link rel="canonical" href="{{ base }}/insights/{{ articulo.slug }}">
+<meta property="og:type" content="article"><meta property="og:locale" content="es_MX"><meta property="og:site_name" content="Aicien Insights">
+<meta property="og:url" content="{{ base }}/insights/{{ articulo.slug }}"><meta property="og:title" content="{{ articulo.titulo }}"><meta property="og:description" content="{{ articulo.bajada }}"><meta property="og:image" content="{{ base }}/static/compartir.png">
+<meta name="twitter:card" content="summary_large_image">
+{% include "_cimientos.html" %}
+<script type="application/ld+json">{{ articulo_jsonld|tojson }}</script>
+<style>
+.ins-nav{padding:22px 5vw;border-bottom:1px solid #ded9cd;display:flex;justify-content:space-between;gap:20px}.ins-nav a{color:#111;text-decoration:none;font-weight:700}.ins-wrap{width:min(780px,88vw);margin:auto}.ins-article{padding:clamp(52px,8vw,96px) 0}.ins-kicker{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9E1B1B}.ins-article h1{font-size:clamp(38px,6vw,68px);line-height:1;letter-spacing:-.055em;margin:18px 0 22px}.ins-dek{font-size:clamp(19px,2.3vw,24px);line-height:1.5;color:#514d44}.ins-meta{font-size:14px;color:#777268;margin:24px 0 42px}.ins-body{font-size:18px;line-height:1.78;color:#24221e}.ins-body h2{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.035em;margin:48px 0 16px;color:#111}.ins-body p{margin:0 0 20px}.ins-body ul{padding-left:24px;margin:0 0 24px}.ins-body li{padding-left:5px;margin:0 0 10px}.ins-sources{border-top:1px solid #ded9cd;margin-top:55px;padding-top:25px;font-size:15px}.ins-sources a{color:#111}.ins-cta{background:#f4c430;border-radius:18px;padding:28px;margin-top:50px}.ins-cta h2{margin:0 0 10px;font-size:25px}.ins-cta a{font-weight:800;color:#111}.ins-footer{background:#111;color:#f7f4ec;padding:35px 5vw}.ins-footer a{color:#f7f4ec}
+</style>
+</head><body>
+<header class="ins-nav"><a href="/insights">← Aicien Insights</a><a href="/">Aicien ↗</a></header>
+<main class="ins-wrap"><article class="ins-article">
+<div class="ins-kicker">{{ categoria.nombre }} · AI Commerce Insights</div>
+<h1>{{ articulo.titulo }}</h1><p class="ins-dek">{{ articulo.bajada }}</p>
+<div class="ins-meta">Aicien Insights · {{ articulo.fecha }} · {{ articulo.lectura }} de lectura</div>
+<div class="ins-body">
+{% for s in articulo.secciones %}<section><h2>{{ s.h }}</h2>{% for p in s.p %}<p>{{ p }}</p>{% endfor %}{% if s.bullets %}<ul>{% for b in s.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}</section>{% endfor %}
+</div>
+{% if articulo.fuentes %}<aside class="ins-sources"><strong>Fuentes y lecturas relacionadas</strong><ul>{% for f in articulo.fuentes %}<li><a href="{{ f.url }}" rel="noopener noreferrer" target="_blank">{{ f.nombre }}</a></li>{% endfor %}</ul></aside>{% endif %}
+<section class="ins-cta"><h2>¿Quieres saber dónde está tu tienda?</h2><p>Empieza con una evaluación técnica inicial gratuita. Revisa señales observables de acceso, catálogo, confianza e información comercial.</p><a href="/#escanear">Escanear mi tienda gratis ↗</a></section>
+</article></main>
+<footer class="ins-footer"><a href="/insights">Más artículos de Aicien Insights</a> · <a href="/">Aicien</a> · <a href="/metodologia">Metodología</a></footer>
+</body></html>
