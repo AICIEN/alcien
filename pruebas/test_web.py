@@ -626,7 +626,7 @@ def test_robots_sitemap_y_llms(cliente, buzon):
                   "## Preguntas frecuentes", "[Aviso de privacidad](https://alcien.test/privacidad)",
                   "[AI Commerce Insights]", "[Metodología del Scanner]"):
         assert texto in llms, texto
-    assert "Aicien Monitor" not in llms and "Tablero guiado" in llms and "$199" not in llms
+    assert "Aicien Monitor" not in llms and "Tablero guiado" in llms and "cuesta $199 MXN" in llms
     assert ".." not in llms
     landing = cliente.get("/").get_data(as_text=True)
     for dimension in ("Acceso", "Catálogo", "Confianza", "Compra"):
@@ -1083,7 +1083,7 @@ def test_quien_vende_terminos_e_iva(cliente, buzon, monkeypatch):
         monkeypatch.setattr(embudo.cfg, k, v)
     inicio = cliente.get("/").get_data(as_text=True)
     assert "Un proyecto de David Pruebas. Ciudad de México, México." in inicio
-    assert "(responsable: David Pruebas)" in cliente.get("/privacidad").get_data(as_text=True)
+    assert "David Pruebas, que opera Al Cien" in cliente.get("/privacidad").get_data(as_text=True)
     acerca = cliente.get("/acerca").get_data(as_text=True)
     assert "David Pruebas" in acerca and "Quién está detrás" in acerca
     assert 'id="quien"' not in inicio
