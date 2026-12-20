@@ -394,6 +394,11 @@ def estudio_con_diagonal():
     return redirect("/estudio", 301)
 
 
+@app.get("/insights/")
+def insights_con_diagonal():
+    return redirect("/insights", 301)
+
+
 @app.get("/insights")
 def insights_index():
     """Centro editorial de Aicien: artículos y categorías de AI Commerce."""
