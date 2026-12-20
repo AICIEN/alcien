@@ -1,7 +1,10 @@
-# Al Cien: escáner de comercio agéntico
+# Aicien / Al Cien: AI Commerce Enablement
 
-Al Cien revisa si una tienda en línea está lista para que los agentes de IA (ChatGPT, Gemini, Perplexity)
-la encuentren, la entiendan y le compren. Este repo es la app web: landing, escáner y reporte.
+Aicien evalúa y ayuda a preparar ecommerce para experiencias de comercio asistidas por IA. El nombre público actual del sitio y el logotipo es Al Cien; la estrategia y el portfolio se documentan como Aicien. Mantén esta dualidad explícita y no cambies el nombre visible ni el logotipo de forma global sin una decisión de marca.
+
+El Scanner es un diagnóstico técnico basado en señales observables: acceso HTTP, lectura del catálogo, políticas e información relacionada con la compra. No ejecuta JavaScript como navegador, no inicia sesión, no realiza compras reales, no mide si un asistente recomendará la tienda y no garantiza visibilidad. Sus 18 revisiones ponderadas y sus comprobaciones informativas son una metodología propia, no un estándar de la industria.
+
+Modelo comercial: Scanner gratuito → reporte automatizado de autoservicio ($199 MXN de lanzamiento documentado) → servicios consultivos (Aicien Audit / Tablero guiado) → implementación por proyecto (Aicien Connect). Aicien Monitor sigue en piloto y no debe describirse como SaaS automatizado disponible en general. Este repo es la app web: landing, escáner, reporte y embudo.
 
 ## Qué hay aquí
 
@@ -103,10 +106,10 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
    - Precio tachado: solo sale con `ESCANER_PRECIO_HASTA` (fecha en que termina el precio de lanzamiento).
      Todos los precios dicen «IVA incluido».
    - Opcionales: `ESCANER_SIMULTANEOS` (escaneos a la vez por proceso, 4) y `ESCANER_CORREO_SEGURIDAD`.
-   - Meta: `META_TOKEN` (la pone el dueño) y `META_AD_ACCOUNT=act_1527115569270906` (la cuenta «Al Cien anuncios» del
-     portafolio; la cuenta personal 588952673671577 no se usa). Opcionales: `META_IG_ID`, `META_PAGE_ID` (si faltan se
+   - Meta: `META_TOKEN` (la pone el dueño) y `META_AD_ACCOUNT=act_[configurado en entorno]` (la cuenta «Al Cien anuncios» del
+     portafolio; la cuenta personal (identificador omitido) no se usa). Opcionales: `META_IG_ID`, `META_PAGE_ID` (si faltan se
      descubren con la llave), `META_VERSION` (v27.0), `META_INTERVALO` (600 s), `ESCANER_HORA_REPORTE` (9) y `ESCANER_CORREO_REPORTE` (a quién va el reporte diario).
-   - Correo: `ESCANER_SMTP_USUARIO` (david@aicien.com.mx), `ESCANER_SMTP_CLAVE` (contraseña de aplicación; la pone el dueño) y `ESCANER_SMTP_REMITENTE` (hola@aicien.com.mx, alias que ve el cliente; antes agrégalo en Gmail, Configuración, Cuentas, Enviar como). `ESCANER_CORREO_AVISOS` (avisos al dueño) va al Gmail personal: si fuera la misma cuenta que manda, Gmail los deja solo en Enviados.
+   - Correo: `ESCANER_SMTP_USUARIO` ([correo configurado fuera del repositorio]), `ESCANER_SMTP_CLAVE` (contraseña de aplicación; la pone el dueño) y `ESCANER_SMTP_REMITENTE` ([correo configurado fuera del repositorio], alias que ve el cliente; antes agrégalo en Gmail, Configuración, Cuentas, Enviar como). `ESCANER_CORREO_AVISOS` (avisos al dueño) va al Gmail personal: si fuera la misma cuenta que manda, Gmail los deja solo en Enviados.
    - Stripe: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` (las pone el dueño). Webhook en Stripe:
      `https://<dominio>/stripe/webhook`, eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`.
    Ejemplo: `railway variables --set "ESCANER_MARCA=Al Cien" --set "ESCANER_LEADS=/data/leads.csv"`.
@@ -116,13 +119,13 @@ Todo el desarrollo y la publicación viven en Railway: un proyecto `alcien` con 
 
 ### Cada cambio
 
-El código vive en GitHub, en el repositorio privado `AICIEN/alcien` (cuenta de david@aicien.com.mx), y Railway
+El código vive en GitHub, en el repositorio `AICIEN/alcien`, y Railway
 publica solo cada vez que llega algo a la rama `main`.
 
 1. `python -m pytest -q pruebas`
-2. `git commit` y `git push`. El push sale con la llave personal (`git@github.com:AICIEN/alcien.git`, cuenta
+2. `git commit` y `git push`. El push sale con la llave personal (`[correo configurado fuera del repositorio]:AICIEN/alcien.git`, cuenta
    davidrazo4040-cell, colaboradora del repo): Railway solo publica sin pedir aprobación lo que sube una cuenta
-   ligada a Railway. Los commits van a nombre de david@aicien.com.mx. El alias `github-aicien` (llave
+   ligada a Railway. Los commits deben usar la identidad Git configurada por el desarrollador. El alias `github-aicien` (llave
    `~/.ssh/id_ed25519_aicien`) entra como la cuenta AICIEN, para ajustes del repo.
 3. `railway service status --service web` hasta `SUCCESS`, luego `curl https://aicien.com.mx/salud`
 

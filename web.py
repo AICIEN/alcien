@@ -217,11 +217,11 @@ def _estudio_jsonld() -> dict:
     organizacion = {"@type": "Organization", "@id": f"{base}/#organizacion", "name": cfg.marca}
     return {
         "@context": "https://schema.org", "@type": "Article", "@id": f"{base}/estudio#articulo",
-        "headline": f"Escaneamos {e['tiendas']} tiendas en línea grandes de México. "
-                    f"Solo {e['listas']} están listas para los agentes de IA.",
-        "description": f"Escaneamos {e['tiendas']} tiendas en línea grandes de México. Solo {e['listas']} están listas "
-                       f"para los agentes de IA. {e['firewall']['frase']} no dejó pasar a ChatGPT o Perplexity. "
-                       "Cifras, método y límites.",
+        "headline": f"Estudiamos {e['tiendas']} tiendas en línea grandes de México. "
+                    f"{e['listas']} alcanzaron 85/100 o más en las revisiones técnicas.",
+        "description": f"Escaneamos {e['tiendas']} tiendas en línea grandes de México. "
+                       f"{e['listas']} alcanzaron 85/100 o más en las revisiones técnicas. "
+                       "Los resultados no certifican recomendaciones ni compras de agentes. Cifras, método y límites.",
         "datePublished": "2026-12-10", "inLanguage": "es-MX", "url": f"{base}/estudio",
         "image": f"{base}/static/compartir.png",
         "mainEntityOfPage": {"@type": "WebPage", "@id": f"{base}/estudio"},
@@ -235,8 +235,7 @@ def _producto_jsonld() -> dict:
     ficha = f"{base}/productos/reporte-completo"
     return {
         "@context": "https://schema.org", "@type": "Product", "name": "Reporte completo de Al Cien",
-        "description": "Las 18 revisiones de tu tienda en línea, qué le falta para que los agentes de IA la "
-                       "recomienden y le compren, y cómo arreglarlo en orden de impacto. Entrega digital por correo.",
+        "description": "Reporte automatizado con 18 revisiones técnicas de acceso, catálogo, confianza e información relacionada con la compra. Incluye hallazgos, prioridades y recomendaciones iniciales. Entrega digital por correo.",
         "image": f"{base}/static/compartir.png", "sku": "ALCIEN-REPORTE-COMPLETO", "category": "Servicios digitales",
         "brand": {"@type": "Brand", "name": cfg.marca},
         "offers": {

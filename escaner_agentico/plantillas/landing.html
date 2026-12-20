@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% import "_meta.html" as m %}
-{{ m.meta(base, "/", "Escaneo gratis de Al Cien: ¿tu tienda está lista para que ChatGPT le compre?",
-          "Escanea gratis tu tienda en línea y descubre si ChatGPT, Gemini y Perplexity pueden encontrarte, entenderte y comprarte. Puntaje del 0 al 100 en uno o dos minutos.",
-          "¿Tu tienda está lista para que ChatGPT le compre?",
-          "Escanéala gratis: puntaje del 0 al 100 en uno o dos minutos. Para tiendas en línea de México.") }}
+{{ m.meta(base, "/", "Aicien | AI Commerce Enablement para ecommerce",
+          "Evalúa si los asistentes de IA pueden descubrir tu ecommerce, interpretar tu catálogo y acceder a información comercial clave. Diagnóstico inicial gratuito.",
+          "Prepara tu ecommerce para el comercio con agentes de IA.",
+          "Diagnóstico técnico inicial gratuito para tiendas en línea de México.") }}
 {% include "_cimientos.html" %}
 <script type="application/ld+json">{{ organizacion_jsonld|tojson }}</script>
 <script type="application/ld+json">{{ sitio_jsonld|tojson }}</script>
@@ -129,17 +129,17 @@
 <section class="hero band" id="inicio" data-escena="inicio">
   <div class="wrap hero-in">
     <div>
-      <h1 class="entra">¿Tu tienda está lista para que ChatGPT le compre?</h1>
-      <p class="hero-sub entra" style="--d:.12s">Escanéala gratis. En uno o dos minutos ves su puntaje del 0 al 100 para ChatGPT, Gemini y Perplexity.</p>
-      {% set porque = "Revísala hoy, porque el agente recomienda primero las tiendas que puede leer." %}
+      <h1 class="entra">Prepara tu ecommerce para el comercio con agentes de IA.</h1>
+      <p class="hero-sub entra" style="--d:.12s">Evalúa si los asistentes de IA pueden descubrir tu tienda, interpretar tus productos y acceder a la información que necesitan. Empieza con un diagnóstico técnico gratuito.</p>
+      {% set porque = "Empieza con una revisión técnica porque necesitas saber qué puede leer tu tienda antes de decidir qué cambiar." %}
       {% include "_escaneo.html" %}
     </div>
     <figure class="demo campo-color" id="demo" data-nivel="agave">
-      <div class="dcard" role="img" aria-label="Escaneo real de aicien.com.mx del 13 de diciembre de 2026: 94 de 100, nivel Al Cien Macizo. Entrar 100, Entender 98, Confiar 100 y Comprar 75.">
+      <div class="dcard" role="img" aria-label="Escaneo real de aicien.com.mx del 13 de diciembre de 2026: 94 de 100, base técnica sólida según las comprobaciones disponibles. Entrar 100, Entender 98, Confiar 100 y Comprar 75.">
         <div class="dcard-cab"><b>aicien.com.mx</b><span id="demo-estado">Escaneo real</span></div>
         <div class="dver">
           <div class="marco dmarco"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b class="dnum" id="demo-num">94</b></div>
-          <div class="dver-p"><span>de 100</span><span class="pild pild-agave" id="demo-nivel">Al Cien Macizo</span></div>
+          <div class="dver-p"><span>de 100</span><span class="pild pild-agave" id="demo-nivel">Base técnica sólida</span></div>
         </div>
         <ol class="dpar">
           <li><span>Entrar</span><span class="dbar"><i style="transform:scaleX(1)"></i></span><b>100</b></li>
@@ -163,8 +163,8 @@
         const estado = document.getElementById('demo-estado'), repite = document.getElementById('demo-repite');
         const filas = [...demo.querySelectorAll('.dpar li')];
         const PARADAS = [[26, 100], [39.2, 98], [14, 100], [15, 75]];  // puntos que aporta cada parada y su calificación
-        const NIVELES = [[85, 'Al Cien Macizo', 'agave'], [70, 'Casi al Tiro', 'cempa'], [50, 'A Medio Gas', 'cempa'],
-                         [30, 'Con la Lengua de Fuera', 'grana'], [0, 'En las Últimas', 'grana']];
+        const NIVELES = [[85, 'Base técnica sólida', 'agave'], [70, 'Señales favorables', 'cempa'], [50, 'Con fricción técnica', 'cempa'],
+                         [30, 'Barreras importantes', 'grana'], [0, 'Barreras críticas', 'grana']];
         const suave = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
         const TRAMO = 720;
         const pinta = p => {   // p: cuántas paradas lleva, de 0 a 4
@@ -248,8 +248,8 @@
 <section class="band lectura-band" id="lectura" aria-labelledby="escena-tit" data-escena="lectura">
   <div class="wrap">
     <div class="sec-cab">
-      <h2 id="escena-tit">Así te ve una persona y así te lee un agente de IA</h2>
-      <p>Lo que solo está en una foto o en un letrero, un agente no lo ve: no lo recomienda y no lo puede comprar.</p>
+      <h2 id="escena-tit">Lo que ve una persona y lo que puede leer un sistema de IA</h2>
+      <p>Si el precio, las variantes o las existencias aparecen solo dentro de una imagen, algunos sistemas pueden interpretarlos con menos fiabilidad. Publicar esa información también como texto y datos estructurados ayuda a que sea más clara.</p>
     </div>
     <div class="escena por-leer" id="escena">
       <div>
@@ -292,7 +292,7 @@
         </ul>
         <div class="veredicto">
           <div class="marco marco-chico marco-fijo" data-marco="puntaje" data-marco-color="grana" data-marco-pad="0"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b>41</b></div>
-          <p><span>de 100</span><span class="pild pild-grana">Con la Lengua de Fuera</span></p>
+          <p><span>de 100</span><span class="pild pild-grana">Barreras importantes</span></p>
         </div>
       </div>
     </div>
@@ -327,8 +327,8 @@
       <p>de {{ estudio.tiendas }} tiendas grandes</p>
     </div>
     <div class="est-txt">
-      <h2 id="estudio-tit">Escaneamos {{ estudio.tiendas }} tiendas en línea grandes de México. Solo {{ estudio.listas }} están listas para los agentes de IA.</h2>
-      <p>Con este mismo escáner, el {{ estudio.fecha }}. Promedio: {{ estudio.promedio }} de 100; las listas sacan 85 o más. <a href="/estudio">Ver el estudio completo</a></p>
+      <h2 id="estudio-tit">En una evaluación histórica de {{ estudio.tiendas }} tiendas de México, {{ estudio.listas }} alcanzaron 85/100 o más en las revisiones técnicas.</h2>
+      <p>Corrida del {{ estudio.fecha }}. El resultado resume las comprobaciones de aquella fecha; no certifica recomendaciones ni compras y no es comparable 1:1 con los escaneos actuales. <a href="/estudio">Ver el estudio, su método y sus límites</a></p>
       {{ est.cifras(estudio) }}
     </div>
   </div>
@@ -372,7 +372,7 @@
       <p>{{ mercado.analogia[0] }}</p>
     </div>
     <div class="imp-video">
-      <video controls playsinline preload="none" poster="/static/alcien-video.jpg" width="1280" height="720" aria-label="Video de Al Cien: por qué tu tienda tiene que estar lista para los agentes de IA">
+      <video controls playsinline preload="none" poster="/static/alcien-video.jpg" width="1280" height="720" aria-label="Video de Al Cien: cómo preparar tu tienda para experiencias de comercio asistidas por IA">
         <source src="/static/alcien-video.mp4" type="video/mp4">
       </video>
     </div>
@@ -413,18 +413,18 @@
 <section class="band banda-carbon oscura" id="revisamos" data-escena="revisamos">
   <div class="wrap">
     <div class="sec-cab">
-      <h2>Revisamos tu tienda como la recorre un agente</h2>
-      <p>18 revisiones en cuatro paradas. Si una falla, el agente le recomienda a tu cliente otra tienda.</p>
+      <h2>¿Qué revisamos para preparar tu tienda para el comercio con IA?</h2>
+      <p>18 revisiones en cuatro áreas. El resultado identifica señales técnicas; no predice qué tienda recomendará cada asistente.</p>
     </div>
     <ol class="ruta">
-      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="entrar" data-marco-pad="12"><h3>Entrar</h3><p class="q">¿Tu sitio deja pasar a ChatGPT, Perplexity y Claude?</p></div><p class="n">4 revisiones</p>
-        <ul class="checks"><li>Tu robots.txt se puede leer</li><li>Los buscadores de IA tienen permiso</li><li>Entran los agentes que se identifican</li><li>HTTPS y tiempo de respuesta</li></ul></li>
+      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="entrar" data-marco-pad="12"><h3>Entrar</h3><p class="q">¿El servidor responde a solicitudes identificadas como rastreadores de IA?</p></div><p class="n">4 revisiones</p>
+        <ul class="checks"><li>Tu robots.txt se puede leer</li><li>Los buscadores de IA tienen permiso</li><li>Respuestas HTTP a user-agents identificados</li><li>HTTPS y tiempo de respuesta</li></ul></li>
       <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="entender" data-marco-pad="12"><h3>Entender</h3><p class="q">¿Lee tu catálogo sin tener que adivinar?</p></div><p class="n">7 revisiones</p>
         <ul class="checks"><li>Mapa del sitio disponible</li><li>Mapa del sitio al día</li><li>Datos estructurados de producto</li><li>Precio, moneda y existencias legibles</li><li>Códigos de producto y marca</li><li>Ficha visible sin JavaScript</li><li>Envíos y devoluciones en los datos</li></ul></li>
-      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="confiar" data-marco-pad="12"><h3>Confiar</h3><p class="q">¿Sabe quién eres y cuáles son tus reglas?</p></div><p class="n">3 revisiones</p>
+      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="confiar" data-marco-pad="12"><h3>Confiar</h3><p class="q">¿Están disponibles tus datos comerciales y políticas?</p></div><p class="n">3 revisiones</p>
         <ul class="checks"><li>Políticas de envío y devolución</li><li>Datos de la empresa y contacto</li><li>Descripción de cada ficha</li></ul></li>
-      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="comprar" data-marco-pad="12"><h3>Comprar</h3><p class="q">¿Puede llegar hasta el carrito?</p></div><p class="n">4 revisiones</p>
-        <ul class="checks"><li>Perfil de compra para agentes (UCP)</li><li>Carrito legible sin JavaScript</li><li>Botón de compra en la página</li><li>Sin CAPTCHA al comprar</li></ul></li>
+      <li class="parada"><span class="pt" aria-hidden="true"></span><div class="parada-cab" data-marco="comprar" data-marco-pad="12"><h3>Comprar</h3><p class="q">¿Hay señales técnicas para acceder al carrito?</p></div><p class="n">4 revisiones</p>
+        <ul class="checks"><li>Perfil UCP con estructura básica</li><li>Carrito legible sin JavaScript</li><li>Botón de compra en la página</li><li>Señales de CAPTCHA en páginas revisadas</li></ul></li>
     </ol>
   </div>
 </section>
@@ -451,12 +451,13 @@
     <div class="rep-txt">
       <h2>Tu puntaje gratis, el detalle en el reporte completo</h2>
       <p>Gratis: <b>tu puntaje del 0 al 100</b> y tu nivel, en pantalla y en tu correo.</p>
-      <p>En el reporte completo{% if precio %} ({% if precio_antes %}<s>{{ precio_antes }}</s> {% endif %}{{ precio }} MXN, IVA incluido{% if precio_antes %}; precio de lanzamiento hasta el {{ precio_hasta }}{% endif %}){% endif %}, en español y sin rodeos:</p>
+      <p>El reporte completo{% if precio %} ({% if precio_antes %}<s>{{ precio_antes }}</s> {% endif %}{{ precio }} MXN, IVA incluido{% if precio_antes %}; precio de lanzamiento hasta el {{ precio_hasta }}{% endif %}){% endif %} es un diagnóstico automatizado y puntual, en español y sin rodeos:</p>
       <ul class="trae">
         <li><b>Tus tres prioridades</b>, ordenadas por los puntos que te suman.</li>
         <li><b>Las 18 revisiones</b> con lo que encontramos en cada una.</li>
         <li><b>Consejos para tu plataforma</b>: WooCommerce, VTEX, Magento, Tiendanube, Shopify y más.</li>
       </ul>
+      <p>Si necesitas una revisión consultiva, Aicien Audit profundiza en los hallazgos. Aicien Connect acompaña la implementación de las mejoras acordadas; ambos se definen por alcance.</p>
       <div class="rep-cta">
         <a class="btn" href="#escanear">Escanear mi tienda gratis</a>
         <a class="texto" href="/productos/reporte-completo">Ver la ficha del reporte completo</a>
@@ -465,10 +466,10 @@
     </div>
     <figure class="rep-real campo-color">
       <div class="rep-img">
-        <img src="/static/reporte-aicien.jpg?v=2" width="1180" height="590" loading="lazy" decoding="async" alt="Reporte completo real de aicien.com.mx: 94 de 100, nivel Al Cien Macizo. Acceso de agentes 100, catálogo legible 98, confianza y políticas 100, capacidad de compra 75.">
+        <img src="/static/reporte-aicien.jpg?v=2" width="1180" height="590" loading="lazy" decoding="async" alt="Captura histórica del reporte real de aicien.com.mx del 13 de diciembre de 2026: 94 de 100 y puntajes por área. La etiqueta de nivel de la captura usa la nomenclatura anterior.">
         <span class="rep-anillo" data-marco="anillo" data-marco-color="agave" data-marco-pad="10"></span>
       </div>
-      <figcaption>El reporte completo de nuestra propia tienda, aicien.com.mx.</figcaption>
+      <figcaption>Captura histórica del reporte de aicien.com.mx, del 13 de diciembre de 2026. La etiqueta de nivel corresponde a la nomenclatura anterior; hoy los niveles describen la base técnica observada.</figcaption>
     </figure>
   </div>
 </section>
@@ -501,11 +502,11 @@
       <p>Tu puntaje cae en uno de estos niveles. Elige uno para ver qué quiere decir.</p>
     </div>
     <div class="escala" role="group" aria-label="Los cinco niveles del puntaje">
-      <button type="button" class="nivel" style="flex:30" data-marco="n1" data-marco-color="grana" data-marco-pad="4" aria-pressed="false"><span class="seg n-grana"></span><span class="r">0–29</span><span class="nm">En las Últimas <small>Invisible para agentes</small></span></button>
-      <button type="button" class="nivel" style="flex:20" data-marco="n2" data-marco-color="grana" data-marco-pad="4" aria-pressed="false"><span class="seg n-grana"></span><span class="r">30–49</span><span class="nm">Con la Lengua de Fuera <small>Difícil de leer</small></span></button>
-      <button type="button" class="nivel" style="flex:20" data-marco="n3" data-marco-pad="4" aria-pressed="false"><span class="seg n-cempa"></span><span class="r">50–69</span><span class="nm">A Medio Gas <small>Visible con fricción</small></span></button>
-      <button type="button" class="nivel" style="flex:15" data-marco="n4" data-marco-pad="4" aria-pressed="false"><span class="seg n-cempa"></span><span class="r">70–84</span><span class="nm">Casi al Tiro <small>Bien encaminado</small></span></button>
-      <button type="button" class="nivel" style="flex:16" data-marco="n5" data-marco-color="agave" data-marco-pad="4" aria-pressed="true"><span class="seg n-agave"></span><span class="r">85–100</span><span class="nm">Al Cien Macizo <small>Listo para agentes</small></span></button>
+      <button type="button" class="nivel" style="flex:30" data-marco="n1" data-marco-color="grana" data-marco-pad="4" aria-pressed="false"><span class="seg n-grana"></span><span class="r">0–29</span><span class="nm">Barreras críticas</span></button>
+      <button type="button" class="nivel" style="flex:20" data-marco="n2" data-marco-color="grana" data-marco-pad="4" aria-pressed="false"><span class="seg n-grana"></span><span class="r">30–49</span><span class="nm">Barreras importantes</span></button>
+      <button type="button" class="nivel" style="flex:20" data-marco="n3" data-marco-pad="4" aria-pressed="false"><span class="seg n-cempa"></span><span class="r">50–69</span><span class="nm">Con fricción técnica</span></button>
+      <button type="button" class="nivel" style="flex:15" data-marco="n4" data-marco-pad="4" aria-pressed="false"><span class="seg n-cempa"></span><span class="r">70–84</span><span class="nm">Señales favorables</span></button>
+      <button type="button" class="nivel" style="flex:16" data-marco="n5" data-marco-color="agave" data-marco-pad="4" aria-pressed="true"><span class="seg n-agave"></span><span class="r">85–100</span><span class="nm">Base técnica sólida</span></button>
     </div>
   </div>
 </section>
@@ -525,16 +526,13 @@
 <section class="band banda-agave oscura" id="servicios">
   <div class="wrap">
     <div class="sec-cab">
-      <h2>Después del escaneo, la dejamos al cien</h2>
-      <p>El reporte completo te dice qué falla. Si requieres apoyo, nosotros lo integramos por ti: agenda una llamada y desglosamos costos y tiempos según la complejidad de tu negocio.</p>
+      <h2>Del diagnóstico a la implementación</h2>
+      <p>Aicien acompaña a equipos de ecommerce desde la evaluación inicial hasta la implementación. Definimos prioridades y entregables según la plataforma y la complejidad de cada negocio; antes de iniciar, desglosamos costos y tiempos según el alcance.</p>
     </div>
     <ul class="servicios">
-      <li class="servicio"><h3>Auditoría</h3><p>Revisamos tu catálogo completo y probamos tu tienda con asistentes de IA reales.</p>
-        <ul><li>Revisión ficha por ficha</li><li>Pruebas en ChatGPT, Gemini y Perplexity</li><li>Plan de arreglos por impacto y esfuerzo</li></ul></li>
-      <li class="servicio"><h3>Implementación</h3><p>Hacemos los cambios en tu plataforma o se los dejamos listos a tu equipo.</p>
-        <ul><li>Datos de producto completos</li><li>Acceso para los agentes de IA</li><li>Políticas y datos de la empresa legibles</li></ul></li>
-      <li class="servicio"><h3>Monitoreo mensual</h3><p>Cada mes volvemos a escanear tu tienda y te avisamos si algo se rompe.</p>
-        <ul><li>Reporte mensual con tu puntaje</li><li>Aviso cuando algo cambia</li><li>Comparación con tus competidores</li></ul></li>
+      <li class="servicio"><h3>Aicien Audit</h3><p>Una revisión consultiva que complementa el reporte automático con contexto de negocio y prioridades técnicas.</p><ul><li>Validación de hallazgos</li><li>Revisión de catálogo y políticas</li><li>Hoja de ruta por impacto y esfuerzo</li></ul><p>Para acompañamiento mientras tu equipo aplica las correcciones, conoce el <a href="/tablero">Tablero guiado</a>.</p></li>
+<li class="servicio"><h3>Aicien Connect</h3><p>Acompañamiento para implementar las mejoras acordadas en tu plataforma.</p><ul><li>Datos y estructura de producto</li><li>Accesibilidad e integración</li><li>Políticas e información comercial</li></ul></li>
+<li class="servicio"><h3>Aicien Monitor</h3><p>Seguimiento periódico de preparación y cambios relevantes. Estamos validando este servicio con comercios piloto.</p><ul><li>Medición recurrente</li><li>Detección de cambios relevantes</li><li>Visibilidad de evolución</li></ul></li>
     </ul>
     <div class="srv-cta">
       {% if agenda %}<a class="btn btn-claro" href="{{ agenda }}" target="_blank" rel="noopener">Agenda una llamada</a>{% endif %}
@@ -562,14 +560,14 @@
   <div class="wrap metodo">
     <div class="metodo-intro">
       <h2>¿Cómo escaneamos tu tienda?</h2>
-      <p>Como lo haría un agente de compras, sin abusar de tu sitio.</p>
+      <p>Revisamos señales técnicas de acceso, catálogo, confianza y compra, sin simular una compra real ni la respuesta completa de un asistente.</p>
       <p class="propio" id="puntaje-propio">Nos medimos con la misma regla:<br><b data-marco="propio" data-marco-color="agave" data-marco-pad="10">aicien.com.mx: 94/100</b><br>escaneado el 13 de diciembre de 2026. Los 6 puntos que faltan: todavía no publicamos un perfil de compra para agentes (UCP) y un reporte digital no tiene código de barras.</p>
     </div>
     <ul class="reglas">
       <li><b>Solo páginas públicas</b>Inicio, fichas, el carrito vacío, robots.txt y el mapa del sitio.</li>
       <li><b>Nunca iniciamos sesión ni compramos</b>No pedimos contraseñas ni agregamos productos al carrito.</li>
       <li><b>Máximo 60 peticiones por escaneo</b>Un tope para no cargar tu servidor.</li>
-      <li><b>Probamos con la identificación de los agentes</b>Entramos como ChatGPT, Perplexity y Claude para ver si tu sitio los deja pasar.</li>
+      <li><b>Probamos el acceso con identificadores técnicos</b>Enviamos solicitudes HTTP con user-agents de rastreadores de OpenAI, Perplexity y Claude. Esto mide si el servidor permite el acceso; no prueba recomendaciones ni compras dentro de sus asistentes.</li>
       <li id="privacidad"><b>Tus datos, para tu reporte y su seguimiento</b>Tu nombre y contacto sirven para mandarte el resultado y darle seguimiento. <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a></li>
       <li class="foto">El reporte es una foto del momento, no una certificación. Si algo no cuadra, escríbenos y lo revisamos.</li>
     </ul>
@@ -620,15 +618,15 @@
     <div>
       <details open><summary>¿De verdad es gratis?</summary><p>Sí. El escaneo y tu puntaje no cuestan nada. Si quieres que lo arreglemos nosotros, te damos el precio antes de empezar.</p></details>
       <details><summary>¿Tengo que darles acceso a mi tienda?</summary><p>No. Solo leemos lo que cualquier persona puede ver en internet. Nunca te vamos a pedir contraseñas.</p></details>
-      <details><summary>¿Qué es el comercio agéntico?</summary><p>Es cuando un asistente de IA busca, compara y, cada vez más, compra por la persona. Para recomendarte o comprarte, tiene que poder leer tu tienda sin adivinar.</p></details>
-      <details><summary>¿En qué se diferencia del SEO?</summary><p>El SEO te ayuda a salir en Google. Esto revisa si un agente puede entender tu catálogo, tus precios y tus políticas, y si puede llegar a comprar. Las dos cosas se complementan.</p></details>
-      <details><summary>Mi tienda está en Shopify, ¿me sirve?</summary><p>Sí. Shopify ya trae conexiones con varios asistentes; el reporte completo te dice qué le falta a tu catálogo y a tus políticas para aprovecharlas.</p></details>
+      <details><summary>¿Qué es el comercio agéntico?</summary><p>Es un modelo en el que sistemas de IA pueden ayudar a buscar y comparar productos y, según el producto y las integraciones disponibles, completar parte del proceso de compra.</p></details>
+      <details><summary>¿En qué se diferencia del SEO?</summary><p>El SEO trabaja la visibilidad y el descubrimiento en motores de búsqueda. Aicien revisa señales técnicas para que los sistemas de IA puedan acceder e interpretar el catálogo, las políticas y la información comercial. Son disciplinas complementarias, no sustitutas.</p></details>
+      <details><summary>Mi tienda está en Shopify, ¿me sirve?</summary><p>Sí. Aicien no reemplaza Shopify ni sus integraciones. Revisamos señales técnicas y de contenido de tu tienda para detectar mejoras que puedas trabajar desde tu plataforma.</p></details>
       <details><summary>¿Cuánto tarda?</summary><p>Uno o dos minutos. Si tu tienda tarda en responder, puede tardar un poco más. Si cierras la página, el resultado igual te llega a tu correo.</p></details>
       <details><summary>¿Mi resultado es privado?</summary><p>Sí. Te llega a tu correo con una liga personal y no sale en buscadores. Solo nuestro equipo lo revisa, para poder explicártelo si lo pides. No vendemos tus datos. El detalle está en el <a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">aviso de privacidad</a>.</p></details>
 {%- if topes.tienda_dia or topes.tiendas_correo %}
       <details><summary>¿Cuántas veces puedo volver a escanear?</summary><p>{% if topes.tienda_dia %}Una misma tienda se puede escanear hasta {{ topes.tienda_dia }} {{ "vez" if topes.tienda_dia == 1 else "veces" }} en 24 horas.{% endif %}{% if topes.tiendas_correo %}{% if topes.tienda_dia %} {% endif %}Con un mismo correo puedes escanear hasta {{ topes.tiendas_correo }} {{ "tienda distinta" if topes.tiendas_correo == 1 else "tiendas distintas" }} en 30 días. Volver a escanear una tienda que ya escaneaste no cuenta como nueva. Si manejas más tiendas, escríbenos y lo vemos contigo.{% endif %}</p></details>
 {%- endif %}
-      <details><summary>¿Quién arregla lo que sale mal?</summary><p>Tú decides. El reporte completo te dice qué falla y cómo arreglarlo, en orden de impacto, para que lo haga tu equipo. Si prefieres, lo hacemos nosotros: agendamos una llamada y te damos costos y tiempos antes de empezar.</p></details>
+      <details><summary>¿Quién arregla lo que sale mal?</summary><p>El reporte automatizado te da un primer diagnóstico. Aicien Audit añade revisión consultiva y prioridades; con Aicien Connect podemos implementar las mejoras acordadas. Antes de comenzar, definimos alcance, responsables, costos y tiempos.</p></details>
       <details><summary>¿Me dan factura?</summary><p>Sí, del reporte completo. Pídela {% if vendedor.correo_facturas %}a <a href="mailto:{{ vendedor.correo_facturas }}">{{ vendedor.correo_facturas }}</a> {% elif vendedor.whatsapp %}por <a href="{{ vendedor.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a> {% endif %}con tu folio, en el mismo mes de tu compra. Manda tu RFC, nombre o razón social, código postal fiscal, régimen fiscal y uso del CFDI.</p></details>
     </div>
   </div>
@@ -654,7 +652,7 @@
       <h2>¿Tu tienda ya está Al Cien?</h2>
       <p>Averígualo en uno o dos minutos. Es gratis.</p>
       <p class="cierre-btn"><a class="btn" href="#escanear">Escanear mi tienda gratis</a></p>
-      <p class="porque">Escanéala hoy, porque si un agente no entiende tu tienda, le recomienda la de tu competencia.</p>
+      <p class="porque">Escanéala hoy, porque primero necesitas saber qué información de tu tienda pueden consultar los sistemas de IA.</p>
     </div>
     <div class="cierre-logo" id="cierre-logo">
       <svg viewBox="0 0 661 106" role="img" aria-label="Al Cien"><use href="#al-logo"/></svg>
@@ -677,7 +675,7 @@
 <footer class="pie">
   <div class="pie-in">
     <svg viewBox="0 0 661 106" style="--lp:#F7F4EC;--lm:#F4C430" role="img" aria-label="Al Cien"><use href="#al-logo"/></svg>
-    <p>Comercio agéntico para tiendas en línea de México.</p>
+    <p>AI Commerce Enablement para ecommerce: evaluación, preparación e integración.</p>
     <nav aria-label="Pie de página"><a href="/estudio">Estudio de {{ estudio.tiendas }} tiendas</a><a href="/productos/reporte-completo">El reporte completo</a><a href="/envios-y-devoluciones">Envíos y devoluciones</a><a href="/carrito">Compra paso a paso</a><a href="/acerca">Qué es Al Cien</a><a href="/metodologia">Cómo calificamos</a><a href="/terminos">Términos</a><a class="enlace-aviso" href="{{ aviso }}" target="_blank" rel="noopener">Aviso de privacidad</a><a href="#preguntas">Preguntas</a>{% include "_perfiles.html" %}</nav>
     <p class="pie-copy">© 2026 Al Cien. {% if vendedor.nombre %}Un proyecto de {{ vendedor.nombre }}. {% endif %}{% if vendedor.ciudad %}{{ vendedor.ciudad }}, {% endif %}México.{% if vendedor.correo %} <a href="mailto:{{ vendedor.correo }}">{{ vendedor.correo }}</a>{% endif %}</p>
   </div>

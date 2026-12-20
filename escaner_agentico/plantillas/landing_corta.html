@@ -7,10 +7,10 @@
 {% import "_meta.html" as m %}
 {% set e = estudio %}
 {% set desde = "ig" %}
-{{ m.meta(base, "/ig", "Al Cien: solo " ~ e.listas ~ " de " ~ e.tiendas ~ " tiendas grandes de México están listas para la IA. ¿Y la tuya?",
-          "Escanea gratis tu tienda en línea: puntaje del 0 al 100 en uno o dos minutos. Sin contraseñas y sin crear cuenta.",
-          "¿Tu tienda está lista para que ChatGPT le compre?",
-          "Escanéala gratis: puntaje del 0 al 100 en uno o dos minutos. Para tiendas en línea de México.", canonica="/") }}
+{{ m.meta(base, "/ig", "Estudio histórico de Al Cien: " ~ e.listas ~ " tiendas alcanzaron 85/100 o más en las revisiones técnicas",
+          "Diagnóstico técnico inicial gratuito para ecommerce: revisa señales de acceso, catálogo, confianza e información comercial. Sin contraseñas y sin crear cuenta.",
+          "Prepara tu ecommerce para el comercio con agentes de IA.",
+          "Diagnóstico técnico inicial gratuito para tiendas en línea de México.", canonica="/") }}
 {% include "_cimientos.html" %}
 {% import "_estudio.html" as est %}
 {{ est.estilos() }}
@@ -71,30 +71,30 @@ h2.tit{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:22px}
 <section class="band p1" id="inicio" style="padding-top:clamp(28px,5vw,64px)">
   <div class="corta">
     <p class="est-eti">Estudio de {{ marca }}, {{ e.mes }}</p>
-    <h1>Escaneamos {{ e.tiendas }} tiendas en línea grandes de México. Solo {{ e.listas }} están listas para los agentes de IA.</h1>
-    <p class="sub">¿Y la tuya? Escribe tu tienda y en uno o dos minutos ves tu puntaje del 0 al 100. Gratis, sin contraseñas y sin crear cuenta.</p>
+    <h1>En una evaluación histórica de {{ e.tiendas }} tiendas de México, {{ e.listas }} alcanzaron 85/100 o más en las revisiones técnicas.</h1>
+    <p class="sub">Evalúa tu tienda con las reglas técnicas actuales. El estudio de arriba es una fotografía histórica, no una predicción de recomendaciones ni una comparación 1:1 con el nuevo diagnóstico. Es gratis y no requiere contraseñas.</p>
     {% include "_escaneo.html" %}
   </div>
 </section>
 
 <section class="band banda-arena" id="escena" aria-labelledby="escena-tit">
   <div class="corta">
-    <h2 class="tit" id="escena-tit">Así compra cada vez más gente</h2>
+    <h2 class="tit" id="escena-tit">Ejemplo: cómo un asistente puede ayudar a comparar productos</h2>
     <div class="chat">
       <p class="burbuja tu"><b>Tú</b>Busca unos tenis blancos talla 26, de menos de $1,500, que lleguen esta semana.</p>
-      <p class="burbuja ia"><b>Tu asistente de IA</b>Encontré 2 tiendas donde puedo ver el precio, la talla disponible y el envío. Las demás no me dejan leer esa información. ¿Te paso la primera?</p>
-      <p class="chat-nota">Conversación de ejemplo.</p>
+      <p class="burbuja ia"><b>Tu asistente de IA</b>Estas dos opciones muestran precio, talla y condiciones de envío. En otras no pude confirmar alguno de esos datos. ¿Quieres compararlas?</p>
+      <p class="chat-nota">Escenario ilustrativo; no es una respuesta real de ChatGPT ni una prueba realizada a esas tiendas.</p>
     </div>
-    <p class="remate">Si tu tienda no está en esas 2, tu cliente le compra a otra.</p>
+    <p class="remate">Cuando la información clave no está disponible, comparar tu tienda se vuelve más difícil.</p>
     <div class="lee" aria-label="Ejemplo de lo que lee un agente de IA en una ficha">
-      <p class="t">Lo que lee un agente en una ficha de ejemplo</p>
+      <p class="t">Información que un asistente necesita encontrar en una ficha</p>
       <ul>
         <li><span class="cl">Precio</span><span class="pild pild-grana">No lo ve</span></li>
         <li><span class="cl">Existencias</span><span class="pild pild-grana">No lo ve</span></li>
         <li><span class="cl">Envío</span><span class="pild pild-grana">No lo ve</span></li>
         <li><span class="cl">Comprar</span><span class="pild pild-grana">No puede</span></li>
       </ul>
-      <p class="res"><b>41</b> de 100: difícil de leer</p>
+      <p class="res"><b>41</b> de 100: barreras importantes</p>
     </div>
   </div>
 </section>

@@ -14,8 +14,11 @@ from . import __version__, marca
 from .escaner import ESTADOS, ETIQUETAS_VIVO, PILARES, Resultado
 
 CTA_PREDETERMINADO = (
-    "En la auditoría completa revisamos todo esto a mano, medimos si ChatGPT, Gemini y Perplexity ya te "
-    "recomiendan y te entregamos un plan priorizado con tiempos y costos."
+    "Aicien Audit profundiza en estos hallazgos con una revisión consultiva del catálogo, las políticas "
+    "y las barreras técnicas. Cuando el alcance lo incluye, documentamos observaciones puntuales de "
+    "consultas en asistentes seleccionados, con fecha y contexto; no son una predicción ni garantía de "
+    "recomendaciones. Aicien Connect acompaña la implementación por proyecto, con prioridades, entregables, "
+    "tiempos y costos acordados."
 )
 
 _entorno = Environment(
@@ -40,8 +43,8 @@ def _fondo(puntaje: int | None) -> str:
 
 # _color y _fondo son los del correo (embudo.py), que tiene sus propios estilos. Las páginas usan la marca:
 # un solo acento a la vez, el del nivel (ver DESIGN.md).
-NIVELES_PROPIOS = [(85, "Al Cien Macizo"), (70, "Casi al Tiro"), (50, "A Medio Gas"),
-                   (30, "Con la Lengua de Fuera"), (0, "En las Últimas")]  # los mismos cinco de la landing
+NIVELES_PROPIOS = [(85, "Base técnica sólida"), (70, "Señales favorables"), (50, "Con fricción técnica"),
+                   (30, "Barreras importantes"), (0, "Barreras críticas")]  # misma escala que escaner.py
 
 
 def _acento(puntaje: int | None) -> str:
@@ -75,11 +78,15 @@ def html_reporte(resultados: list[Resultado], marca: str | None = None, contacto
 
 
 CTA_LLAMADA = (
-    "Si requieres apoyo, nosotros lo integramos por ti. Agenda una llamada y desglosamos costos y tiempos según "
-    "la complejidad de tu negocio."
+    "Aicien Audit profundiza en los hallazgos con una revisión consultiva y una hoja de ruta priorizada. "
+    "Si necesitas que ejecutemos los cambios, Aicien Connect se define por proyecto. En una llamada revisamos "
+    "tu caso y acordamos el alcance, los tiempos y los costos."
 )
-# Para ir debajo de un título que ya dice "¿Requieres apoyo? Nosotros lo integramos por ti".
-CTA_LLAMADA_CORTO = "Agenda una llamada y desglosamos costos y tiempos según la complejidad de tu negocio."
+# Texto corto para el CTA del resultado gratuito y los correos del embudo.
+CTA_LLAMADA_CORTO = (
+    "Agenda una llamada para revisar si necesitas una Aicien Audit o una implementación Aicien Connect. "
+    "Definimos el alcance, los tiempos y los costos antes de empezar."
+)
 
 
 def html_reporte_gratis(resultados: list[Resultado], marca: str | None = None, folio: str | None = None,
@@ -98,7 +105,7 @@ def html_reporte_gratis(resultados: list[Resultado], marca: str | None = None, f
         cta=cta or CTA_LLAMADA_CORTO, correo=correo,
         liga_reporte=segura(liga_reporte), liga_llamada=segura(liga_llamada),
         liga_resultado=segura(liga_resultado), liga_whatsapp=segura(liga_whatsapp), estudio=estudio,
-        titulo=f"{resultados[0].nombre_tienda} sacó {resultados[0].puntaje} de 100 para los agentes de IA",
+        titulo=f"{resultados[0].nombre_tienda}: resultado de la evaluación técnica ({resultados[0].puntaje}/100)",
         generado=datetime.now().strftime("%d/%m/%Y %H:%M"))
 
 

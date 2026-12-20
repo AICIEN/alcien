@@ -1,12 +1,30 @@
-# Escáner de comercio agéntico (v0.1)
+# Aicien — AI Commerce Enablement
 
-Revisa si una tienda en línea está lista para que los agentes de IA (ChatGPT, Gemini, Perplexity, Claude, Copilot) la **encuentren, entiendan su catálogo y puedan comprar**. Entrega un puntaje de 0 a 100, las tres cosas que hay que arreglar primero y un reporte en español listo para mandar al cliente.
+Aicien evalúa y ayuda a preparar tiendas en línea para un ecosistema donde los asistentes y agentes de IA participan en el descubrimiento, evaluación y compra de productos. El escáner es el punto de entrada del producto, no la totalidad de la propuesta de valor.
 
-Sirve para las tres piezas del negocio:
+## Modelo de oferta
 
-1. **Gancho gratis** — la versión web (`web.py`): el prospecto pone su URL (y la de un competidor), deja su contacto y recibe su reporte.
-2. **Auditoría pagada** — corres el escáner, lo complementas con revisión manual y vendes el plan de arreglos.
-3. **Estudio de mercado** — `--lote` escanea 30–50 tiendas mexicanas y saca un CSV para publicar tu propio estudio.
+- **Aicien Scanner:** diagnóstico técnico inicial gratuito.
+- **Aicien Audit:** auditoría consultiva profunda y hoja de ruta priorizada; servicio cotizado por alcance.
+- **Aicien Connect:** implementación por proyecto, con entregables y tiempos acordados.
+- **Aicien Monitor:** seguimiento recurrente en fase piloto; no se presenta como producto automatizado de disponibilidad general.
+
+El escáner mide señales observables del sitio. No certifica preparación integral, no realiza compras reales y no garantiza que un asistente recomiende o utilice una tienda.
+
+## Scanner — funcionamiento actual
+
+Evalúa señales técnicas que pueden facilitar que sistemas de IA accedan a una tienda, interpreten su catálogo y encuentren información comercial relevante. Entrega un puntaje metodológico de 0 a 100, tres prioridades y un reporte en español. No ejecuta JavaScript, no realiza compras reales y no garantiza recomendaciones ni visibilidad en asistentes.
+
+El embudo y la oferta se organizan así:
+
+1. **Aicien Scanner:** diagnóstico técnico inicial gratuito.
+2. **Reporte completo:** producto automatizado de autoservicio; precio de lanzamiento documentado de $199 MXN, sujeto a la configuración comercial vigente. No equivale a una auditoría consultiva.
+3. **Tablero guiado:** servicio acompañado existente, entregado manualmente; no debe describirse como un panel SaaS ni como monitoreo automatizado.
+4. **Aicien Audit:** revisión consultiva y hoja de ruta priorizada, cotizada según alcance.
+5. **Aicien Connect:** implementación por proyecto con entregables acordados.
+6. **Aicien Monitor:** concepto de seguimiento periódico en fase piloto; no está disponible como producto automatizado general.
+
+El estudio de mercado (`--lote`) permite analizar tiendas mexicanas y producir datos para investigación propia.
 
 ## Instalación
 
@@ -72,18 +90,18 @@ ESCANER_AVISO_PRIVACIDAD="https://tudominio.mx/privacidad" python web.py
 | **Confianza y políticas (14)** | Políticas de envíos y devoluciones legibles | 7 |
 | | Datos de la empresa y contacto | 4 |
 | | Metadatos de las fichas | 3 |
-| **Capacidad de compra (20)** | Perfil de compra para agentes (UCP en `/.well-known/ucp`) | 5 |
+| **Capacidad de compra (20)** | Perfil UCP con estructura básica en `/.well-known/ucp` (versión, servicios y manejadores de pago) | 5 |
 | | Carrito legible sin JavaScript | 6 |
 | | Botón de compra en el HTML | 5 |
-| | Sin CAPTCHA en el camino de compra | 4 |
+| | Señales de CAPTCHA en el HTML público de páginas revisadas (inicio, fichas y carrito) | 4 |
 
 Informativos (no suman ni restan): bots de entrenamiento bloqueados (GPTBot, ClaudeBot…) y `llms.txt`.
 
-**Puntaje:** se calcula sobre lo que sí se pudo evaluar; la *cobertura* dice qué porcentaje del total se revisó. Niveles: 85+ Listo para agentes · 70+ Bien encaminado · 50+ Visible con fricción · 30+ Difícil de leer · menos de 30 Invisible para agentes.
+**Puntaje:** se calcula sobre lo que sí se pudo evaluar; la *cobertura* dice qué porcentaje del total se revisó. Los niveles técnicos son: 85–100 Base técnica sólida · 70–84 Señales favorables · 50–69 Con fricción técnica · 30–49 Barreras importantes · 0–29 Barreras críticas. No es una certificación ni un estándar de la industria.
 
 ## Límites (dilos en la venta, generan confianza)
 
-- Lee el HTML **sin ejecutar JavaScript**, igual que muchos rastreadores. Es justo lo que se quiere medir, pero no reemplaza probar con un agente con navegador.
+- Lee el HTML **sin ejecutar JavaScript**. Esto permite medir qué está disponible en el código inicial, pero no reemplaza probar la tienda con un agente que use navegador.
 - La prueba en vivo manda el nombre del agente desde tu servidor. Si el firewall del cliente valida la IP real de cada agente, puede bloquear la prueba y dejar pasar al agente verdadero: confírmalo en sus registros.
 - Algunos sitios grandes bloquean cualquier visita automatizada (por la huella del navegador, no por el nombre). El reporte lo marca con cobertura baja: ahí entra la revisión manual.
 - Los pesos son una propuesta de producto, no un estándar. Ajústalos en `escaner_agentico/escaner.py`.
@@ -92,7 +110,7 @@ Informativos (no suman ni restan): bots de entrenamiento bloqueados (GPTBot, Cla
 ## Pruebas
 
 ```bash
-python -m pytest -q                 # 15 pruebas contra tiendas falsas locales
+python -m pytest -q                 # suite de regresión, seguridad y tiendas demo locales
 python -m pruebas.tiendas_demo      # levanta Casa Nopal (:8701) y MegaShop Demo (:8702) para jugar
 ```
 

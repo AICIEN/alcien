@@ -1,8 +1,8 @@
 """Correos de Al Cien por SMTP (Gmail con contraseña de aplicación).
 
 Variables de entorno:
-  ESCANER_SMTP_USUARIO   Cuenta que inicia sesión (david@aicien.com.mx).
-  ESCANER_SMTP_REMITENTE Dirección que ve el cliente, si es otra (hola@aicien.com.mx, alias de la cuenta).
+  ESCANER_SMTP_USUARIO   Cuenta de servicio que inicia sesión (configurada fuera del repositorio).
+  ESCANER_SMTP_REMITENTE Dirección remitente visible para el cliente, si es distinta (alias configurado fuera del repositorio).
   ESCANER_SMTP_CLAVE     Contraseña de aplicación de Google (16 letras). La pone el dueño en Railway; nunca en el código.
   ESCANER_SMTP_HOST      smtp.gmail.com por defecto.  ESCANER_SMTP_PUERTO  465 (SSL) por defecto.
   ESCANER_CORREO_AVISOS  A quién avisar de cada escaneo y cada pago (por defecto, la misma cuenta que manda).

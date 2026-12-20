@@ -2,33 +2,36 @@
     Repite textos de landing.html (revisiones y preguntas): si cambian allá, cámbialos aquí. Las cifras salen de mercado.py. -#}
 # {{ marca }}
 
-> {{ marca }} revisa si una tienda en línea está lista para el comercio agéntico: que ChatGPT, Gemini, Perplexity, Claude y otros agentes de IA puedan encontrarla, entenderla y comprarle. El escaneo es gratis y en uno o dos minutos da un puntaje del 0 al 100.
+> {{ marca }} ayuda a preparar tiendas en línea para experiencias de comercio asistidas por IA. Su escáner gratuito evalúa señales técnicas de acceso, lectura del catálogo, confianza e información relacionada con la compra, mediante una metodología propia de 18 revisiones ponderadas. No simula una compra real, no mide si un asistente recomendará una tienda y no garantiza visibilidad.
 
 Servicio para tiendas en línea de México; el sitio está en español de México. El escáner solo lee las páginas públicas de la tienda: no pide contraseñas ni acceso.
 
 ## Servicios
 
-- [Escaneo gratis]({{ base }}/): escribes la dirección de tu tienda, tu correo y tu nombre; en uno o dos minutos ves tu puntaje general del 0 al 100 y también te llega por correo. Sin crear cuenta.
-- [Reporte completo]({{ base }}/productos/reporte-completo): {{ precio }} MXN, IVA incluido{% if precio_antes %} (precio de lanzamiento hasta el {{ precio_hasta }}; antes {{ precio_antes }} MXN){% endif %}. Detalla las 18 revisiones, qué le falta a tu tienda y cómo arreglarlo, en orden de impacto. Se pide desde el resultado del escaneo, se paga en línea con Stripe y llega por correo. Entrega digital sin costo de envío; si no llega en 24 horas, se devuelve el pago completo ([envíos y devoluciones]({{ base }}/envios-y-devoluciones), [cómo se compra]({{ base }}/carrito)).
-- [Tablero guiado]({{ base }}/tablero): {{ tablero_oferta.precio }} MXN, IVA incluido, pago único. Acompañamiento de {{ tablero_oferta.dias }} días con una persona de {{ marca }}: la ruta de arreglos en orden, revisión de cada cambio y nuevos escaneos hasta que suba el puntaje. Incluye el reporte completo. No hacemos los cambios por la tienda ni pedimos contraseñas. Reembolso completo si se pide dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes al pago; después no hay reembolso.
-- Implementación: si requieres apoyo, {{ marca }} integra las mejoras por ti. {% if agenda %}[Agenda una llamada]({{ agenda }}){% else %}Agenda una llamada{% endif %} y desglosamos costos y tiempos según la complejidad de tu negocio.
+- [Aicien Scanner, diagnóstico inicial gratuito]({{ base }}/): escribes la dirección de tu tienda, tu correo y tu nombre; en uno o dos minutos ves tu puntaje general del 0 al 100 y también te llega por correo. Sin crear cuenta. El resultado es una fotografía técnica del sitio en ese momento, no una certificación.
+- [Reporte completo]({{ base }}/productos/reporte-completo): {{ precio }} MXN, IVA incluido{% if precio_antes %} (precio de lanzamiento hasta el {{ precio_hasta }}; antes {{ precio_antes }} MXN){% endif %}. Es un reporte automatizado de autoservicio con las 18 revisiones, prioridades y recomendaciones iniciales. Se pide desde el resultado del escaneo, se paga en línea con Stripe y llega por correo. No equivale a una auditoría consultiva. Entrega digital sin costo de envío; si no llega en 24 horas, se devuelve el pago completo ([envíos y devoluciones]({{ base }}/envios-y-devoluciones), [cómo se compra]({{ base }}/carrito)).
+- [Tablero guiado]({{ base }}/tablero): {{ tablero_oferta.precio }} MXN, IVA incluido, pago único. Servicio manual de acompañamiento durante {{ tablero_oferta.dias }} días: ruta de correcciones priorizada, revisión humana de los cambios que hace el cliente y nuevos escaneos para medir la evolución de señales técnicas. Incluye el reporte completo. No hacemos los cambios por la tienda ni pedimos contraseñas; no es un panel SaaS ni garantiza recomendaciones de asistentes o compras agénticas. Reembolso completo si se pide dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes al pago; después no hay reembolso.
+- **Aicien Audit:** revisión consultiva, validación de hallazgos y hoja de ruta priorizada. Se cotiza según el alcance.
+- **Aicien Connect:** implementación por proyecto de las mejoras acordadas. Alcance, entregables, responsables, costos y tiempos se definen antes de iniciar.
+- **Aicien Monitor:** seguimiento recurrente en fase piloto; no se presenta como servicio automatizado de disponibilidad general.
+- Implementación: si requieres apoyo, {{ marca }} puede acompañar la ejecución. {% if agenda %}[Agenda una llamada]({{ agenda }}){% else %}Agenda una llamada{% endif %} y desglosamos costos y tiempos según la complejidad de tu negocio.
 
 ## Qué revisa el escáner: 18 revisiones en cuatro paradas
 
-- Entrar (¿el sitio deja pasar a ChatGPT, Perplexity y Claude?): robots.txt legible, permiso para los buscadores de IA, acceso para los agentes que se identifican, HTTPS y tiempo de respuesta.
+- Entrar (¿el servidor responde a solicitudes identificadas como rastreadores de IA?): robots.txt legible, permiso para los buscadores de IA, respuestas HTTP a user-agents identificados, HTTPS y tiempo de respuesta.
 - Entender (¿lee el catálogo sin tener que adivinar?): mapa del sitio disponible, mapa del sitio al día, datos estructurados de producto, precio, moneda y existencias legibles, códigos de producto y marca, ficha visible sin JavaScript, envíos y devoluciones en los datos.
 - Confiar (¿sabe quién eres y cuáles son tus reglas?): políticas de envío y devolución, datos de la empresa y contacto, descripción de cada ficha.
-- Comprar (¿puede llegar hasta el carrito?): perfil de compra para agentes (UCP), carrito legible sin JavaScript, botón de compra en la página, sin CAPTCHA al comprar.
+- Comprar (¿qué señales técnicas publica la tienda para una integración de comercio?): perfil UCP con estructura básica (versión, servicios y manejadores de pago), carrito legible sin JavaScript, botón de compra en el HTML y señales de CAPTCHA en páginas revisadas (búsqueda de patrones conocidos en el HTML público de inicio, fichas y carrito).
 
 ## Estudio: {{ estudio.tiendas }} tiendas en línea grandes de México ({{ estudio.fecha }})
 
-[Estudio completo, con método y límites]({{ base }}/estudio). Medido con este mismo escáner.
+[Estudio completo, con método y límites]({{ base }}/estudio). Fotografía histórica de la corrida del 10 de diciembre de 2026, no una medición con todas las validaciones actuales.
 
 [Qué es {{ marca }}]({{ base }}/acerca): se escribe con ele, como en «estar al cien»; el dominio es aicien.com.mx. [Cómo calificamos]({{ base }}/metodologia): las 18 revisiones con su peso y los cinco niveles.
 
-- Solo {{ estudio.listas }} de {{ estudio.tiendas }} sacaron 85 de 100 o más (listas para los agentes de IA). Promedio de las {{ estudio.evaluadas }} evaluadas completas: {{ estudio.promedio }}.
-- {{ estudio.firewall.frase }} no dejó pasar a un visitante identificado como ChatGPT, Perplexity o Claude ({{ estudio.firewall.n }} de {{ estudio.firewall.de }}); en {{ estudio.firewall_robots_ok.n }} de esas {{ estudio.firewall.n }}, su robots.txt sí los deja pasar.
-- {{ estudio.sin_ucp.pct }}% no tiene perfil de compra para agentes (UCP) ({{ estudio.sin_ucp.n }} de {{ estudio.sin_ucp.de }}).
+- {{ estudio.listas }} de {{ estudio.tiendas }} tiendas alcanzaron 85/100 o más en las revisiones técnicas. Ese umbral no certifica recomendaciones ni compras realizadas por agentes. Promedio de las {{ estudio.evaluadas }} evaluadas completas: {{ estudio.promedio }}.
+- Las pruebas HTTP con user-agents que se identificaban como rastreadores de OpenAI, Perplexity o Claude registraron bloqueos en {{ estudio.firewall.n }} de {{ estudio.firewall.de }} tiendas; en {{ estudio.firewall_robots_ok.n }} de esas {{ estudio.firewall.n }}, robots.txt sí permitía esos identificadores.
+- En {{ estudio.sin_ucp.n }} de {{ estudio.sin_ucp.de }} tiendas no se detectó un documento UCP con el criterio preliminar usado en esa corrida ({{ estudio.sin_ucp.pct }}%). No equivale a una validación de conformidad del protocolo.
 - {{ estudio.oferta.pct }}% no deja leer completos el precio, la moneda o las existencias ({{ estudio.oferta.n }} de {{ estudio.oferta.de }}).
 - {{ estudio.politicas.frase }} no tiene sus políticas de envío y devolución donde un agente las encuentre ({{ estudio.politicas.n }} de {{ estudio.politicas.de }}).
 
@@ -48,9 +51,9 @@ Servicio para tiendas en línea de México; el sitio está en español de Méxic
 
 - ¿De verdad es gratis? Sí. El escaneo y el puntaje no cuestan nada. Si quieres que lo arreglemos nosotros, te damos el precio antes de empezar.
 - ¿Tengo que dar acceso a mi tienda? No. Solo leemos lo que cualquier persona puede ver en internet. Nunca pedimos contraseñas.
-- ¿Qué es el comercio agéntico? Es cuando un asistente de IA busca, compara y, cada vez más, compra por la persona. Para recomendar o comprar en una tienda, tiene que poder leerla sin adivinar.
-- ¿En qué se diferencia del SEO? El SEO te ayuda a salir en Google. Esto revisa si un agente puede entender tu catálogo, tus precios y tus políticas, y si puede llegar a comprar. Las dos cosas se complementan.
-- Mi tienda está en Shopify, ¿me sirve? Sí. Shopify ya trae conexiones con varios asistentes; el reporte completo dice qué le falta al catálogo y a las políticas para aprovecharlas.
+- ¿Qué es el comercio agéntico? Es un modelo en el que sistemas de IA pueden ayudar a buscar y comparar productos y, según el producto y las integraciones disponibles, completar parte del proceso de compra.
+- ¿En qué se diferencia del SEO? El SEO trabaja la visibilidad y el descubrimiento en motores de búsqueda. Aicien revisa señales técnicas para facilitar que sistemas de IA accedan e interpreten el catálogo, las políticas y la información comercial. Son disciplinas complementarias.
+- Mi tienda está en Shopify, ¿me sirve? Sí. Aicien no reemplaza Shopify ni sus integraciones. Revisamos señales técnicas y de contenido de tu tienda para detectar mejoras que puedas trabajar desde tu plataforma.
 - ¿Cuánto tarda? Uno o dos minutos. Si la tienda tarda en responder, puede tardar un poco más. El resultado también llega por correo.
 
 ## Opcional

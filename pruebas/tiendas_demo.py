@@ -108,8 +108,26 @@ class CasaNopal(_Base):
                       "las que te gusten.</p><p>Subtotal: $0.00 MXN</p>")
             return self.responder(_html("Carrito | Casa Nopal", cuerpo))
         if ruta == "/.well-known/ucp":
-            perfil = {"ucp": {"version": "2026-01-11", "capabilities": ["checkout", "fulfillment", "discount"]},
-                      "payment": {"handlers": ["google_pay", "card"]}}
+            perfil = {"ucp": {
+                "version": "2026-08-25",
+                "services": {
+                    "dev.ucp.shopping": [{
+                        "version": "2026-08-25",
+                        "spec": "https://ucp.dev/2026-08-25/specification/overview",
+                        "transport": "rest",
+                        "schema": "https://ucp.dev/2026-08-25/services/shopping/rest.openapi.json",
+                        "endpoint": self.base + "/ucp/v1",
+                    }]
+                },
+                "capabilities": {
+                    "dev.ucp.shopping.checkout": [{
+                        "version": "2026-08-25",
+                        "spec": "https://ucp.dev/2026-08-25/specification/checkout",
+                        "schema": "https://ucp.dev/2026-08-25/schemas/shopping/checkout.json",
+                    }]
+                },
+                "payment_handlers": {},
+            }}
             return self.responder(json.dumps(perfil).encode(), tipo="application/json")
         return self.no_existe()
 

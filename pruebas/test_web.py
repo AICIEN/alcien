@@ -117,7 +117,8 @@ def test_escaneo_guarda_todo_y_manda_correos(cliente, buzon, tiendas):
         assert detalle not in gratis
     assert "Ver mi reporte completo por&nbsp;$199" in gratis and "Agenda una llamada" in gratis
     # Comparación con el estudio, WhatsApp con folio y puntaje, liga para compartir y barra fija del celular
-    assert "Promedio de 75 tiendas en línea grandes de México: <b>65</b>" in gratis
+    assert "Como referencia histórica" in gratis and "no es una comparación 1:1" in gratis
+    assert "Las listas para los agentes" not in gratis
     assert f"folio%20{lead['folio']}" in gratis and "wa.me/525500000000" in gratis
     assert "https://wa.me/?text=" in gratis and 'id="barra-fija"' in gratis
     assert 'data-seccion="pago"' in gratis and 'data-seccion="llamada"' in gratis
@@ -126,7 +127,7 @@ def test_escaneo_guarda_todo_y_manda_correos(cliente, buzon, tiendas):
     # Marca, analogía con Google, gráfica de México y el llamado con costos y tiempos
     assert 'aria-label="Al Cien"' in gratis and "Lo que fue Google hace 20 años" in gratis
     assert "Compras en línea en México que podrían pasar por un agente de IA" in gratis and "2030" in gratis
-    assert "desglosamos costos y tiempos" in gratis
+    assert "Aicien Audit" in gratis and "Aicien Connect" in gratis
 
     lead = embudo.bd().listar()[0]
     assert lead["nombre"] == "Ana López" and lead["whatsapp"] == "5512345678" and len(lead["token"]) > 15
@@ -144,7 +145,7 @@ def test_escaneo_guarda_todo_y_manda_correos(cliente, buzon, tiendas):
     assert 'src="https://alcien.test/static/logo-correo.png"' in puntaje["html"]
     for parte in ("html", "texto"):
         assert "Lo que fue Google hace 20 años" in puntaje[parte] and "Adyen" in puntaje[parte]
-    assert "desglosamos costos y tiempos" in puntaje["html"]
+    assert "Aicien Audit" in puntaje["html"] and "Aicien Connect" in puntaje["html"]
     assert aviso["responder_a"] == "ana@x.mx" and lead["folio"] in aviso["texto"]
     lead = embudo.bd().obtener(lead["folio"])
     assert lead["correo_puntaje_en"] and lead["aviso_dueno_en"]
@@ -256,7 +257,7 @@ def test_recordatorios_en_su_momento(buzon):
     viejo = nuevo_lead(horas=24 * 30)
     assert embudo.procesar(ahora) == 2
     asuntos = {c["asunto"] for c in buzon}
-    assert asuntos == {"Tu reporte completo de tienda.mx ya está listo", "¿Te ayudamos a subir el puntaje de tienda.mx?"}
+    assert asuntos == {"Tu reporte completo de tienda.mx ya está listo", "¿Quieres mejorar las señales técnicas de tienda.mx?"}
     rec1 = next(c for c in buzon if c["asunto"].endswith("ya está listo"))
     assert "Ayer escaneamos tienda.mx" in rec1["texto"] and "$199 MXN" in rec1["html"]
     assert embudo.procesar(ahora) == 0  # nunca dos veces
@@ -617,13 +618,13 @@ def test_robots_sitemap_y_llms(cliente, buzon):
     for texto in ("$199 MXN", "antes $225 MXN", f"[Agenda una llamada]({AGENDA})", "18 revisiones", "42%",
                   "Adyen", "## Preguntas frecuentes", "[Aviso de privacidad](https://alcien.test/privacidad)",
                   "[WhatsApp](https://wa.me/525500000000)", "desglosamos costos y tiempos",
-                  "«si no estás en Google, no existes»", "Solo 6 de 100 sacaron 85 de 100 o más",
+                  "«si no estás en Google, no existes»", "6 de 100 tiendas alcanzaron 85/100 o más en las revisiones técnicas",
                   "[Estudio completo, con método y límites](https://alcien.test/estudio)", "uno o dos minutos"):
         assert texto in llms, texto
     assert ".." not in llms
     landing = cliente.get("/").get_data(as_text=True)
-    for revision in ("Mapa del sitio disponible", "Mapa del sitio al día", "Perfil de compra para agentes (UCP)",
-                     "Sin CAPTCHA al comprar"):
+    for revision in ("Mapa del sitio disponible", "Mapa del sitio al día", "Perfil UCP con estructura básica",
+                     "Señales de CAPTCHA en páginas revisadas"):
         assert revision in landing and revision.lower() in llms.lower()  # dice lo mismo que la página
 
 
@@ -633,19 +634,19 @@ def test_estudio_y_pagina_corta(cliente, buzon, monkeypatch):
     estudio = cliente.get("/estudio")
     html = estudio.get_data(as_text=True)
     assert estudio.status_code == 200 and "{{" not in html and "{%" not in html
-    for texto in ("Solo 6 están listas para los agentes de IA", "Cómo lo medimos", "24 de 94 tiendas que respondieron",
+    for texto in ("6 alcanzaron 85/100 o más en las revisiones técnicas", "Cómo lo medimos", "24 de 94 tiendas que respondieron",
                   "Shasa", "9 tiendas", '<link rel="canonical" href="https://alcien.test/estudio">',
                   '<meta property="og:image" content="https://alcien.test/static/compartir.png">'):
         assert texto in html, texto
     assert cliente.get("/static/compartir.png").status_code == 200
 
     ig = cliente.get("/ig").get_data(as_text=True)
-    assert '<input type="hidden" name="desde" value="ig">' in ig and "Así compra cada vez más gente" in ig
+    assert '<input type="hidden" name="desde" value="ig">' in ig and "Ejemplo: cómo un asistente puede ayudar a comparar productos" in ig
     assert '<link rel="canonical" href="https://alcien.test/">' in ig and 'name="competidor"' not in ig
     inicio = cliente.get("/").get_data(as_text=True)
     for texto in ("Escanear mi tienda gratis", "Último paso: ¿a dónde te mandamos tu resultado?", 'enterkeyhint="go"',
-                  "Escaneamos 100 tiendas en línea grandes de México", "uno o dos minutos", 'id="espera"', 'href="/estudio"',
-                  '<meta property="og:title" content="¿Tu tienda está lista para que ChatGPT le compre?">'):
+                  "En una evaluación histórica de 100 tiendas de México", "uno o dos minutos", 'id="espera"', 'href="/estudio"',
+                  '<meta property="og:title" content="Prepara tu ecommerce para el comercio con agentes de IA.">'):
         assert texto in inicio, texto
     assert 'name="competidor"' not in inicio and 'name="desde"' not in inicio and "en un minuto" not in inicio.lower()
 
@@ -665,7 +666,7 @@ def test_estudio_y_pagina_corta(cliente, buzon, monkeypatch):
 
     # Un error en el formulario de /ig regresa a /ig, no a la landing larga
     r = cliente.post("/escanear", data={"url": "tienda.mx", "correo": "ana@x.mx", "desde": "ig"})
-    assert r.status_code == 400 and "Así compra cada vez más gente" in r.get_data(as_text=True)
+    assert r.status_code == 400 and "Ejemplo: cómo un asistente puede ayudar a comparar productos" in r.get_data(as_text=True)
 
 
 def test_errores_en_espanol(cliente, buzon, monkeypatch):
@@ -697,15 +698,19 @@ def test_resultado_gratis_segun_el_caso(tiendas):
     normal = html(puntaje=62, cobertura=100)
     assert normal.index('data-seccion="pago"') < normal.index('data-seccion="llamada"')
     assert '<span class="bf-p">62/100</span><span class="bf-b">Reporte completo por $199</span>' in normal
-    assert "Nosotros lo integramos por ti" in normal
+    assert "Hay oportunidades técnicas por priorizar" in normal
+    assert "Aicien Audit puede profundizar" in normal and "Aicien Connect acompaña" in normal
 
     listo = html(puntaje=91, cobertura=100)
     assert listo.index('data-seccion="llamada"') < listo.index('data-seccion="pago"')
-    assert "Tu tienda ya está lista para los agentes de IA" in listo and "solo 6 de 100" in listo
+    assert "La evaluación encontró una base técnica sólida" in listo
+    assert "no certifica cómo responderá un asistente" in listo
 
     parcial = html(puntaje=40, cobertura=30)
     assert parcial.index('data-seccion="llamada"') < parcial.index('data-seccion="pago"')
-    assert "Lo revisamos a mano contigo" in parcial and "Revisarlo a mano en una llamada" in parcial
+    assert "La lectura automática fue incompleta" in parcial
+    assert "no podemos inferir desde aquí cómo responden otros rastreadores o asistentes desde otras redes" in parcial
+    assert "probablemente también los frena" not in parcial
     assert "javascript:" not in html_reporte_gratis([base], liga_whatsapp="javascript:alert(1)", estudio=ESTUDIO)
 
 
@@ -720,9 +725,9 @@ def test_resultado_y_reporte_con_la_marca(tiendas):
     ligas = dict(liga_reporte="https://alcien.test/pagar/X", liga_llamada="https://alcien.test/agenda/X",
                  liga_whatsapp="https://wa.me/525500000000?text=hola", liga_resultado="https://alcien.test/resultado/X",
                  precio="$199", precio_antes="$225", estudio=ESTUDIO, folio="ABC123")
-    for puntaje, acento, nivel in ((20, "grana", "En las Últimas"), (41, "grana", "Con la Lengua de Fuera"),
-                                   (62, "cempa", "A Medio Gas"), (78, "cempa", "Casi al Tiro"),
-                                   (91, "agave", "Al Cien Macizo")):
+    for puntaje, acento, nivel in ((20, "grana", "Barreras críticas"), (41, "grana", "Barreras importantes"),
+                                   (62, "cempa", "Con fricción técnica"), (78, "cempa", "Señales favorables"),
+                                   (91, "agave", "Base técnica sólida")):
         r = replace(base, puntaje=puntaje, cobertura=100)
         for pagina in (html_reporte_gratis([r], marca="Al Cien", **ligas), html_reporte([r], marca="Al Cien")):
             assert f'class="sitio ac-{acento}"' in pagina and f'pild-{acento}">{nivel}</span>' in pagina
@@ -887,7 +892,7 @@ def test_la_tienda_de_al_cien(cliente, buzon):
 
 
 def test_nuestro_sitio_saca_85_o_mas_en_nuestro_escaner(buzon, monkeypatch):
-    """Pasamos nuestro propio escáner por la app servida de verdad (por HTTP) y tiene que salir lista para agentes."""
+    """Medimos la app servida por HTTP y verificamos que alcance 85/100 en las revisiones técnicas."""
     import threading as _hilos
     from werkzeug.serving import make_server
     from escaner_agentico.escaner import escanear
@@ -916,7 +921,7 @@ def test_escaneo_real_en_el_inicio(cliente, buzon):
     assert real["puntaje"] == 94 and real["pilares"] == {"acceso": 100, "catalogo": 98, "confianza": 100, "compra": 75}
     inicio = cliente.get("/").get_data(as_text=True)
     demo = inicio.split('<figure class="demo')[1].split("</figure>")[0]
-    assert 'data-nivel="agave"' in demo and '>94</b>' in demo and "Al Cien Macizo" in demo
+    assert 'data-nivel="agave"' in demo and '>94</b>' in demo and "Base técnica sólida" in demo
     for parada, valor in (("Entrar", 100), ("Entender", 98), ("Confiar", 100), ("Comprar", 75)):
         assert f"<span>{parada}</span>" in demo and f"<b>{valor}</b>" in demo, parada
     assert "13 de diciembre de 2026" in demo and "<video" not in demo and 'src="/static/alcien-video.mp4"' in inicio
@@ -933,7 +938,7 @@ def test_marco_de_escaneo_conductor(cliente, buzon):
     for escena in ("inicio", "lectura", "estudio", "revisamos", "reporte", "niveles", "metodo", "cierre"):
         assert f'data-escena="{escena}"' in inicio, escena
     assert 'id="nav-corchetes"' in inicio and 'data-marco-forma="logo"' in inicio and 'id="cierre-logo"' in inicio
-    # Los niveles se eligen con botones accesibles; Al Cien Macizo viene elegido
+    # Los niveles se eligen con botones accesibles; Base técnica sólida viene elegida
     assert inicio.count('class="nivel"') == 5 and inicio.count('aria-pressed="true"') == 1
     js = cliente.get("/static/marco.js").get_data(as_text=True)
     assert "prefers-reduced-motion: reduce" in js and "escaneo:espera" in js and "escaneo:cerrada" in js
@@ -1095,3 +1100,44 @@ def test_correos_sin_firma(monkeypatch):
     carta = embudo._carta()
     assert "firma" not in carta and "cargo" not in carta
     assert "Ana Pruebas" not in str(carta)
+
+
+def test_estudio_historico_no_presenta_resultados_como_readiness_actual(cliente, buzon):
+    landing = cliente.get("/").get_data(as_text=True)
+    estudio = cliente.get("/estudio").get_data(as_text=True)
+    assert "En una evaluación histórica de 100 tiendas de México" in landing
+    assert "no es comparable 1:1 con los escaneos actuales" in landing
+    assert "no son comparables 1:1 con escaneos actuales" in estudio
+    helper = landing + estudio
+    assert "casi seguro no lo saben" not in helper
+    assert "no tiene perfil de compra para agentes (UCP), un estándar con el que un agente arma un carrito" not in helper
+    assert "user-agents de rastreadores de OpenAI" in helper
+    assert "criterio preliminar utilizado en la corrida histórica" in helper
+
+
+def test_landing_instagram_presenta_el_estudio_como_historico(cliente, buzon):
+    html = cliente.get("/ig").get_data(as_text=True)
+    assert "En una evaluación histórica de 100 tiendas de México" in html
+    assert "no es una respuesta real de ChatGPT" in html
+    assert "no una predicción de recomendaciones" in html
+    assert "difícil de leer" not in html.lower()
+
+
+def test_resultado_gratis_no_certifica_recomendaciones_ni_monitoreo(cliente, buzon, tiendas):
+    from escaner_agentico.escaner import escanear
+    from escaner_agentico.estudio import ESTUDIO
+    from escaner_agentico.reporte import html_reporte_gratis
+    resultado = escanear(tiendas[0])
+    html = html_reporte_gratis([resultado], marca="Al Cien", estudio=ESTUDIO)
+    assert "La evaluación encontró una base técnica sólida" in html or "Hay oportunidades técnicas por priorizar" in html
+    assert "Tu tienda ya está lista para los agentes de IA" not in html
+    assert "la podemos revisar cada mes" not in html
+    assert "no certifica" in html or "no predice" in html
+    assert "Aicien Audit" in html and "Aicien Connect" in html
+
+
+def test_landing_distingue_lectura_de_sitio_y_experiencia_real_de_agente(cliente, buzon):
+    html = cliente.get("/").get_data(as_text=True)
+    assert "Lo que ve una persona y lo que puede leer un sistema de IA" in html
+    assert "algunos sistemas pueden interpretarlos con menos fiabilidad" in html
+    assert "así te lee un agente de IA" not in html

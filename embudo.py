@@ -292,15 +292,15 @@ def _al_dueno(asunto: str, titulo: str, lineas: list[str], botones: list[dict], 
 def _seccion_reporte(lead: dict, principal: bool = True) -> dict:
     return {"titulo": "¿Deseas recibir el reporte completo?",
             "parrafos": ["Estar listo para lo que viene empieza por saber qué te falta. El reporte completo te "
-                         "dice qué falla y por dónde empezar: tus tres prioridades, las 18 revisiones con qué "
-                         "hacer en cada una y qué bots de IA pueden entrar a tu tienda.",
+                         "detalla las tres prioridades, las 18 revisiones y las solicitudes HTTP con identificadores de rastreadores "
+                         "de IA que el sitio permitió leer.",
                          "Te llega a tu correo en cuanto pagas."],
             "precio": True,
             "botones": [_boton("Quiero mi reporte completo", liga(lead, "pagar"), principal)]}
 
 
 def _seccion_llamada(lead: dict, principal: bool = False) -> dict:
-    return {"titulo": "¿Requieres apoyo? Nosotros lo integramos por ti", "parrafos": [cfg.cta or CTA_LLAMADA_CORTO],
+    return {"titulo": "¿Quieres profundizar el diagnóstico o implementar mejoras?", "parrafos": [cfg.cta or CTA_LLAMADA_CORTO],
             "botones": [_boton("Agenda una llamada", liga(lead, "agenda"), principal)], "oscura": True}
 
 
@@ -308,12 +308,13 @@ def correo_puntaje(lead: dict) -> None:
     _al_cliente(
         lead, f"Tu puntaje: {lead['puntaje']}/100 · {lead['tienda']}",
         f"{nombre_corto(lead)}, este es el puntaje de {lead['tienda']}",
-        [{"parrafos": ["Mide qué tan lista está tu tienda para que ChatGPT, Gemini y Perplexity la encuentren, "
-                       "la entiendan y le compren."],
+        [{"parrafos": ["Este puntaje resume señales técnicas observables de acceso, catálogo, confianza e información "
+                       "relacionada con la compra. No mide si ChatGPT, Gemini o Perplexity recomendarán tu tienda "
+                       "ni prueba una compra real."],
           "botones": [_boton("Ver mi puntaje en línea", liga(lead, "resultado"))]},
          {"valor": "completo"}, _seccion_reporte(lead), _seccion_llamada(lead)],
         con_puntaje=True,
-        preheader=f"{lead['tienda']} sacó {lead['puntaje']} de 100. Esto es lo que significa para tus ventas.")
+        preheader=f"{lead['tienda']} obtuvo {lead['puntaje']}/100 en las revisiones técnicas. Consulta qué se pudo evaluar y qué conviene revisar.")
 
 
 def correo_reporte(lead: dict) -> None:
@@ -337,8 +338,8 @@ def correo_recordatorio1(lead: dict) -> None:
         lead, f"Tu reporte completo de {lead['tienda']} ya está listo",
         f"{nombre_corto(lead)}, tu reporte completo te espera",
         [{"parrafos": [f"{cuando} escaneamos {lead['tienda']} y sacó {lead['puntaje']} de 100.",
-                       "Ya tenemos listo tu reporte completo: qué falla, por dónde empezar y qué bots de IA "
-                       "pueden entrar a tu tienda. Te llega a tu correo en cuanto pagas."],
+                       "Ya está listo tu reporte automatizado: detalla las 18 revisiones, la cobertura del análisis y las prioridades "
+                       "técnicas que conviene revisar. Te llega a tu correo en cuanto pagas."],
           "precio": True,
           "botones": [_boton("Quiero mi reporte completo", liga(lead, "pagar"), True)]},
          {"valor": "breve"}, _seccion_llamada(lead)])
@@ -346,10 +347,11 @@ def correo_recordatorio1(lead: dict) -> None:
 
 def correo_recordatorio2(lead: dict) -> None:
     _al_cliente(
-        lead, f"¿Te ayudamos a subir el puntaje de {lead['tienda']}?",
+        lead, f"¿Quieres mejorar las señales técnicas de {lead['tienda']}?",
         f"{nombre_corto(lead)}, ¿te ayudamos con {lead['tienda']}?",
-        [{"parrafos": [f"{lead['tienda']} sacó {lead['puntaje']} de 100. Cada punto que falta es algo que un agente "
-                       "de IA no puede ver, entender o comprar en tu tienda.",
+        [{"parrafos": [f"{lead['tienda']} obtuvo {lead['puntaje']}/100 en las revisiones técnicas disponibles. "
+                       "El resultado ayuda a priorizar mejoras del sitio; no predice si un asistente recomendará "
+                       "la tienda ni confirma que un agente pueda comprar.",
                        cfg.cta or CTA_LLAMADA],
           "botones": [_boton("Agenda una llamada", liga(lead, "agenda"), True)]},
          {"titulo": "¿Prefieres hacerlo tú?",
@@ -362,8 +364,9 @@ def correo_seguimiento(lead: dict) -> None:
         lead, f"¿Implementamos las mejoras de {lead['tienda']}?",
         f"{nombre_corto(lead)}, ¿pudiste revisar tu reporte?",
         [{"parrafos": ["Hace un par de días te mandamos el reporte completo de " + lead["tienda"] + ".",
-                       "Si requieres apoyo, nosotros lo integramos por ti o se lo dejamos listo a tu equipo. "
-                       "Agenda una llamada y desglosamos costos y tiempos según la complejidad de tu negocio."],
+                       "Aicien Audit puede profundizar en los hallazgos y priorizar los cambios. Si necesitas implementación, "
+                       "Aicien Connect se define por proyecto. Agenda una llamada para acordar el alcance, "
+                       "los tiempos y los costos."],
           "botones": [_boton("Agenda una llamada", liga(lead, "agenda"), True),
                       _boton("Ver mi reporte completo", liga(lead, "reporte"))]}])
 

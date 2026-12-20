@@ -55,10 +55,10 @@ REVISIONES = {
     "C2": ("confianza", "Datos de la empresa y contacto", 4),
     "C3": ("confianza", "Metadatos de las fichas", 3),
     "C4": ("confianza", "Archivo llms.txt", 0),
-    "D1": ("compra", "Perfil de compra para agentes (UCP)", 5),
+    "D1": ("compra", "Perfil UCP con estructura básica", 5),
     "D2": ("compra", "Carrito legible sin JavaScript", 6),
     "D3": ("compra", "Botón de compra en el HTML", 5),
-    "D4": ("compra", "Sin CAPTCHA en el camino de compra", 4),
+    "D4": ("compra", "Señales de CAPTCHA en páginas revisadas", 4),
 }
 ESTADOS_PASAJEROS = {403, 429, 500, 502, 503, 504}  # pueden ser de un momento: se repiten una vez
 SITEMAP_DE_OTRA_COSA = re.compile(r"blog|post|news|noticia|landing|image|video|pages?(?![a-z])|paginas?(?![a-z])", re.I)
@@ -94,16 +94,16 @@ ETIQUETAS_VIVO = {"ok": "Entra", "bloqueado": "Bloqueado", "reto": "Reto o captc
                   "recortada": "Respuesta recortada", "error": "Sin respuesta"}
 
 NIVELES = [
-    (85, "Listo para agentes",
-     "Los agentes de IA pueden encontrarte, entender tu catálogo y tienen casi todo lo necesario para comprarte."),
-    (70, "Bien encaminado",
-     "Te encuentran y te entienden; faltan piezas para que un agente complete compras sin fricción."),
-    (50, "Visible con fricción",
-     "Los agentes llegan, pero se les escapa información clave o se topan con bloqueos."),
-    (30, "Difícil de leer",
-     "Buena parte de tu catálogo no es legible para agentes: vas a perder recomendaciones frente a la competencia."),
-    (0, "Invisible para agentes",
-     "Hoy un agente de IA difícilmente puede recomendarte o comprarte."),
+    (85, "Base técnica sólida",
+     "Las comprobaciones disponibles muestran una base técnica sólida en acceso, catálogo e información comercial. El puntaje no confirma cómo responderán los asistentes ni una compra agéntica."),
+    (70, "Señales favorables",
+     "La mayoría de las señales evaluadas son favorables; quedan áreas concretas por corregir según la cobertura del análisis."),
+    (50, "Con fricción técnica",
+     "El sitio muestra señales útiles, pero varias revisiones detectan fricción o información incompleta."),
+    (30, "Barreras importantes",
+     "Varias comprobaciones detectan barreras que pueden dificultar el acceso o la interpretación del catálogo."),
+    (0, "Barreras críticas",
+     "Las comprobaciones disponibles detectan barreras técnicas importantes. Revisa también la cobertura para saber qué se pudo evaluar."),
 ]
 
 PATRON_PRODUCTO = re.compile(
@@ -1464,7 +1464,7 @@ class _Escaneo:
                 datos = json.loads(r.texto.lstrip("\ufeff"))
             except (ValueError, RecursionError):
                 datos = None
-        nombre = "Perfil de compra para agentes (UCP)"
+        nombre = "Perfil UCP con estructura básica"
         if r.estado is None or r.estado >= 500 and not r.bloqueada:
             motivo = (f"tu servidor respondió con error {r.estado}" if r.estado
                       else "no alcancé a pedirlo" if r.error in (SIN_PETICIONES, SIN_TIEMPO) else r.error)
@@ -1474,31 +1474,86 @@ class _Escaneo:
             self._agregar("D1", "compra", nombre, 5, "no_evaluado", 0,
                           "No pude revisar /.well-known/ucp: el sitio bloqueó la lectura.")
             return
-        if isinstance(datos, dict) and ("ucp" in datos or _buscar_clave(datos, "capabilities")):
-            capacidades = _buscar_clave(datos, "capabilities")
-            pagos = _buscar_clave(datos, "handlers")
-            hallazgo = "Publicas un perfil UCP en /.well-known/ucp"
-            if capacidades:
-                hallazgo += f" con capacidades: {', '.join(capacidades)}"
-            if pagos:
-                hallazgo += f"; métodos de pago: {', '.join(pagos)}"
-            self._agregar("D1", "compra", nombre, 5, "ok", 1, hallazgo + ".")
+
+        perfil = datos.get("ucp") if isinstance(datos, dict) else None
+        es_pagina = r.leible and ("<html" in r.texto[:3000].lower() or "<!doctype" in r.texto[:300].lower())
+        if not isinstance(perfil, dict):
+            if es_pagina:
+                hallazgo = "En /.well-known/ucp tu sitio devuelve una página web, no un perfil UCP."
+            elif datos is not None:
+                hallazgo = "El JSON de /.well-known/ucp no incluye el objeto raíz «ucp» de un perfil UCP."
+            else:
+                hallazgo = "No se encontró un perfil UCP legible en /.well-known/ucp."
+            self._agregar("D1", "compra", nombre, 5, "falla", 0, hallazgo,
+                          "Publica un perfil UCP en /.well-known/ucp y confirma que sea accesible sin autenticación. "
+                          "La presencia del archivo es solo descubrimiento: también hay que implementar los servicios "
+                          "y endpoints que anuncie.", "medio", "alto")
             return
-        if self.plataforma == "Shopify":
-            consejo = ("En Shopify esto se resuelve desde Agentic Storefronts: confirma que esté activo y con "
-                       "checkout directo en cuanto esté disponible para tu país.")
-        elif self.plataforma == "VTEX":
-            consejo = "Pregunta a VTEX por su integración con UCP y cuándo estará disponible en México."
-        else:
-            consejo = ("Lo habilita tu plataforma o tu proveedor de pagos (Stripe, por ejemplo, ya soporta UCP). "
-                       "Mientras llega, asegúrate de que el resto del camino de compra funcione para agentes.")
-        es_pagina = r.leible and "<html" in r.texto[:3000].lower()
-        self._agregar("D1", "compra", nombre, 5, "falla", 0,
-                      ("En /.well-known/ucp tu sitio responde, pero no con un perfil UCP: no trae capacidades" if datos else
-                       "En /.well-known/ucp tu sitio devuelve una página web, no un perfil UCP" if es_pagina else
-                       "No publicas un perfil UCP en /.well-known/ucp") + ", así que un agente no tiene una ruta "
-                      "estructurada para comprarte. Es normal que todavía no lo tengas: casi ninguna tienda en "
-                      "México lo publica.", consejo, "medio", "alto")
+
+        version = perfil.get("version")
+        version_valida = False
+        if isinstance(version, str):
+            try:
+                datetime.strptime(version, "%Y-%m-%d")
+                version_valida = True
+            except ValueError:
+                pass
+
+        servicios = perfil.get("services")
+        manejadores = perfil.get("payment_handlers")
+        capacidades = perfil.get("capabilities", {})
+        faltan = []
+        if not version_valida:
+            faltan.append("ucp.version con formato YYYY-MM-DD")
+        if not isinstance(servicios, dict):
+            faltan.append("ucp.services como objeto")
+        if not isinstance(manejadores, dict):
+            faltan.append("ucp.payment_handlers como objeto")
+        if "capabilities" in perfil and not isinstance(capacidades, dict):
+            faltan.append("ucp.capabilities como objeto (si se incluye)")
+        if faltan:
+            self._agregar(
+                "D1", "compra", nombre, 5, "falla", 0,
+                "El documento incluye un objeto «ucp», pero no cumple la estructura básica: falta o tiene tipo "
+                "incorrecto " + "; ".join(faltan) + ".",
+                "Completa el perfil con una versión fechada, el registro de servicios y el registro de manejadores "
+                "de pago. Si declaras capacidades, publícalas como un objeto. Esto revisa la estructura básica, "
+                "no la conformidad completa del protocolo.", "medio", "alto")
+            return
+
+        def registro_activo(registro: dict) -> bool:
+            for valor in registro.values():
+                if isinstance(valor, dict) and valor:
+                    return True
+                if isinstance(valor, list) and any(isinstance(item, dict) and item for item in valor):
+                    return True
+            return False
+
+        servicios_activos = registro_activo(servicios)
+        capacidades_activas = registro_activo(capacidades)
+        resumen = f"versión {version}; {len(servicios)} registro(s) de servicio"
+        if capacidades:
+            resumen += f" y {len(capacidades)} registro(s) de capacidades"
+        if manejadores:
+            resumen += f"; {len(manejadores)} manejador(es) de pago"
+        if not servicios_activos or not capacidades_activas:
+            vacios = []
+            if not servicios_activos:
+                vacios.append("no anuncia servicios de comercio con entradas")
+            if not capacidades_activas:
+                vacios.append("no declara capacidades con entradas")
+            self._agregar(
+                "D1", "compra", nombre, 5, "parcial", 0.4,
+                f"El perfil tiene estructura UCP básica ({resumen}), pero { ' y '.join(vacios) }.",
+                "Declara al menos un servicio y una capacidad con sus versiones, especificaciones y esquemas. "
+                "Después verifica que los endpoints anunciados funcionen; publicar el perfil no implementa "
+                "por sí solo el checkout.", "medio", "alto")
+            return
+
+        self._agregar("D1", "compra", nombre, 5, "ok", 1,
+                      f"Publicas un perfil con estructura UCP básica ({resumen}).",
+                      "La presencia y estructura del perfil no sustituyen la validación de endpoints, negociación "
+                      "de capacidades, pagos ni una prueba real del flujo de compra.", "bajo", "alto")
 
     def _rutas_de_carrito(self) -> list[str]:
         """Dónde buscar el carrito: primero donde lo pone su plataforma, luego los enlaces del inicio que sin duda llevan
@@ -1574,9 +1629,9 @@ class _Escaneo:
                 if patron.search(r.texto):
                     invisible = tipo == "reCAPTCHA" and CAPTCHA_INVISIBLE.search(r.texto)
                     encontrados.setdefault(tipo + " invisible" * bool(invisible), []).append(donde)
-        nombre = "Sin CAPTCHA en el camino de compra"
+        nombre = "Señales de CAPTCHA en páginas revisadas"
         if not encontrados:
-            self._agregar("D4", "compra", nombre, 4, "ok", 1, "No encontré CAPTCHA en inicio, fichas ni carrito.")
+            self._agregar("D4", "compra", nombre, 4, "ok", 1, "No detecté patrones conocidos de CAPTCHA en el HTML público revisado de inicio, fichas ni carrito. Esto no descarta retos que se carguen después con JavaScript o dependan de sesión.")
             return
         fichas = len(self.paginas)
         for dondes in encontrados.values():
@@ -1586,9 +1641,9 @@ class _Escaneo:
         if all(tipo.endswith("invisible") for tipo in encontrados):
             detalle += ". Puede no afectar; pruébalo con un agente real"
         self._agregar("D4", "compra", nombre, 4, "parcial", 0.4, f"Encontré {detalle}.",
-                      "Los CAPTCHA frenan a los agentes que intentan comprar. Si es invisible (reCAPTCHA v3 o "
-                      "Turnstile gestionado) puede no afectar; pruébalo con un agente real y evita ponerlo en "
-                      "carrito y checkout.", "medio", "bajo")
+                      "Encontrar un patrón de CAPTCHA en el HTML público es una señal para revisar, no demuestra que bloquee una compra. "
+                      "Confirma su comportamiento con una prueba controlada en navegador o agente; evita retos "
+                      "innecesarios en carrito y checkout.", "medio", "bajo")
 
     def _marcar_no_evaluables(self) -> None:
         hechas = {r.id for r in self.revisiones}

@@ -6,9 +6,9 @@
 {% import "_meta.html" as m %}
 {% set e = estudio %}
 {{ m.meta(base, "/estudio", "Estudio Al Cien: " ~ e.tiendas ~ " tiendas en línea de México y los agentes de IA (" ~ e.mes ~ ")",
-          "Escaneamos " ~ e.tiendas ~ " tiendas en línea grandes de México. Solo " ~ e.listas ~ " están listas para los agentes de IA. " ~ e.firewall.frase ~ " no dejó pasar a ChatGPT o Perplexity. Cifras, método y límites.",
-          "Solo " ~ e.listas ~ " de " ~ e.tiendas ~ " tiendas en línea grandes de México están listas para los agentes de IA",
-          "Estudio Al Cien, " ~ e.mes ~ ": " ~ e.firewall.frase ~ " no deja pasar a ChatGPT o Perplexity sin saberlo. Cifras, método y límites.") }}
+          "Escaneamos " ~ e.tiendas ~ " tiendas en línea grandes de México. " ~ e.listas ~ " alcanzaron 85/100 o más en las revisiones técnicas. Los resultados no certifican recomendaciones ni compras de agentes. Cifras, método y límites.",
+          "Estudio técnico de " ~ e.tiendas ~ " tiendas en línea de México: " ~ e.listas ~ " alcanzaron 85/100 o más",
+          "Estudio Al Cien, " ~ e.mes ~ ": resultados de pruebas HTTP con user-agents de rastreadores de IA, catálogo y políticas. Método y límites.") }}
 {% include "_cimientos.html" %}
 {% if estudio_jsonld %}<script type="application/ld+json">{{ estudio_jsonld|tojson }}</script>{% endif %}
 {% import "_estudio.html" as est %}
@@ -67,8 +67,8 @@
 <section class="band cab" id="resumen">
   <div class="wrap">
     <p class="est-eti">Estudio de {{ marca }}, {{ e.fecha }}</p>
-    <h1>Escaneamos {{ e.tiendas }} tiendas en línea grandes de México. Solo {{ e.listas }} están listas para los agentes de IA.</h1>
-    <p class="lead">Las medimos con el mismo escáner que puedes usar gratis con tu tienda. "Lista" quiere decir 85 de 100 o más: un agente de IA puede encontrarla, entender su catálogo y tiene casi todo lo necesario para comprarle. El promedio de las {{ e.evaluadas }} que pudimos evaluar completas fue de <b>{{ e.promedio }}</b>.</p>
+    <h1>Estudiamos {{ e.tiendas }} tiendas en línea grandes de México. {{ e.listas }} alcanzaron 85/100 o más en las revisiones técnicas.</h1>
+    <p class="lead">Las medimos con el mismo escáner que puedes usar gratis con tu tienda. El umbral de 85/100 refleja un resultado alto en nuestras comprobaciones técnicas de acceso, catálogo, confianza e información de compra; no significa que un asistente vaya a recomendar la tienda ni que un agente pueda completar una transacción. El promedio de las {{ e.evaluadas }} que pudimos evaluar completas fue de <b>{{ e.promedio }}</b>.</p>
     <div style="margin-top:clamp(36px,4vw,56px)">{{ est.cifras(e) }}</div>
     <ul class="hallazgos">
       <li><b>{{ e.politicas.frase }}</b><p>no tienen sus políticas de envío y devolución donde un agente las encuentre.</p><small>{{ e.politicas.n }} de {{ e.politicas.de }} tiendas evaluadas</small></li>
@@ -115,9 +115,9 @@
     <h2>Cómo lo medimos</h2>
     <ul>
       <li><b>La lista.</b> {{ e.tiendas }} tiendas en línea grandes de México, elegidas a mano por categoría (departamentales, farmacias, electrónica, moda, belleza, hogar, libros y juguetes, alimentos y mascotas, y otras). No es un ranking oficial de las más grandes. Una de ellas redirige a otra de la lista, así que son {{ e.distintas }} tiendas distintas.</li>
-      <li><b>Lo que revisa el escáner.</b> Recorre cada tienda como lo haría un agente de IA: robots.txt, si el sitio deja entrar a los agentes de ChatGPT, Perplexity y Claude, mapa del sitio, datos estructurados de hasta 4 fichas de producto, precio y existencias legibles, ficha sin JavaScript, políticas, datos de la empresa, perfil de compra para agentes (UCP), carrito y CAPTCHA. Son 18 revisiones que suman un puntaje de 0 a 100.</li>
+      <li><b>Qué revisó el escáner en aquella corrida.</b> Consultó páginas públicas mediante peticiones HTTP: robots.txt, respuestas a solicitudes con user-agents de rastreadores de OpenAI, Perplexity y Claude, mapa del sitio, datos estructurados de hasta 4 fichas, precio y existencias, HTML de producto sin JavaScript, políticas, datos del comercio, detección preliminar de un documento UCP en /.well-known/ucp, carrito legible y patrones de CAPTCHA en el HTML revisado. No simuló la navegación completa ni una compra de un agente.</li>
       <li><b>Quiénes cuentan en el promedio.</b> {{ e.evaluadas }} tiendas se pudieron evaluar completas. {{ e.bloquearon_lectura }} bloquearon la lectura de su página de inicio (diagnóstico incompleto) y {{ e.no_abrieron }} no abrieron; se reintentaron el mismo día con el mismo resultado y no entran en el promedio. Cada porcentaje dice sobre cuántas tiendas se calculó.</li>
-      <li><b>Los límites.</b> Es una foto de un solo día ({{ e.fecha }}), medida desde una sola conexión en la Ciudad de México. Un bloqueo puede depender de la red desde la que se mide. El puntaje no es una certificación: es lo que un agente puede leer ese día.</li>
+      <li><b>Fecha, límites y comparabilidad.</b> Es una fotografía del {{ e.fecha }}, medida desde una sola conexión en la Ciudad de México. No certifica recomendaciones ni compras agénticas. Desde esa corrida se endureció la revisión UCP: el conteo histórico indica detección preliminar del documento, no conformidad estructural. Por eso los resultados UCP y los puntajes no son comparables 1:1 con escaneos actuales sin volver a analizar las tiendas.</li>
       <li><b>Solo páginas públicas.</b> No iniciamos sesión, no compramos y no agregamos nada al carrito. Máximo 60 peticiones por tienda.</li>
     </ul>
   </div>
@@ -127,7 +127,7 @@
   <div class="wrap cierre-est">
     <div>
       <h2>¿Y tu tienda?</h2>
-      <p>Escanéala gratis y en uno o dos minutos ves tu puntaje del 0 al 100, comparado con este estudio.</p>
+      <p>Escanéala gratis y en uno o dos minutos obtienes un diagnóstico con las reglas actuales. El estudio es una fotografía histórica; sus resultados no son una comparación 1:1 con una corrida de hoy.</p>
     </div>
     <a class="btn btn-claro" href="/#escanear" data-medir="estudio-cierre">Escanear mi tienda gratis</a>
   </div>

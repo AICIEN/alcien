@@ -111,7 +111,7 @@ details.importa[open]>summary::after{content:"–"}
   <section class="sitio ac-{{ ac }}" data-seccion="{{ 'puntaje' if loop.first else 'competidor' }}">
     {% if loop.first %}
     <h1>{{ r.nombre_tienda }} sacó {{ r.puntaje }} de 100</h1>
-    <p class="bajada">Tu puntaje para los agentes de IA</p>
+    <p class="bajada">Resultado técnico de tu tienda</p>
     {% else %}
     <h2 class="competidor">Tu competidor: {{ r.nombre_tienda }}</h2>
     {% endif %}
@@ -121,8 +121,8 @@ details.importa[open]>summary::after{content:"–"}
         <div class="marco marco-puntaje"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b>{{ r.puntaje }}</b></div>
         <p class="veredicto-p"><span>de 100</span><span class="pild pild-{{ 'neutra' if ac == 'tinta' else ac }}">{{ propio or r.nivel }}</span></p>
       </div>
-      {% if r.cobertura < 50 %}<p class="parcial">La tienda frenó nuestra lectura automática, así que este puntaje es parcial: a los agentes de IA probablemente también los frena. En una llamada lo revisamos a mano.</p>{% elif not r.paginas_producto %}<p class="parcial">No logramos leer ninguna de tus páginas de producto, y a los agentes de IA probablemente les pasa igual. En una llamada lo revisamos a mano.</p>{% elif r.nivel_descripcion %}<p class="descripcion"><b>{{ r.nivel }}.</b> {{ r.nivel_descripcion }}</p>{% endif %}
-      {% if loop.first and estudio %}<p class="comparacion">Promedio de {{ estudio.evaluadas }} tiendas en línea grandes de México: <b>{{ estudio.promedio }}</b>. Las listas para los agentes sacan <b>85 o más</b>. <a href="/estudio" target="_blank" rel="noopener">Ver el estudio</a></p>{% endif %}
+      {% if r.cobertura < 50 %}<p class="parcial">La cobertura de esta evaluación fue baja: desde nuestra conexión no pudimos leer suficiente información pública. Interpreta el puntaje con cautela; no permite inferir cómo acceden otros rastreadores o asistentes desde otras redes.</p>{% elif not r.paginas_producto %}<p class="parcial">No logramos leer fichas de producto en este escaneo. Eso limita la evaluación del catálogo, pero no confirma cómo podrían acceder otros rastreadores o asistentes.</p>{% elif r.nivel_descripcion %}<p class="descripcion"><b>{{ r.nivel }}.</b> {{ r.nivel_descripcion }}</p>{% endif %}
+      {% if loop.first and estudio %}<p class="comparacion">Como referencia histórica, el promedio fue <b>{{ estudio.promedio }}</b> en {{ estudio.evaluadas }} tiendas evaluadas el {{ estudio.fecha }}. La metodología ha evolucionado desde entonces; no es una comparación 1:1 con este escaneo. <a href="/estudio" target="_blank" rel="noopener">Ver el estudio, su método y sus límites</a></p>{% endif %}
     </div>
   </section>
   {% endfor %}
@@ -135,7 +135,7 @@ details.importa[open]>summary::after{content:"–"}
     <ul class="trae">
       <li><b>Tus tres prioridades</b>, ordenadas por los puntos que te suman.</li>
       <li><b>Las 18 revisiones</b>, con lo que encontramos en cada una y qué hacer.</li>
-      <li><b>Qué bots de IA</b> pueden entrar a tu tienda y cuáles no.</li>
+      <li><b>Acceso de rastreadores.</b> Qué solicitudes HTTP con identificadores de rastreadores de IA respondió tu sitio.</li>
       <li><b>Consejos para tu plataforma.</b></li>
     </ul>
     {% if precio %}<p class="precio">{% if precio_antes %}<s class="antes">{{ precio_antes }}</s>{% endif %}<span>{{ precio }} MXN</span>{% if precio_antes %}<span class="pild pild-neutra">precio de lanzamiento hasta el {{ precio_hasta }}</span>{% endif %}</p>{% endif %}
@@ -149,16 +149,16 @@ details.importa[open]>summary::after{content:"–"}
   {% macro bloque_llamada() %}
   <section class="oscuro" data-seccion="llamada">
     {% if incompleto %}
-    <h2>Lo revisamos a mano contigo</h2>
-    <p>Tu tienda frenó nuestra lectura automática, y a los agentes de IA probablemente también. En una llamada lo revisamos a mano y te decimos qué conviene arreglar primero.</p>
+    <h2>La lectura automática fue incompleta</h2>
+    <p>El sitio no permitió que el escáner leyera suficiente información pública. Por eso la cobertura de este resultado es limitada; no podemos inferir desde aquí cómo responden otros rastreadores o asistentes desde otras redes.</p>
     <p>{{ cta }}</p>
     {% elif r0.puntaje >= 85 %}
-    <h2>Tu tienda ya está lista para los agentes de IA</h2>
-    <p>{% if estudio %}En nuestro estudio, solo {{ estudio.listas }} de {{ estudio.tiendas }} tiendas en línea grandes de México llegaron a 85. {% endif %}Para que siga así, la podemos revisar cada mes y avisarte si algo se rompe.</p>
+    <h2>La evaluación encontró una base técnica sólida</h2>
+    <p>El puntaje resume las señales que pudimos evaluar en acceso, catálogo, confianza e información relacionada con la compra. Es un resultado alto dentro de nuestra metodología; no certifica cómo responderá un asistente ni una compra real.</p>
     <p>{{ cta }}</p>
     {% else %}
-    <h2>Nosotros lo integramos por ti</h2>
-    <p>¿Prefieres que lo arreglemos nosotros? {{ cta }}</p>
+    <h2>Hay oportunidades técnicas por priorizar</h2>
+    <p>El reporte completo detalla los hallazgos y el orden de las mejoras. Este puntaje no predice qué tienda recomendará un asistente ni prueba una compra agéntica. Aicien Audit puede profundizar el diagnóstico; Aicien Connect acompaña la implementación por proyecto. {{ cta }}</p>
     {% endif %}
     <div class="botones">
       {% if liga_llamada %}<a class="btn btn-claro" href="{{ liga_llamada }}" target="_blank" rel="noopener">Agenda una llamada</a>{% endif %}
@@ -172,7 +172,7 @@ details.importa[open]>summary::after{content:"–"}
   {% if liga_resultado %}
   <div class="compartir">
     <p>¿Quién arregla tu tienda? Mándale este resultado.</p>
-    <a href="https://wa.me/?text={{ ('Escaneamos ' ~ r0.nombre_tienda ~ ' en Al Cien: sacó ' ~ r0.puntaje ~ '/100 para los agentes de IA. Mira: ' ~ liga_resultado)|urlencode }}" target="_blank" rel="noopener" data-medir="compartir-whatsapp">Compartir por WhatsApp</a>
+    <a href="https://wa.me/?text={{ ('Al Cien revisó señales técnicas de ' ~ r0.nombre_tienda ~ ': obtuvo ' ~ r0.puntaje ~ '/100 en acceso, catálogo, confianza e información de compra. Mira el resultado: ' ~ liga_resultado)|urlencode }}" target="_blank" rel="noopener" data-medir="compartir-whatsapp">Compartir por WhatsApp</a>
   </div>
   {% endif %}
 
