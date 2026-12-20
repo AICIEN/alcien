@@ -145,7 +145,7 @@ def test_escaneo_guarda_todo_y_manda_correos(cliente, buzon, tiendas):
     assert 'src="https://alcien.test/static/logo-correo.png"' in puntaje["html"]
     for parte in ("html", "texto"):
         assert "Lo que fue Google hace 20 años" in puntaje[parte] and "Adyen" in puntaje[parte]
-    assert "desglosamos costos y tiempos" in puntaje["html"]
+    assert "Aicien Audit" in puntaje["html"] and "Aicien Connect" in puntaje["html"]
     assert aviso["responder_a"] == "ana@x.mx" and lead["folio"] in aviso["texto"]
     lead = embudo.bd().obtener(lead["folio"])
     assert lead["correo_puntaje_en"] and lead["aviso_dueno_en"]
@@ -699,6 +699,7 @@ def test_resultado_gratis_segun_el_caso(tiendas):
     assert normal.index('data-seccion="pago"') < normal.index('data-seccion="llamada"')
     assert '<span class="bf-p">62/100</span><span class="bf-b">Reporte completo por $199</span>' in normal
     assert "Hay oportunidades técnicas por priorizar" in normal
+    assert "Aicien Audit puede profundizar" in normal and "Aicien Connect acompaña" in normal
 
     listo = html(puntaje=91, cobertura=100)
     assert listo.index('data-seccion="llamada"') < listo.index('data-seccion="pago"')
@@ -708,7 +709,7 @@ def test_resultado_gratis_segun_el_caso(tiendas):
     parcial = html(puntaje=40, cobertura=30)
     assert parcial.index('data-seccion="llamada"') < parcial.index('data-seccion="pago"')
     assert "La lectura automática fue incompleta" in parcial
-    assert "no permite inferir cómo acceden otros rastreadores o asistentes" in parcial
+    assert "no podemos inferir desde aquí cómo responden otros rastreadores o asistentes desde otras redes" in parcial
     assert "probablemente también los frena" not in parcial
     assert "javascript:" not in html_reporte_gratis([base], liga_whatsapp="javascript:alert(1)", estudio=ESTUDIO)
 
