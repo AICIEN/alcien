@@ -235,8 +235,7 @@ def _producto_jsonld() -> dict:
     ficha = f"{base}/productos/reporte-completo"
     return {
         "@context": "https://schema.org", "@type": "Product", "name": "Reporte completo de Al Cien",
-        "description": "Las 18 revisiones de tu tienda en línea, qué le falta para que los agentes de IA la "
-                       "recomienden y le compren, y cómo arreglarlo en orden de impacto. Entrega digital por correo.",
+        "description": "Reporte automatizado con 18 revisiones técnicas de acceso, catálogo, confianza e información relacionada con la compra. Incluye hallazgos, prioridades y recomendaciones iniciales. Entrega digital por correo.",
         "image": f"{base}/static/compartir.png", "sku": "ALCIEN-REPORTE-COMPLETO", "category": "Servicios digitales",
         "brand": {"@type": "Brand", "name": cfg.marca},
         "offers": {
