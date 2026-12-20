@@ -219,3 +219,37 @@ def test_tablero_describe_mejoras_tecnicas_sin_prometer_resultados_de_agentes(cl
     assert "Aicien Connect se define y cotiza por proyecto" in html
     assert "medir la evolución de señales técnicas" in datos["description"]
     assert "no garantiza recomendaciones de asistentes" in datos["description"]
+
+
+def test_tablero_seguimiento_operativo_y_panel_admin(cliente, buzon, monkeypatch):
+    from pruebas.test_web import ADMIN
+
+    lead = nuevo_lead()
+    webhook(cliente, monkeypatch, sesion_tablero("cs_operacion", "ana@x.mx"))
+    compra, = tablero.compras()
+    assert compra["estado"] == "nuevo"
+    assert compra["nota"] == ""
+
+    panel = cliente.get("/admin/tablero", headers=ADMIN)
+    assert panel.status_code == 200
+    assert b"Operación del Tablero guiado" in panel.data
+    assert b"Por contactar" in panel.data
+
+    actualizacion = cliente.post(
+        "/admin/tablero/cs_operacion/estado",
+        data={"estado": "contactado", "nota": "Se habló con la tienda; diagnóstico agendado."},
+        headers=ADMIN,
+    )
+    assert actualizacion.status_code == 303
+    compra, = tablero.compras()
+    assert compra["estado"] == "contactado"
+    assert compra["nota"] == "Se habló con la tienda; diagnóstico agendado."
+    assert compra["actualizado_en"]
+
+    invalido = cliente.post(
+        "/admin/tablero/cs_operacion/estado",
+        data={"estado": "inventado", "nota": "No debe guardarse"},
+        headers=ADMIN,
+    )
+    assert invalido.status_code == 404
+    assert tablero.compras()[0]["estado"] == "contactado"
