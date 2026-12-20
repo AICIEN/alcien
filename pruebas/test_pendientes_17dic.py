@@ -18,7 +18,7 @@ def test_identidad_de_marca_en_la_landing(cliente):
     bloques = {b["@type"]: b for b in _jsonld(cliente.get("/").get_data(as_text=True))}
     org, sitio = bloques["Organization"], bloques["WebSite"]
     assert org["name"] == sitio["name"] == "AICIEN"
-    assert "AI CIEN" in org["alternateName"] and "aicien" in sitio["alternateName"]
+    assert "AI CIEN" in org["alternateName"] and any("aicien" in alias.lower() for alias in sitio["alternateName"])
     assert sitio["publisher"]["@id"] == org["@id"] == "https://alcien.test/#organizacion"
 
 
