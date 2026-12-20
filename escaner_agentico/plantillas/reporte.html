@@ -109,8 +109,8 @@ section.sitio+section.sitio{margin-top:64px;padding-top:32px;border-top:2px soli
   </header>
 
   {% if resultados|length > 1 %}
-  <h1>Comparativo de preparación para agentes de IA</h1>
-  <p class="meta">Las mismas revisiones, con las mismas reglas, aplicadas a {{ resultados|length }} tiendas.</p>
+  <h1>Comparativo de señales técnicas de ecommerce</h1>
+  <p class="meta">La misma metodología técnica, aplicada a {{ resultados|length }} tiendas. El comparativo no predice recomendaciones ni compras de asistentes.</p>
   <table class="comparativo">
     <thead><tr><th scope="col">Tienda</th><th scope="col">Puntaje</th>{% for clave, nombre in PILARES.items() %}<th scope="col" class="ocultable">{{ nombre }}</th>{% endfor %}<th scope="col" class="ocultable">Plataforma</th></tr></thead>
     <tbody>
@@ -130,7 +130,7 @@ section.sitio+section.sitio{margin-top:64px;padding-top:32px;border-top:2px soli
   {% set ac = 'tinta' if r.cobertura < 50 else r.puntaje|acento %}
   {% set propio = '' if r.cobertura < 50 else r.puntaje|nivel_propio %}
   <section class="sitio ac-{{ ac }}" id="sitio-{{ loop.index }}-{{ r.nombre_tienda|replace(' ', '-') }}">
-    {% if resultados|length > 1 %}<h1>{{ r.nombre_tienda }}</h1>{% else %}<h1>¿Está {{ r.nombre_tienda }} lista para los agentes de IA?</h1>{% endif %}
+    {% if resultados|length > 1 %}<h1>{{ r.nombre_tienda }}</h1>{% else %}<h1>Diagnóstico técnico de {{ r.nombre_tienda }}</h1>{% endif %}
     <p class="meta"><span>{{ r.url_final }}</span><span>Plataforma: {{ r.plataforma or "no identificada" }}</span><span>Fichas de producto analizadas: {{ r.paginas_producto|length }}</span></p>
 
     <div class="panel resumen">
