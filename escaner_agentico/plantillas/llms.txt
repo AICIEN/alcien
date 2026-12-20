@@ -23,6 +23,12 @@ La preparación se organiza en cuatro dimensiones:
 
 El Scanner es un diagnóstico de señales técnicas públicas. No inicia sesión, no ejecuta JavaScript como un navegador, no realiza compras reales, no mide posiciones o recomendaciones en asistentes y no certifica compatibilidad con UCP, ACP ni otros protocolos.
 
+## Opciones complementarias
+
+Estas opciones pueden contratarse por separado después del diagnóstico. No sustituyen el camino principal de Aicien (Scanner, Audit y Connect):
+- **Reporte completo:** informe automatizado de autoservicio con las 18 revisiones técnicas; cuesta {{ precio }} MXN, IVA incluido.
+- **Tablero guiado:** servicio manual de acompañamiento humano para implementar correcciones y revisar avances; no es un panel SaaS. Cuesta {{ tablero_oferta.precio }}, incluye el reporte completo y permite solicitar reembolso dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes al pago; después ya no hay reembolso.
+
 ## Ecosistema de comercio agéntico
 
 El ecosistema está evolucionando. OpenAI y Stripe desarrollaron ACP; Google y Shopify anunciaron UCP; Visa, Mastercard y PayPal están preparando infraestructura y programas para identidad, autorización y aceptación de pagos iniciados por agentes. La disponibilidad real depende del mercado, el comercio, la plataforma y el proveedor de pagos.
