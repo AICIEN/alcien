@@ -110,7 +110,7 @@ Informativos (no suman ni restan): bots de entrenamiento bloqueados (GPTBot, Cla
 ## Pruebas
 
 ```bash
-python -m pytest -q                 # 15 pruebas contra tiendas falsas locales
+python -m pytest -q                 # suite de regresión, seguridad y tiendas demo locales
 python -m pruebas.tiendas_demo      # levanta Casa Nopal (:8701) y MegaShop Demo (:8702) para jugar
 ```
 
