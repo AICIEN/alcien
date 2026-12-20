@@ -1120,13 +1120,11 @@ def test_landing_instagram_presenta_el_estudio_como_historico(cliente, buzon):
     assert "difícil de leer" not in html.lower()
 
 
-def test_resultado_gratis_no_certifica_recomendaciones_ni_monitoreo(cliente, buzon):
+def test_resultado_gratis_no_certifica_recomendaciones_ni_monitoreo(cliente, buzon, tiendas):
     from escaner_agentico.escaner import escanear
     from escaner_agentico.estudio import ESTUDIO
     from escaner_agentico.reporte import html_reporte_gratis
-    from pruebas.test_web import tiendas as _tiendas
-
-    resultado = escanear(_tiendas[0])
+    resultado = escanear(tiendas[0])
     html = html_reporte_gratis([resultado], marca="Al Cien", estudio=ESTUDIO)
     assert "La evaluación encontró una base técnica sólida" in html or "Hay oportunidades técnicas por priorizar" in html
     assert "Tu tienda ya está lista para los agentes de IA" not in html
