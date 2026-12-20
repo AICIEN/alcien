@@ -111,7 +111,7 @@ details.importa[open]>summary::after{content:"–"}
   <section class="sitio ac-{{ ac }}" data-seccion="{{ 'puntaje' if loop.first else 'competidor' }}">
     {% if loop.first %}
     <h1>{{ r.nombre_tienda }} sacó {{ r.puntaje }} de 100</h1>
-    <p class="bajada">Tu puntaje para los agentes de IA</p>
+    <p class="bajada">Resultado técnico de tu tienda</p>
     {% else %}
     <h2 class="competidor">Tu competidor: {{ r.nombre_tienda }}</h2>
     {% endif %}
@@ -121,8 +121,8 @@ details.importa[open]>summary::after{content:"–"}
         <div class="marco marco-puntaje"><span class="e e1"></span><span class="e e2"></span><span class="e e3"></span><span class="e e4"></span><b>{{ r.puntaje }}</b></div>
         <p class="veredicto-p"><span>de 100</span><span class="pild pild-{{ 'neutra' if ac == 'tinta' else ac }}">{{ propio or r.nivel }}</span></p>
       </div>
-      {% if r.cobertura < 50 %}<p class="parcial">La tienda frenó nuestra lectura automática, así que este puntaje es parcial: a los agentes de IA probablemente también los frena. En una llamada lo revisamos a mano.</p>{% elif not r.paginas_producto %}<p class="parcial">No logramos leer ninguna de tus páginas de producto, y a los agentes de IA probablemente les pasa igual. En una llamada lo revisamos a mano.</p>{% elif r.nivel_descripcion %}<p class="descripcion"><b>{{ r.nivel }}.</b> {{ r.nivel_descripcion }}</p>{% endif %}
-      {% if loop.first and estudio %}<p class="comparacion">Promedio de {{ estudio.evaluadas }} tiendas en línea grandes de México: <b>{{ estudio.promedio }}</b>. Las listas para los agentes sacan <b>85 o más</b>. <a href="/estudio" target="_blank" rel="noopener">Ver el estudio</a></p>{% endif %}
+      {% if r.cobertura < 50 %}<p class="parcial">La cobertura de esta evaluación fue baja: desde nuestra conexión no pudimos leer suficiente información pública. Interpreta el puntaje con cautela; no permite inferir cómo acceden otros rastreadores o asistentes desde otras redes.</p>{% elif not r.paginas_producto %}<p class="parcial">No logramos leer fichas de producto en este escaneo. Eso limita la evaluación del catálogo, pero no confirma cómo podrían acceder otros rastreadores o asistentes.</p>{% elif r.nivel_descripcion %}<p class="descripcion"><b>{{ r.nivel }}.</b> {{ r.nivel_descripcion }}</p>{% endif %}
+      {% if loop.first and estudio %}<p class="comparacion">Como referencia histórica, el promedio fue <b>{{ estudio.promedio }}</b> en {{ estudio.evaluadas }} tiendas evaluadas el {{ estudio.fecha }}. La metodología ha evolucionado desde entonces; no es una comparación 1:1 con este escaneo. <a href="/estudio" target="_blank" rel="noopener">Ver el estudio, su método y sus límites</a></p>{% endif %}
     </div>
   </section>
   {% endfor %}
