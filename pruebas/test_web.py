@@ -373,11 +373,12 @@ def test_salud_privacidad_y_landing(cliente, buzon):
     embudo.cfg.correo_privacidad = "privacidad@ejemplo.mx"
     assert "privacidad@ejemplo.mx" in cliente.get("/privacidad").get_data(as_text=True)
     inicio = cliente.get("/").get_data(as_text=True)
-    assert "Escanear mi tienda" in inicio and "<s>$225</s> $199 MXN" in inicio
-    # Sección "Por qué importa": analogía, datos, gráfica y llamado con la agenda
-    assert 'id="importa"' in inicio and 'href="#importa"' in inicio and "Lo que fue Google hace 20 años" in inicio
-    assert "Compras en línea en México que podrían pasar por un agente de IA" in inicio and "Adyen" in inicio
-    assert "desglosamos costos y tiempos" in inicio
+    assert "Escanear mi tienda" in inicio
+    assert "Aicien Scanner" in inicio and "Aicien Audit" in inicio and "Aicien Connect" in inicio
+    assert 'id="revisamos"' in inicio and 'id="ecosistema"' in inicio and 'id="servicios"' in inicio
+    assert "UCP" in inicio and "ACP" in inicio and "Visa" in inicio and "Mastercard" in inicio
+    assert "Aicien Monitor" not in inicio and "Tablero guiado" not in inicio
+    assert "desglosamos costos y tiempos" not in inicio
     embudo.cfg.agenda_url = "https://calendar.app.google/prueba"
     assert 'href="https://calendar.app.google/prueba"' in cliente.get("/").get_data(as_text=True)
     assert cliente.get("/no-existe").status_code == 404
@@ -620,17 +621,16 @@ def test_robots_sitemap_y_llms(cliente, buzon):
     r = cliente.get("/llms.txt")
     llms = r.get_data(as_text=True)
     assert r.status_code == 200 and llms.startswith("# Al Cien\n\n> ") and "{{" not in llms and "{%" not in llms
-    for texto in ("$199 MXN", "antes $225 MXN", f"[Agenda una llamada]({AGENDA})", "18 revisiones", "42%",
-                  "Adyen", "## Preguntas frecuentes", "[Aviso de privacidad](https://alcien.test/privacidad)",
-                  "[WhatsApp](https://wa.me/525500000000)", "desglosamos costos y tiempos",
-                  "«si no estás en Google, no existes»", "6 de 100 tiendas alcanzaron 85/100 o más en las revisiones técnicas",
-                  "[Estudio completo, con método y límites](https://alcien.test/estudio)", "uno o dos minutos"):
+    for texto in ("AI Commerce Enablement", "Aicien Scanner", "Aicien Audit", "Aicien Connect",
+                  "cuatro dimensiones", "no realiza compras reales", "UCP", "ACP",
+                  "## Preguntas frecuentes", "[Aviso de privacidad](https://alcien.test/privacidad)",
+                  "[AI Commerce Insights]", "[Metodología del Scanner]"):
         assert texto in llms, texto
+    assert "Aicien Monitor" not in llms and "Tablero guiado" not in llms and "$199" not in llms
     assert ".." not in llms
     landing = cliente.get("/").get_data(as_text=True)
-    for revision in ("Mapa del sitio disponible", "Mapa del sitio al día", "Perfil UCP con estructura básica",
-                     "Señales de CAPTCHA en páginas revisadas"):
-        assert revision in landing and revision.lower() in llms.lower()  # dice lo mismo que la página
+    for dimension in ("Acceso", "Catálogo", "Confianza", "Compra"):
+        assert dimension in landing and dimension.lower() in llms.lower() que la página
 
 
 # ---------- estudio, página corta para redes y errores ----------
@@ -853,16 +853,16 @@ def test_estado_de_escaneo_desconocido_o_interrumpido(cliente, buzon):
 
 def test_landing_sin_senales_de_sitio_hecho_con_ia(cliente, buzon):
     inicio = cliente.get("/").get_data(as_text=True)
-    # Cada "Escanear mi tienda gratis" de la página (inicio, precio y cierre) trae su razón con "porque"
+    # Los tres lugares que invitan al Scanner explican por qué empezar por ahí.
     razones = [l for l in inicio.split('class="porque">')[1:]]
     assert len(razones) == 3 and all("porque" in r.split("</p>")[0] for r in razones)
     assert len({r.split("</p>")[0] for r in razones}) == 3
-    # Sin etiquetas en mayúsculas, sin textos separados con punto medio y sin flechas pegadas a ligas
+    # La portada ya no es un catálogo de productos ni un informe de mercado.
     assert "uppercase" not in inicio and " · " not in inicio and "→" not in inicio
-    # Las cifras del mercado van en una tabla; los números grandes quedan solo en el estudio
-    assert '<table class="imp-tabla">' in inicio and "imp-dato" not in inicio
-    # Menú corto: ninguna liga se parte en dos renglones
-    for liga in ("Agentes de IA", "Estudio", "Revisiones", "Reporte", "Servicios", "Preguntas"):
+    assert '<table class="imp-tabla">' not in inicio and "imp-dato" not in inicio
+    assert "Aicien Monitor" not in inicio and "Tablero guiado" not in inicio
+    # Navegación corta: la promesa, la oferta y el contenido editorial.
+    for liga in ("Qué revisamos", "Cómo ayudamos", "Insights"):
         assert f">{liga}</a>" in inicio
     assert "white-space:nowrap;padding:9px 15px" in inicio
     # Lo que se lee como pregunta lleva sus dos signos
@@ -940,11 +940,12 @@ def test_marco_de_escaneo_conductor(cliente, buzon):
     inicio = cliente.get("/").get_data(as_text=True)
     # Un solo marco viaja entre secciones: cada escena marca qué encuadra y el marco termina en los corchetes del logo
     assert '<script src="/static/marco.js' in inicio
-    for escena in ("inicio", "lectura", "estudio", "revisamos", "reporte", "niveles", "metodo", "cierre"):
+    for escena in ("inicio", "revisamos", "ecosistema", "servicios", "preguntas", "cierre"):
         assert f'data-escena="{escena}"' in inicio, escena
     assert 'id="nav-corchetes"' in inicio and 'data-marco-forma="logo"' in inicio and 'id="cierre-logo"' in inicio
-    # Los niveles se eligen con botones accesibles; Base técnica sólida viene elegida
-    assert inicio.count('class="nivel"') == 5 and inicio.count('aria-pressed="true"') == 1
+    # Cuatro dimensiones, tres pasos comerciales y un solo siguiente paso.
+    for texto in ("Acceso", "Catálogo", "Confianza", "Compra", "Aicien Scanner", "Aicien Audit", "Aicien Connect"):
+        assert texto in inicio
     js = cliente.get("/static/marco.js").get_data(as_text=True)
     assert "prefers-reduced-motion: reduce" in js and "escaneo:espera" in js and "escaneo:cerrada" in js
     # El formulario avisa al marco cuando abre y cierra la pantalla de progreso
@@ -1038,9 +1039,13 @@ def test_registros_sin_tokens():
         assert atomo not in formato, atomo
 
 
-def test_la_landing_enlista_las_18_revisiones(cliente):
-    listas = re.findall(r'<ul class="checks">(.*?)</ul>', cliente.get("/").get_data(as_text=True), re.S)
-    assert [lista.count("<li>") for lista in listas] == [4, 7, 3, 4]
+def test_la_landing_resume_las_cuatro_dimensiones_y_deriva_a_metodologia(cliente):
+    landing = cliente.get("/").get_data(as_text=True)
+    for dimension in ("Acceso", "Catálogo", "Confianza", "Compra"):
+        assert dimension in landing
+    assert "18 revisiones" not in landing
+    metodologia = cliente.get("/metodologia").get_data(as_text=True)
+    assert "18 revisiones" in metodologia and "robots.txt" in metodologia
 
 
 def test_quien_vende_terminos_e_iva(cliente, buzon, monkeypatch):
@@ -1110,8 +1115,9 @@ def test_correos_sin_firma(monkeypatch):
 def test_estudio_historico_no_presenta_resultados_como_readiness_actual(cliente, buzon):
     landing = cliente.get("/").get_data(as_text=True)
     estudio = cliente.get("/estudio").get_data(as_text=True)
-    assert "En una evaluación histórica de 100 tiendas de México" in landing
-    assert "no es comparable 1:1 con los escaneos actuales" in landing
+    assert "En una evaluación histórica de 100 tiendas de México" not in landing
+    assert 'href="/estudio"' in landing
+    assert "En una evaluación histórica de 100 tiendas de México" in estudio
     assert "no son comparables 1:1 con escaneos actuales" in estudio
     helper = landing + estudio
     assert "casi seguro no lo saben" not in helper
@@ -1143,8 +1149,9 @@ def test_resultado_gratis_no_certifica_recomendaciones_ni_monitoreo(cliente, buz
 
 def test_landing_distingue_lectura_de_sitio_y_experiencia_real_de_agente(cliente, buzon):
     html = cliente.get("/").get_data(as_text=True)
-    assert "Lo que ve una persona y lo que puede leer un sistema de IA" in html
-    assert "algunos sistemas pueden interpretarlos con menos fiabilidad" in html
+    assert "Acceso" in html and "Catálogo" in html and "Confianza" in html and "Compra" in html
+    assert "El Scanner revisa señales técnicas de páginas públicas" in html
+    assert "no realiza compras reales" in html
     assert "así te lee un agente de IA" not in html
 
 
@@ -1169,6 +1176,14 @@ def test_insight_article_metadata_and_not_found(buzon):
     assert b'"@type": "Article"' in respuesta.data
     assert b"no es por s" in respuesta.data
     assert b"protocolo universal de checkout" in respuesta.data
+    articulo_base = cliente.get("/insights/que-es-el-comercio-agentico-y-que-cambia-para-ecommerce")
+    base_html = articulo_base.get_data(as_text=True)
+    assert articulo_base.status_code == 200
+    for entidad in ("Google", "Shopify", "OpenAI", "Stripe", "Visa", "Mastercard", "Banamex", "PayPal", "UCP", "ACP"):
+        assert entidad in base_html
+    assert "Estados Unidos, Canadá y Australia" in base_html
+    assert "no significa que cualquier tienda de México" in base_html
+    assert "17 nov 2026" in base_html
     assert cliente.get("/insights/no-existe").status_code == 404
 
 
@@ -1179,6 +1194,7 @@ def test_insights_rss_and_sitemap(buzon):
     assert feed.mimetype == "application/rss+xml"
     assert b"<rss version=" in feed.data
     assert b"que-es-el-comercio-agentico-y-que-cambia-para-ecommerce" in feed.data
+    assert "El comercio agéntico ya se está construyendo".encode() in feed.data
     sitemap = cliente.get("/sitemap.xml")
     assert sitemap.status_code == 200
     assert b"/insights" in sitemap.data
