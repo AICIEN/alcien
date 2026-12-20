@@ -1134,3 +1134,10 @@ def test_resultado_gratis_no_certifica_recomendaciones_ni_monitoreo(cliente, buz
     assert "la podemos revisar cada mes" not in html
     assert "no certifica" in html or "no predice" in html
     assert "Aicien Audit" in html and "Aicien Connect" in html
+
+
+def test_landing_distingue_lectura_de_sitio_y_experiencia_real_de_agente(cliente, buzon):
+    html = cliente.get("/").get_data(as_text=True)
+    assert "Lo que ve una persona y lo que puede leer un sistema de IA" in html
+    assert "algunos sistemas pueden interpretarlos con menos fiabilidad" in html
+    assert "así te lee un agente de IA" not in html
