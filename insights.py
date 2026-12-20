@@ -12,37 +12,66 @@ ARTICULOS = [
     {
         "slug": "que-es-el-comercio-agentico-y-que-cambia-para-ecommerce",
         "categoria": "fundamentos",
-        "titulo": "Qué es el comercio agéntico y qué cambia para ecommerce",
-        "bajada": "Los agentes de IA empiezan a participar en el descubrimiento y la evaluación de productos. Entender el cambio exige separar la conversación comercial de la infraestructura que hace posible una compra.",
-        "fecha": "2026-12-20", "lectura": "7 min",
+        "titulo": "El comercio agéntico ya se está construyendo: qué están haciendo las marcas, plataformas y medios de pago",
+        "bajada": "Google, Shopify, OpenAI, Stripe, Visa, Mastercard y PayPal están construyendo estándares e infraestructura para que los agentes de IA participen en las compras. Qué ha cambiado, qué sigue limitado y qué pueden hacer hoy las marcas.",
+        "fecha": "2026-12-20", "lectura": "10 min",
         "secciones": [
-            {"h": "Del buscador al agente que ayuda a comprar", "p": [
-                "En el ecommerce tradicional, una persona busca un producto, compara opciones y navega por distintas tiendas hasta decidir. En una experiencia asistida por IA, parte de ese trabajo puede ocurrir dentro de una conversación: la persona explica qué necesita y un asistente ayuda a investigar, comparar y, cuando existen integraciones compatibles, avanzar en la compra.",
-                "A ese conjunto de experiencias se le suele llamar comercio agéntico (agentic commerce). No significa que todas las compras ya sean autónomas ni que cualquier asistente pueda completar un checkout. Describe una evolución en la que el software puede ejecutar tareas comerciales con cierto grado de autonomía y bajo instrucciones o autorizaciones humanas."
+            {"h": "La siguiente evolución del ecommerce no es solo un chatbot", "p": [
+                "Durante años, comprar en línea ha seguido una secuencia conocida: una persona entra a una tienda, busca un producto, compara opciones, agrega algo al carrito y paga. La inteligencia artificial ya participa en partes de ese recorrido, pero el cambio que empieza a tomar forma va más allá de poner un asistente conversacional en la página.",
+                "El comercio agéntico describe experiencias en las que un sistema de IA puede realizar tareas comerciales en nombre de una persona: investigar opciones, consultar información, comparar productos, preparar un carrito y, cuando existen integraciones y autorizaciones compatibles, iniciar o completar una transacción.",
+                "La diferencia importante es que el agente deja de limitarse a responder preguntas. Empieza a interactuar con la infraestructura del comercio. Para que eso funcione hacen falta varias piezas: catálogos comprensibles, información comercial confiable, conexiones entre sistemas, pagos seguros y reglas claras sobre lo que el agente está autorizado a hacer.",
+                "Y esas piezas ya se están construyendo. No existe todavía una experiencia universal disponible para todos los comercios y países, pero los anuncios y pilotos de los últimos meses muestran que plataformas, marcas y redes de pago están pasando de la experimentación a preparar integraciones concretas."
             ]},
-            {"h": "Cuatro capacidades que conviene no confundir", "p": [
-                "La conversación puede parecer una sola experiencia, pero detrás hay capacidades distintas. Una tienda puede ser fácil de encontrar y difícil de interpretar; puede publicar un catálogo legible y no ofrecer una integración de compra."
+            {"h": "1. Las plataformas están intentando crear un lenguaje común", "p": [
+                "El 11 de enero de 2026, Shopify anunció junto con Google el Universal Commerce Protocol (UCP), un estándar abierto diseñado para conectar agentes de IA con las capacidades comerciales de los negocios. La idea es reducir la necesidad de crear una integración distinta para cada asistente y ordenar cómo se expresan funciones como consultar productos, gestionar carritos y avanzar hacia el checkout.",
+                "La importancia de UCP no está solamente en la sigla. Está en el problema que intenta resolver: una experiencia de compra puede comenzar en una conversación, una búsqueda o una recomendación, pero detrás deben seguir funcionando el catálogo, los precios, el inventario, los descuentos, el checkout y la operación del vendedor.",
+                "El 10 de diciembre de 2026, Google anunció una expansión del checkout basado en UCP a anuncios de YouTube en Estados Unidos. También comunicó nuevas vías para que comercios se incorporen mediante plataformas como BigCommerce, Salesforce y Shopify. En el caso de Shopify, Google indicó que el checkout directo se ampliaba a todos los comercios elegibles en Estados Unidos, Canadá y Australia.",
+                "El alcance geográfico importa: el anuncio de YouTube se refería a Estados Unidos y la expansión de Shopify a comercios elegibles de tres mercados. No significa que cualquier tienda de México pueda activar hoy ese mismo flujo. Sí demuestra que las plataformas están tratando de convertir el comercio agéntico en una capacidad operativa y distribuible."
+            ]},
+            {"h": "2. Los asistentes están conectando el descubrimiento con los pedidos", "p": [
+                "El 29 de septiembre de 2025, OpenAI presentó el pago instantáneo en ChatGPT junto con el Agentic Commerce Protocol (ACP), desarrollado con Stripe. La experiencia inicial permitió a usuarios de Estados Unidos comprar directamente a vendedores de Etsy desde el chat, y OpenAI anunció que se sumarían comerciantes de Shopify.",
+                "Una parte especialmente relevante del anuncio fue cómo se reparte la responsabilidad. ChatGPT puede facilitar el pedido, pero el backend del vendedor sigue siendo parte central del proceso: el comercio acepta o rechaza la orden, procesa el pago mediante su proveedor habitual y se ocupa de la logística, las devoluciones y la atención al cliente.",
+                "Eso cambia la conversación para las marcas. El objetivo no necesariamente es abandonar la tienda o reemplazar su plataforma actual. En muchos de los modelos que se están desarrollando, la nueva interfaz se conecta con el catálogo y los sistemas que el comercio ya opera."
+            ]},
+            {"h": "3. Los medios de pago están trabajando en identidad, autorización y confianza", "p": [
+                "La capa de pagos es una de las señales más claras de preparación. Visa presentó Intelligent Commerce Connect en abril de 2026 como una integración para conectar agentes y comercios con capacidades de inicio de pago, tokenización, controles de gasto y autenticación. En noviembre amplió su programa Agentic Ready al ecosistema de aceptación, incorporando comercios, plataformas, adquirentes y proveedores de pagos a las pruebas de transacciones iniciadas por agentes.",
+                "La expansión de noviembre incluyó más de 140 participantes iniciales del ecosistema de aceptación, entre ellos Adyen, Ant International, Billtrust, Checkout.com, Fiserv, Global Payments, PayPal y Stripe. Visa también señaló que su programa ya involucraba a más de 175 emisores en 45 mercados. Son cifras de participación en un programa de preparación y pruebas; no equivalen a que todos esos participantes tengan un checkout agéntico disponible para todos sus comercios.",
+                "Mastercard comunicó el 24 de marzo de 2026 transacciones de pagos agénticos en vivo y de extremo a extremo en América Latina y el Caribe. Entre los participantes mencionó a Banamex, Santander, Bancolombia, Itaú y otros emisores y procesadores de la región. La compañía describió operaciones con consentimiento del titular de la tarjeta y sobre infraestructura de pagos existente.",
+                "PayPal publicó en octubre de 2026 su programa Agent Ready para comercios que operan con PayPal o Braintree. Su documentación describe integraciones para experiencias de ChatGPT mediante ACP y para Google AI Mode y Gemini mediante UCP. Es otra señal de que los proveedores de pago están trabajando en cómo conectar las experiencias de agentes con la aceptación y el procesamiento que ya usan los comercios.",
+                "¿Por qué tanto trabajo alrededor del pago? Porque no basta con que una IA encuentre un producto. Antes de cobrar hay que reconocer quién está actuando, comprobar qué autorizó el comprador, proteger sus credenciales, aplicar límites, gestionar fraude y dejar claro quién responde por el pedido. La confianza y el control no son detalles posteriores: son parte de la infraestructura."
+            ]},
+            {"h": "4. No habrá una sola sigla que resuelva todo", "p": [
+                "UCP y ACP son iniciativas diferentes, aunque ambas buscan conectar experiencias basadas en agentes con comercios y pagos. Los programas de Visa, Mastercard y PayPal agregan otras piezas relacionadas con identidad, tokenización, autorización, procesamiento y aceptación. No conviene tratarlos como sinónimos ni asumir que implementar uno habilita automáticamente todos los demás.",
+                "También hay diferentes grados de comercio agéntico. Un asistente puede leer una página pública; puede consultar un catálogo mediante una integración; puede preparar un carrito; o puede iniciar un checkout con autorización del comprador. Son capacidades distintas y cada una requiere datos, permisos, controles y pruebas específicas.",
+                "Por eso, detectar un archivo de protocolo o permitir el acceso a un rastreador no demuestra que una tienda pueda completar una compra con un agente. La preparación debe evaluarse por capas, sin confundir descubrimiento, interpretación, integración y transacción."
+            ]},
+            {"h": "5. Qué pueden hacer hoy las marcas y los equipos de ecommerce", "p": [
+                "Aunque las integraciones sigan evolucionando, hay trabajo útil que no depende de adivinar qué plataforma dominará. Una tienda con información inconsistente tendrá dificultades para atender a personas, buscadores y agentes por igual. Una tienda con catálogo claro, políticas accesibles y operaciones confiables tendrá una mejor base para conectar nuevos canales."
             ], "bullets": [
-                "Descubrimiento: que un sistema pueda localizar la tienda, sus páginas y sus productos.",
-                "Interpretación: que pueda entender títulos, variantes, precios, moneda, disponibilidad, políticas y datos de producto.",
-                "Confianza: que encuentre información coherente sobre el negocio, envíos, devoluciones y contacto.",
-                "Transacción: que existan interfaces e integraciones para consultar disponibilidad, gestionar un carrito o iniciar una compra de forma compatible y segura."
+                "Catálogo: mantener nombres, descripciones, identificadores, variantes, atributos, precios, moneda y disponibilidad consistentes entre la ficha, los feeds y los sistemas internos.",
+                "Información comercial: publicar de forma clara la identidad del vendedor, los costos y tiempos de envío, las devoluciones, garantías y canales de contacto.",
+                "Acceso y estructura: asegurar que las páginas clave respondan correctamente, que la información esencial no dependa exclusivamente de elementos difíciles de interpretar y que los datos estructurados coincidan con lo que ve el comprador.",
+                "Operación: revisar que inventario, promociones, impuestos, logística y atención al cliente puedan responder con fiabilidad cuando una compra se inicia desde otra interfaz.",
+                "Confianza y control: definir cómo reconocer agentes, comprobar consentimiento, establecer límites de gasto, autenticar operaciones, prevenir fraude y resolver incidencias."
             ]},
-            {"h": "Qué puede hacer hoy una tienda", "p": [
-                "El primer paso no es instalar cada tecnología nueva que aparece en redes. Es asegurarse de que la información comercial básica sea accesible, consistente y mantenible. Una ficha con nombre claro, precio, moneda, disponibilidad, variantes y políticas explícitas ayuda tanto a personas como a sistemas automatizados.",
-                "Después conviene revisar cómo se accede al sitio, qué instrucciones publica robots.txt, si el catálogo puede leerse sin depender por completo de JavaScript y si los datos estructurados coinciden con lo que ve el usuario. Estas mejoras no garantizan recomendaciones de asistentes, pero reducen fricción técnica."
+            {"h": "6. La hoja de ruta sensata empieza por tu tienda actual", "p": [
+                "El orden importa. Primero corrige la información que ya afecta a los compradores: productos incompletos, precios incorrectos, inventario desactualizado y políticas difíciles de localizar. Después identifica qué datos y procesos conviene exponer mediante feeds, APIs o integraciones compatibles con tu plataforma y tu proveedor de pagos. Finalmente, prueba un caso de uso concreto con un proveedor y bajo criterios de éxito definidos.",
+                "No todas las marcas necesitan habilitar checkout dentro de un asistente mañana. Algunas obtendrán más valor al hacer su catálogo más claro y accesible. Otras querrán experimentar con descubrimiento, comparación, atención o carritos asistidos. La decisión debe partir del cliente, el canal y la capacidad operativa, no de la presión por adoptar cada sigla nueva."
             ]},
-            {"h": "Lo que todavía no se puede prometer", "p": [
-                "No existe una configuración universal que garantice que ChatGPT, Gemini o cualquier otro asistente recomiende una tienda. Cada sistema tiene sus propias fuentes, políticas, modelos, acuerdos e integraciones. Tampoco basta con publicar un archivo o adoptar un protocolo para demostrar que una compra real funcionará de principio a fin.",
-                "Por eso es importante distinguir entre preparación técnica, visibilidad observada y resultados comerciales. Son preguntas relacionadas, pero requieren métodos de medición diferentes."
-            ]},
-            {"h": "Por dónde empezar", "p": [
-                "Haz un inventario de las páginas y datos que sostienen la compra: catálogo, precios, inventario, políticas, identidad del comercio y mecanismos de contacto. Corrige primero los errores que afectan a clientes y rastreadores por igual. Después evalúa si una integración adicional responde a un caso de uso real de tu negocio."
+            {"h": "Dónde entra Aicien", "p": [
+                "Aicien trabaja en la preparación de esa base comercial. Aicien Scanner ofrece un diagnóstico técnico inicial de señales públicas relacionadas con el acceso, el catálogo, la confianza y la información vinculada con la compra. Aicien Audit permite validar los hallazgos con el contexto del negocio y construir una hoja de ruta; Aicien Connect puede implementar las mejoras acordadas.",
+                "El alcance es deliberadamente claro: Scanner no reproduce una compra real dentro de ChatGPT, Gemini u otro agente, no mide si una IA recomendará una tienda y no certifica compatibilidad con todos los protocolos. Identifica condiciones técnicas observables para ayudar a decidir qué revisar después.",
+                "El comercio agéntico no llegará como un interruptor que todas las tiendas activarán el mismo día. Se está construyendo pieza por pieza. Las marcas que entiendan desde ahora cómo se conectan catálogo, contenido, operaciones y pagos podrán tomar decisiones con evidencia, sin perseguir cada anuncio como si fuera una obligación."
             ]}
         ],
         "fuentes": [
-            {"nombre": "Schema.org — Product", "url": "https://schema.org/Product"},
-            {"nombre": "Google Search Central — datos estructurados de producto", "url": "https://developers.google.com/search/docs/appearance/structured-data/product"}
+            {"nombre": "OpenAI — Cómpralo en ChatGPT: pago instantáneo y protocolo de comercio agéntico (29 sep 2025)", "url": "https://openai.com/es-419/index/buy-it-in-chatgpt/"},
+            {"nombre": "Shopify — The agentic commerce platform y UCP junto con Google (11 ene 2026)", "url": "https://www.shopify.com/news/ai-commerce-at-scale"},
+            {"nombre": "Google — UCP checkout expands across Google and more platforms (10 dic 2026)", "url": "https://blog.google/products-and-platforms/products/shopping/ucp-checkout-expansion/"},
+            {"nombre": "Visa — Intelligent Commerce Connect (8 abr 2026)", "url": "https://corporate.visa.com/en/sites/visa-perspectives/newsroom/visa-intelligent-commerce-connect-ai-shopping-for-businesses.html"},
+            {"nombre": "Visa — Agentic Ready expands to the acceptance ecosystem (17 nov 2026)", "url": "https://corporate.visa.com/en/sites/visa-perspectives/newsroom/visa-agentic-ready-expansion.html"},
+            {"nombre": "Mastercard — Transacciones de pagos agénticos en vivo en América Latina y el Caribe (24 mar 2026)", "url": "https://www.mastercard.com/news/latin-america/es/sala-de-prensa/comunicados-de-prensa/pr-es/2026/marzo/mastercard-impulsa-los-pagos-agenticos-en-america-latina-y-el-caribe-con-transacciones-en-vivo/"},
+            {"nombre": "PayPal — Agent Ready overview (13 oct 2026)", "url": "https://developer.paypal.com/agent-ready/overview/"}
         ]
     },
     {
