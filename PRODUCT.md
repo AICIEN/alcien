@@ -1,29 +1,4 @@
-# Aicien — Product & Business Model
-
-## Positioning
-
-Aicien es una empresa de **AI Commerce Enablement**: evalúa y ayuda a preparar la infraestructura de ecommerce para que los sistemas de IA puedan descubrir una tienda, interpretar su oferta comercial y acceder a información útil durante la experiencia de compra. No promete posiciones en respuestas de IA ni garantiza compras autónomas.
-
-## Offer architecture
-
-1. **Aicien Scanner — gratuito y disponible.** Diagnóstico automatizado inicial basado en señales técnicas observables. El resultado es una fotografía del sitio, no una certificación ni una prueba completa de experiencia agéntica.
-2. **Aicien Audit — servicio consultivo.** Evaluación más profunda, revisión de hallazgos y hoja de ruta priorizada. Alcance y precio se cotizan según catálogo, plataforma y complejidad; no se asume que el escáner automatiza todo el trabajo de auditoría.
-3. **Aicien Connect — implementación por proyecto.** Acompañamiento técnico para ejecutar mejoras acordadas. Cada proyecto define plataforma, entregables, responsables, dependencias, precio y calendario.
-4. **Aicien Monitor — piloto / en validación.** Concepto de seguimiento periódico. No debe venderse como producto automatizado de disponibilidad general hasta validar operación, alertas y métricas.
-
-El reporte automatizado de pago existente puede mantenerse como producto de autoservicio de entrada, diferenciado de Aicien Audit. No romper su flujo de checkout hasta validar una transición comercial.
-
-## Commercial principles
-
-- Vender resultados verificables y trabajo delimitado, no promesas de ranking o visibilidad garantizada.
-- Trabajar con las plataformas existentes del comercio; no posicionar Aicien como reemplazo de Shopify, VTEX, WooCommerce o proveedores de pago.
-- Priorizar servicios y aprendizaje de clientes antes de construir una plataforma SaaS amplia.
-- Los precios de Audit y Connect se determinan por alcance; cualquier rango interno es hipótesis hasta validarse con ventas.
-- Monitor permanece como piloto hasta que el proceso recurrente sea real y medible.
-
-## Measurement boundaries
-
-El Scanner no ejecuta JavaScript como navegador, no inicia sesión, no realiza compras reales ni valida por sí solo la experiencia completa de un agente. Sus puntuaciones son una metodología propia y no un estándar de la industria.
+# Product
 
 <!-- impeccable:product-schema 1 -->
 
@@ -85,3 +60,28 @@ Aicien se posiciona como una empresa de AI Commerce Enablement. El Scanner eval�
 ## Accessibility & Inclusion
 
 WCAG AA de contraste, foco visible, todo usable con teclado y `prefers-reduced-motion` respetado.
+
+## Aicien — AI Commerce Enablement business model
+
+Aicien ayuda a preparar la infraestructura de ecommerce para que los sistemas de IA puedan descubrir una tienda, interpretar su oferta y acceder a información comercial útil. No promete posiciones en respuestas de IA ni garantiza compras autónomas.
+
+### Offer architecture
+
+1. **Aicien Scanner — gratuito y disponible.** Diagnóstico técnico inicial basado en señales observables. Es una fotografía del sitio, no una certificación ni una prueba completa de experiencia agéntica.
+2. **Reporte completo — autoservicio automatizado.** Entrega el detalle de las revisiones, prioridades y recomendaciones iniciales. Es distinto de la auditoría consultiva.
+3. **Aicien Audit — servicio consultivo.** Valida hallazgos, revisa contexto de catálogo y políticas y construye una hoja de ruta priorizada. Se cotiza según el alcance.
+4. **Aicien Connect — implementación por proyecto.** Ejecuta las mejoras acordadas; cada proyecto define plataforma, entregables, responsables, dependencias, precio y calendario.
+5. **Tablero guiado — servicio acompañado existente.** Entrega manualmente con el cliente; no se presenta como panel SaaS ni como monitoreo automatizado.
+6. **Aicien Monitor — piloto / en validación.** Concepto de seguimiento periódico. No se vende como producto automatizado de disponibilidad general hasta validar operación, alertas y métricas.
+
+### Commercial principles
+
+- Vender resultados verificables y trabajo delimitado, no promesas de ranking o visibilidad garantizada.
+- Trabajar con las plataformas existentes del comercio; no posicionar Aicien como reemplazo de Shopify, VTEX, WooCommerce o proveedores de pago.
+- Priorizar servicios y aprendizaje de clientes antes de construir una plataforma SaaS amplia.
+- Cotizar Audit y Connect según alcance; cualquier rango interno es hipótesis hasta validarse con ventas.
+- Mantener Monitor como piloto hasta que el proceso recurrente sea real y medible.
+
+### Measurement boundaries
+
+El Scanner no ejecuta JavaScript como navegador, no inicia sesión, no realiza compras reales ni valida por sí solo la experiencia completa de un agente. Sus puntuaciones usan una metodología propia y no son un estándar de la industria.
