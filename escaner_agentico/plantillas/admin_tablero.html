@@ -5,13 +5,13 @@
 <title>Operación · Tablero guiado · {{ marca }}</title>
 <style>
 :root{--ink:#16191d;--muted:#5b6470;--line:#e6e1d7;--bg:#f5f2ec;--red:#9E1B1B;--green:#1a7f4b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 main{max-width:1200px;margin:auto;padding:28px 16px 64px}h1{font-size:25px;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 20px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.actions a{padding:8px 13px;border:1px solid var(--ink);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:700;background:#fff}
 .msg{padding:12px 15px;background:#fff;border-left:4px solid var(--green);margin-bottom:18px;border-radius:7px}
 .board{display:grid;gap:14px}.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:20px}
-h2{font-size:17px;margin:0 0 7px}.meta{color:var(--muted);font-size:13px;line-height:1.65}.status{display:inline-block;padding:3px 9px;border-radius:99px;background:#f4c430;color:#111;font-weight:800;font-size:12px;margin-bottom:8px}
-form{display:grid;gap:8px}label{font-size:12px;font-weight:800;color:var(--muted)}select,textarea,button{font:inherit;border:1px solid #c9c3b7;border-radius:7px;padding:9px;background:#fff;color:var(--ink);width:100%}textarea{min-height:66px;resize:vertical}button{background:var(--red);border-color:var(--red);color:#fff;font-weight:800;cursor:pointer}
+h2{font-size:17px;margin:0 0 7px}.meta{color:var(--muted);font-size:14px;line-height:1.65}.status{display:inline-block;padding:3px 9px;border-radius:99px;background:#f4c430;color:#111;font-weight:800;font-size:14px;margin-bottom:8px}
+form{display:grid;gap:8px}label{font-size:14px;font-weight:800;color:var(--muted)}select,textarea,button{font:inherit;border:1px solid #c9c3b7;border-radius:7px;padding:9px;background:#fff;color:var(--ink);width:100%}textarea{min-height:66px;resize:vertical}button{background:var(--red);border-color:var(--red);color:#fff;font-weight:800;cursor:pointer}
 .empty{padding:35px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
 @media(max-width:700px){.item{grid-template-columns:1fr}}
 </style>
