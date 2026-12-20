@@ -116,5 +116,75 @@ ARTICULOS = [
     }
 ]
 
+    ,
+    {
+        "slug": "como-priorizar-tu-roadmap-de-ai-commerce-sin-perseguir-hype",
+        "categoria": "estrategia",
+        "titulo": "Cómo priorizar tu roadmap de AI Commerce sin perseguir hype",
+        "bajada": "No todas las tiendas necesitan una integración agéntica mañana. Una hoja de ruta útil empieza por los problemas de clientes y operaciones que ya existen.",
+        "fecha": "2026-12-20", "lectura": "6 min",
+        "secciones": [
+            {"h": "Empieza por el problema, no por el protocolo", "p": [
+                "La velocidad con la que aparecen nuevos estándares y productos puede crear presión para implementar algo antes de entender para qué sirve. En ecommerce, la pregunta no debería ser «¿ya tenemos UCP?» sino «¿qué tarea comercial queremos habilitar y para quién?»",
+                "Un asistente que ayuda a comparar productos, una integración que consulta inventario y un checkout delegado son casos de uso distintos. Cada uno requiere datos, permisos, integraciones y controles diferentes."
+            ]},
+            {"h": "Ordena el trabajo en tres horizontes", "bullets": [
+                "Ahora: corrige información que ya afecta a tus compradores: precios inconsistentes, variantes incompletas, inventario desactualizado, políticas difíciles de encontrar y páginas lentas o inaccesibles.",
+                "Después: estructura el catálogo y las operaciones para que otros sistemas puedan consultar datos fiables: identificadores, atributos, disponibilidad, envíos, devoluciones y endpoints documentados.",
+                "Explora: prueba integraciones con agentes y protocolos en un entorno controlado, con objetivos y criterios de éxito explícitos antes de abrirlas a clientes."
+            ]},
+            {"h": "Evalúa impacto, esfuerzo y riesgo", "p": [
+                "Una mejora debe priorizarse por el efecto que puede tener en la experiencia y en el negocio, el esfuerzo para implementarla y el riesgo que introduce. Una ficha de producto con precio equivocado merece atención antes que una demo de compra autónoma que no está conectada con el inventario real.",
+                "Incluye dependencias operativas: quién mantiene los datos, qué equipo responde ante errores, cómo se registran consentimientos y qué ocurre cuando un servicio externo no está disponible."
+            ]},
+            {"h": "Define cómo sabrás si funcionó", "p": [
+                "No uses una sola métrica como sustituto de todas las demás. La calidad de catálogo, la tasa de errores de integración, el tiempo para encontrar información, la conversión y el uso de una experiencia asistida responden a preguntas diferentes.",
+                "Antes de desarrollar, documenta una línea base y define qué cambio esperas observar. Si todavía no tienes tráfico o volumen suficiente, realiza un piloto acotado y recoge evidencia cualitativa en lugar de atribuir resultados que no puedes demostrar."
+            ]},
+            {"h": "Una hoja de ruta pragmática", "p": [
+                "Audita primero lo que ya tienes, corrige los datos comerciales críticos y valida la calidad de las páginas públicas. Luego elige un caso de uso estrecho, define sus riesgos y prueba una integración con usuarios reales. Escala solo cuando el flujo sea confiable y exista evidencia de valor."
+            ]}
+        ],
+        "fuentes": [
+            {"nombre": "Google Search Central — datos estructurados de producto", "url": "https://developers.google.com/search/docs/appearance/structured-data/product"},
+            {"nombre": "NIST — AI Risk Management Framework", "url": "https://www.nist.gov/itl/ai-risk-management-framework"}
+        ]
+    },
+    {
+        "slug": "que-nos-dice-un-estudio-tecnico-de-tiendas-y-que-no",
+        "categoria": "investigacion",
+        "titulo": "Qué nos dice un estudio técnico de tiendas — y qué no",
+        "bajada": "Un benchmark puede mostrar patrones de infraestructura y contenido. No puede, por sí solo, explicar qué recomienda un asistente ni predecir ventas.",
+        "fecha": "2026-12-20", "lectura": "5 min",
+        "secciones": [
+            {"h": "Una fotografía, no una verdad permanente", "p": [
+                "Un estudio técnico observa un conjunto de sitios bajo ciertas condiciones y en una fecha concreta. Los resultados describen esa muestra y esa metodología; no representan automáticamente a todo el mercado ni permanecen vigentes para siempre.",
+                "En ecommerce, las páginas cambian con frecuencia: catálogo, precios, políticas, plataformas, reglas de robots y configuraciones de firewall pueden modificarse después de una medición."
+            ]},
+            {"h": "Qué sí puede revelar", "bullets": [
+                "Si ciertas páginas responden a solicitudes HTTP realizadas durante la prueba.",
+                "Si el HTML público contiene datos estructurados y señales comerciales específicas.",
+                "Si existen documentos como robots.txt, sitemap o perfiles de integración detectables.",
+                "Qué errores o patrones se repiten dentro de la muestra evaluada."
+            ]},
+            {"h": "Qué no demuestra", "bullets": [
+                "Que ChatGPT, Gemini o Perplexity recomienden o vayan a recomendar una tienda.",
+                "Que un rastreador real pueda acceder desde cualquier IP o infraestructura.",
+                "Que un protocolo detectado sea conforme o que sus servicios funcionen.",
+                "Que un agente pueda completar una compra real, ni que esos hallazgos causen un aumento de ventas."
+            ]},
+            {"h": "Lee siempre el método junto con el resultado", "p": [
+                "Para interpretar un benchmark, revisa cómo se seleccionaron las tiendas, cuándo se ejecutaron las pruebas, qué señales se midieron, qué umbrales se usaron y cuántos casos quedaron sin evaluar. La cobertura importa: una prueba que no pudo acceder a una página no debe confundirse con una confirmación de que la capacidad no existe.",
+                "En el [estudio de Aicien](/estudio) publicamos el alcance, la metodología y las limitaciones de la fotografía histórica. Los resultados son señales técnicas observadas, no una clasificación de calidad comercial."
+            ]},
+            {"h": "La investigación útil se puede repetir", "p": [
+                "La siguiente medición debe conservar definiciones comparables, registrar cambios metodológicos y distinguir mejoras reales de cambios en la muestra. Publicar limitaciones no debilita un estudio: permite que otras personas entiendan qué se midió y qué queda pendiente."
+            ]}
+        ],
+        "fuentes": [
+            {"nombre": "Estudio técnico de Aicien", "url": "/estudio"}
+        ]
+    }
+
 POR_SLUG = {a["slug"]: a for a in ARTICULOS}
 POR_CATEGORIA = {c["slug"]: c for c in CATEGORIAS}
