@@ -27,7 +27,7 @@ El Scanner es un diagnóstico de señales técnicas públicas. No inicia sesión
 
 Estas opciones pueden contratarse por separado después del diagnóstico. No sustituyen el camino principal de Aicien (Scanner, Audit y Connect):
 - **Reporte completo:** informe automatizado de autoservicio con las 18 revisiones técnicas; cuesta {{ precio }} MXN, IVA incluido.
-- **Tablero guiado:** servicio manual de acompañamiento humano para implementar correcciones y revisar avances; no es un panel SaaS. Cuesta ${{ tablero_oferta.precio }} MXN, incluye el reporte completo y permite solicitar reembolso dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes al pago; después ya no hay reembolso.
+- **Tablero guiado:** servicio manual de acompañamiento humano para implementar correcciones y revisar avances; no es un panel SaaS. Cuesta {{ tablero_oferta.precio }} MXN, incluye el reporte completo y permite solicitar reembolso dentro de los {{ tablero_oferta.reembolso_dias }} días siguientes al pago; después ya no hay reembolso.
 
 ## Ecosistema de comercio agéntico
 
