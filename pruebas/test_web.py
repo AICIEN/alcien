@@ -932,7 +932,7 @@ def test_escaneo_real_en_el_inicio(cliente, buzon):
     inicio = cliente.get("/").get_data(as_text=True)
     demo = inicio.split('<figure class="demo')[1].split("</figure>")[0]
     assert 'data-nivel="agave"' in demo and '>94</b>' in demo and "Base técnica sólida" in demo
-    for parada, valor in (("Entrar", 100), ("Entender", 98), ("Confiar", 100), ("Comprar", 75)):
+    for parada, valor in (("Acceso", 100), ("Catálogo", 98), ("Confianza", 100), ("Compra", 75)):
         assert f"<span>{parada}</span>" in demo and f"<b>{valor}</b>" in demo, parada
     assert "13 de diciembre de 2026" in demo and "<video" not in inicio
     assert 'src="/static/alcien-video.mp4"' not in inicio
@@ -1127,7 +1127,6 @@ def test_estudio_historico_no_presenta_resultados_como_readiness_actual(cliente,
     estudio = cliente.get("/estudio").get_data(as_text=True)
     assert "En una evaluación histórica de 100 tiendas de México" not in landing
     assert 'href="/estudio"' in landing
-    assert "En una evaluación histórica de 100 tiendas de México" not in landing
     assert "no son comparables 1:1 con escaneos actuales" in estudio
     helper = landing + estudio
     assert "casi seguro no lo saben" not in helper
