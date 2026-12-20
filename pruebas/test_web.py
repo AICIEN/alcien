@@ -256,7 +256,7 @@ def test_recordatorios_en_su_momento(buzon):
     viejo = nuevo_lead(horas=24 * 30)
     assert embudo.procesar(ahora) == 2
     asuntos = {c["asunto"] for c in buzon}
-    assert asuntos == {"Tu reporte completo de tienda.mx ya está listo", "¿Te ayudamos a subir el puntaje de tienda.mx?"}
+    assert asuntos == {"Tu reporte completo de tienda.mx ya está listo", "¿Quieres mejorar las señales técnicas de tienda.mx?"}
     rec1 = next(c for c in buzon if c["asunto"].endswith("ya está listo"))
     assert "Ayer escaneamos tienda.mx" in rec1["texto"] and "$199 MXN" in rec1["html"]
     assert embudo.procesar(ahora) == 0  # nunca dos veces
@@ -697,15 +697,17 @@ def test_resultado_gratis_segun_el_caso(tiendas):
     normal = html(puntaje=62, cobertura=100)
     assert normal.index('data-seccion="pago"') < normal.index('data-seccion="llamada"')
     assert '<span class="bf-p">62/100</span><span class="bf-b">Reporte completo por $199</span>' in normal
-    assert "Nosotros lo integramos por ti" in normal
+    assert "¿Quieres profundizar el diagnóstico o implementar mejoras?" in normal
 
     listo = html(puntaje=91, cobertura=100)
     assert listo.index('data-seccion="llamada"') < listo.index('data-seccion="pago"')
-    assert "Tu tienda ya está lista para los agentes de IA" in listo and "solo 6 de 100" in listo
+    assert "La evaluación encontró una base técnica sólida" in listo
+    assert "no certifica cómo responderá un asistente" in listo
 
     parcial = html(puntaje=40, cobertura=30)
     assert parcial.index('data-seccion="llamada"') < parcial.index('data-seccion="pago"')
-    assert "Lo revisamos a mano contigo" in parcial and "Revisarlo a mano en una llamada" in parcial
+    assert "La lectura automática fue incompleta" in parcial
+    assert "no podemos inferir desde aquí cómo responden otros rastreadores" in parcial
     assert "javascript:" not in html_reporte_gratis([base], liga_whatsapp="javascript:alert(1)", estudio=ESTUDIO)
 
 
@@ -1116,3 +1118,18 @@ def test_landing_instagram_presenta_el_estudio_como_historico(cliente, buzon):
     assert "no es una respuesta real de ChatGPT" in html
     assert "no una predicción de recomendaciones" in html
     assert "difícil de leer" not in html.lower()
+
+
+def test_resultado_gratis_no_certifica_recomendaciones_ni_monitoreo(cliente, buzon):
+    from escaner_agentico.escaner import escanear
+    from escaner_agentico.estudio import ESTUDIO
+    from escaner_agentico.reporte import html_reporte_gratis
+    from pruebas.test_web import tiendas as _tiendas
+
+    resultado = escanear(_tiendas[0])
+    html = html_reporte_gratis([resultado], marca="Al Cien", estudio=ESTUDIO)
+    assert "La evaluación encontró una base técnica sólida" in html or "Hay oportunidades técnicas por priorizar" in html
+    assert "Tu tienda ya está lista para los agentes de IA" not in html
+    assert "la podemos revisar cada mes" not in html
+    assert "no certifica" in html or "no predice" in html
+    assert "Aicien Audit" in html and "Aicien Connect" in html
